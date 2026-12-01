@@ -161,7 +161,7 @@
     granar[n] = { gunga: gunga, lank: lank, vand: vand, kropp: kropp, x0: x0, y: y, farg: granFarg[i % 3] };
     ritaGran(n);
 
-    if (n === idag) lank.classList.add('idag');
+    if (n === idag && oppnade.indexOf(n) === -1) lank.classList.add('idag');   // en öppnad lucka glöder inte
     lank.addEventListener('click', klick.bind(null, n));
   }
 
@@ -179,7 +179,7 @@
     var oppnad = oppnade.indexOf(n) !== -1;
     while (g.kropp.firstChild) g.kropp.removeChild(g.kropp.firstChild);
     var p = function (pts) { return pts.map(function (q) { return (x0 + q[0] * 56) + ',' + (y + q[1] * 76); }).join(' '); };
-    if (n === idag) el('polygon', { points: p([[0.5, 0], [1, 1], [0, 1]]), fill: '#FFD66B', filter: 'url(#glod)', class: 'glod' }, g.kropp);
+    if (n === idag && !oppnad) el('polygon', { points: p([[0.5, 0], [1, 1], [0, 1]]), fill: '#FFD66B', filter: 'url(#glod)', class: 'glod' }, g.kropp);
     el('polygon', { points: p([[0.5, 0], [1, 1], [0, 1]]), fill: oppnad ? '#C7E2CF' : g.farg }, g.kropp);
     if (!oppnad) {
       el('polygon', { points: p([[0.5, 0], [0.76, 0.158], [0.66, 0.134], [0.58, 0.182], [0.5, 0.142], [0.42, 0.189], [0.34, 0.142], [0.24, 0.158]]), fill: '#FFFFFF' }, g.kropp);
