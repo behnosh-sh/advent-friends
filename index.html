@@ -54,7 +54,9 @@
     100% { transform: scaleX(1); }
   }
 
-  .idag .kropp { filter: drop-shadow(0 0 6px #FFD66B) drop-shadow(0 0 14px #FFD66B); }
+  /* Dagens glöd ritas med SVG-filtret #glod: CSS-filter på delar av en SVG syns inte i iPhones webbläsare. */
+  .glod { animation: glod 2.2s ease-in-out infinite; }
+  @keyframes glod { 50% { opacity: .4; } }
   .idag .vand { animation: puls 2.2s ease-in-out infinite; }
   @keyframes puls { 50% { transform: scale(1.04); } }
 
@@ -62,7 +64,7 @@
   @keyframes blinka { 50% { opacity: .55; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .gunga, .vand, .lampa, .idag .vand { animation: none !important; }
+    .gunga, .vand, .lampa, .idag .vand, .glod { animation: none !important; }
   }
 </style>
 </head>
@@ -121,6 +123,13 @@
   var lamporFarg = ['#FF9EC4', '#FFD66B', '#8EC9FF', '#FF9F7A'];
   var granFarg = ['#5FAF7E', '#4E9A6D', '#6DBB8A'];
 
+  // Glöden kring dagens gran: en suddig gul kopia av granen bakom den, som pulserar (.glod).
+  var glodFilter = el('filter', { id: 'glod', x: '-100%', y: '-100%', width: '300%', height: '300%' }, el('defs', {}, svg));
+  el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 3, result: 'nara' }, glodFilter);
+  el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 7, result: 'langt' }, glodFilter);
+  var glodLager = el('feMerge', {}, glodFilter);
+  ['langt', 'langt', 'nara', 'nara'].forEach(function (lager) { el('feMergeNode', { in: lager }, glodLager); });
+
   rader.forEach(function (y0, ri) {
     el('path', { d: 'M8 ' + y0 + ' Q195 ' + (y0 + hang * 2) + ' 382 ' + y0, stroke: '#8A6A55', 'stroke-width': 2.5, fill: 'none' }, snoren);
     el('circle', { cx: 8, cy: y0, r: 5, fill: '#8A6A55' }, snoren);
@@ -170,6 +179,7 @@
     var oppnad = oppnade.indexOf(n) !== -1;
     while (g.kropp.firstChild) g.kropp.removeChild(g.kropp.firstChild);
     var p = function (pts) { return pts.map(function (q) { return (x0 + q[0] * 56) + ',' + (y + q[1] * 76); }).join(' '); };
+    if (n === idag) el('polygon', { points: p([[0.5, 0], [1, 1], [0, 1]]), fill: '#FFD66B', filter: 'url(#glod)', class: 'glod' }, g.kropp);
     el('polygon', { points: p([[0.5, 0], [1, 1], [0, 1]]), fill: oppnad ? '#C7E2CF' : g.farg }, g.kropp);
     if (!oppnad) {
       el('polygon', { points: p([[0.5, 0], [0.76, 0.158], [0.66, 0.134], [0.58, 0.182], [0.5, 0.142], [0.42, 0.189], [0.34, 0.142], [0.24, 0.158]]), fill: '#FFFFFF' }, g.kropp);
