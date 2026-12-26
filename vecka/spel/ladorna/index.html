@@ -132,6 +132,10 @@
     <p class="poang" id="slutPoang"></p>
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
+    <div class="knappar" id="losningKnappar" hidden>
+      <button class="knapp" id="seIgen" type="button">Watch the solution again</button>
+      <button class="knapp ljus" id="provaSjalv" type="button">Try this room yourself</button>
+    </div>
   </div>
 
   <details class="regler kort">
@@ -305,6 +309,8 @@
     $('omstart').disabled = !s.vag.length;
     $('geUpp').hidden = ovning || !!s.slut || !s.startad;
     $('visaSvar').hidden = !ovning || prov || !aktiv();
+    // Efter lösningen i övningen: se den igen, eller prova samma rum själv.
+    $('losningKnappar').hidden = !ovning || prov || s.slut !== 'gavupp';
     // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
     $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
@@ -329,7 +335,7 @@
     if (s.slut === 'gavupp') {
       $('slutRubrik').textContent = ovning ? 'Here’s the solution' : 'You gave up';
       $('slutPoang').textContent = '';
-      $('slutText').textContent = ovning ? 'Watch the shortest way to tidy the room.' : 'This week’s try doesn’t count. The room shows the shortest way to tidy it.';
+      $('slutText').textContent = ovning ? 'Watch the shortest way to tidy the room. You can watch it again, or try the room yourself.' : 'This week’s try doesn’t count. The room shows the shortest way to tidy it.';
       $('slutInfo').textContent = '';
       return;
     }
@@ -479,7 +485,8 @@
     lage = L.kopia(bana.start);
     lador = null;
     ritaBanan();
-    var l = L.los(bana);
+    // Lösningen räknas ut en gång per rum (det kan ta en sekund på det största).
+    var l = bana.losning || (bana.losning = L.los(bana));
     if (!l) return;
     var k = 0;
     visar = setInterval(function () {
@@ -555,6 +562,18 @@
   $('igen').addEventListener('click', nyOvning);
   $('tillVeckans').addEventListener('click', tillVeckans);
   $('visaSvar').addEventListener('click', geUpp);
+  $('seIgen').addEventListener('click', function () { stoppaVisning(); visaLosning(); });
+  $('provaSjalv').addEventListener('click', function () {
+    stoppaVisning();
+    s.slut = null;
+    s.vag = '';
+    lage = L.kopia(bana.start);
+    lador = null;
+    startaKlockan();
+    rita();
+    window.scrollTo(0, 0);
+    $('bana').focus({ preventScroll: true });
+  });
   $('geUpp').addEventListener('click', function () {
     Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
       .then(function (ok) { if (ok) geUpp(); });
