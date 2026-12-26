@@ -12,7 +12,7 @@
   // Veckans fem banor, valda i förväg med valj-banor.js (samma för alla). bast = färsta möjliga drag.
   var VECKANS = Hemlig.las(
     // VECKANS-START
-    'TSSpRg4H7t3NqVMYEoTNrlVmR4xwfllpR1oTzQWh8ea912VRFB671Dv5XOPpp5JBSmZH69TYXUAD5OseBsTKFR2mFQmLjqqPu15dtUrAUoUHK0Gr2oomBFHalviSmrwcvAiBMSTMGY0mc/RuXl88WnJWcb5mJslRq5LOWTpt24BSqho6auukbpE45V1cxrWfYmfnvS9OWsgFzglutsZwLHQ8za8VJ6DIN+cg3c0kMTDfxeCNErrY/YZtb13AhPUudMZbs0lZK5J9TXrHnAn3TXh2XqYccmOPxJCvzKR1C5TpfS2GnXfBy14nhBNUglI6IVg55XijJwckXHBqXFCyWNynX8L9cGjzUIGBa39Z3G9ZkrgRYG3eIb1dNpZrhlYGqhTELLSsMOK0vY6CabXlyDq8nWxtR7+YxKPzd2psFVeiPvCB4V9vP9uui4O/0pEG2a0Vqx+qCuHbUIJlYLEa3hkIfZDGVqXI+I5P9+9G8oM7ND3Jlyb2CkzSog=='
+    'TSSpRg4H7t3NqVMYEoTNrlVmR4xwElloQFx5zQWhmua41WdTFB671jv5OoqBp5JBRWcj6tXZXUADgekYA6apFR2mdQ6KjKuMu15dtUrAUoUHK0Gr2oomBFHalviSmrwcvGWGNybOGY0mc/JvXV88WnJWcbxmIclRq5LOPl1u2oA3qho6auunCpFb5V1cprb8Y2aEvS9OWsgFzglutsZwLHQ8za8VJ6DIN+cg3aElXDfZxeCNEta0/+xtB13AhPUudsYw20lZK/QaTHrEnwn3TXoTXcN+cmOPxJepr8cVCZTpfS2GnXfBy14nhBNUglI6IVg55XijJwckMXdtXVGyWNynMqr/cWnzUIGCa3gy025ZkrgSYW27LrxdNpZogFZlqnfELLSsMIDXve2CabXlyDq8nWxtR7+YxKPzd2psFVeiPvCB4V5oONrFi4O/1Zdu2a98qx+qCuGyOIIMYLEa3n4GfpOjVqXI+OpJ8e5A8oM7ND2r8iX0CkzSog=='
     // VECKANS-SLUT
   );
 
@@ -21,48 +21,48 @@
     // OVNING-START
     // Nivå 1: 3–5 drag
     [
-      { bast: 3, rader: ['BBBCDE', 'FGGCDE', 'F.AA.E', 'FHH.II', 'JJJKK.', 'LL.MM.'] },
-      { bast: 4, rader: ['BC.DD.', 'BCEFF.', 'AAEG.H', 'II.GJH', 'KK..JL', 'MM.NNL'] },
-      { bast: 3, rader: ['...BBB', 'C..DEE', 'CAAD..', 'CFFGGH', 'IJKK.H', 'IJLLMM'] },
-      { bast: 4, rader: ['BB..CC', 'DEEE..', 'D.AAFG', 'HII.FG', 'HJKLMM', '.JKLNN'] },
-      { bast: 4, rader: ['.BBC..', 'DDDC..', 'EFAAGH', 'EFI.GH', '.FI.GJ', 'KK.LLJ'] },
-      { bast: 5, rader: ['BB.CCD', '.EEFGD', 'HAAFG.', 'HIIFJJ', 'KKK...', 'LLMM..'] }
+      { bast: 3, rader: ['BCD.EE', 'BCDFFG', 'AA.H.G', 'II.HJ.', 'KLL.J.', 'KMMMJ.'] },
+      { bast: 5, rader: ['BBCDDD', 'EEC.FG', 'HAAIFG', 'HJJI..', '..KKK.', 'LL..MM'] },
+      { bast: 5, rader: ['.BBCDE', 'F..CDE', 'FGAA.H', 'IGJKKH', 'IGJLLL', 'MM..NN'] },
+      { bast: 4, rader: ['B.CCC.', 'BDEE..', '.DAAFG', 'HHIJFG', 'K.IJLL', 'K.IMMM'] },
+      { bast: 4, rader: ['BCC.DD', 'B..EEF', 'BAA.GF', 'HH..GI', 'JKLM.I', 'JKLMNN'] },
+      { bast: 4, rader: ['BCDD..', 'BC....', 'AAEF..', 'GGEFHH', 'IIJJKL', 'MMNNKL'] }
     ],
     // Nivå 2: 7–9 drag
     [
-      { bast: 7, rader: ['BCCC..', 'BDDEF.', 'BAAEFG', 'HH.IIG', 'JJJKKG', '.LLMM.'] },
-      { bast: 8, rader: ['..BCDD', '.EBCFF', 'GE.AAH', 'GII.JH', '..KKJL', 'MMNN.L'] },
-      { bast: 8, rader: ['B.CCC.', 'B..DEE', 'BAAD.F', 'GGHH.F', 'IJ..KK', 'IJLLMM'] },
-      { bast: 8, rader: ['BCCDD.', 'B.EEE.', '.AAFGH', 'IIJFGH', 'KLJ.MM', 'KL.NN.'] },
-      { bast: 8, rader: ['...BBC', '.DDD.C', 'AAE.FG', 'HIEJFG', 'HI.JF.', '.IKKLL'] },
-      { bast: 8, rader: ['.BBCC.', 'DD.EFG', 'HAAEFG', 'HIIEJJ', '.KKK..', 'LLMM..'] }
+      { bast: 7, rader: ['..B.CC', 'D.BEFF', 'DAAEGH', 'II..GH', 'JKLLG.', 'JKMMM.'] },
+      { bast: 8, rader: ['BBCCC.', '...DEE', 'AAFD..', 'G.FHHI', 'GJJJKI', 'LLMMK.'] },
+      { bast: 8, rader: ['B.CCDE', 'B..FDE', 'AAGF.H', '.IGJJH', 'KI.LLL', 'KIMMNN'] },
+      { bast: 8, rader: ['BC.DDD', 'BCEEF.', 'AAGHFI', 'JJGH.I', 'K.G.LL', 'K..MMM'] },
+      { bast: 8, rader: ['BCCDEE', 'BFFDGH', 'BIAAGH', 'JI..KK', 'J.L..M', '..LNNM'] },
+      { bast: 8, rader: ['.BCDD.', '.BCEF.', 'GAAEF.', 'GHH.II', 'JJ.KKL', '.MMNNL'] }
     ],
     // Nivå 3: 11–13 drag
     [
-      { bast: 11, rader: ['BBB..C', '.DDEFC', 'AA.EFC', 'G.HHII', 'GJJJKK', 'GLL.MM'] },
-      { bast: 12, rader: ['..BCDD', '.EBCFG', '.EAAFG', 'HE.IJJ', 'H.KILL', 'MMK.NN'] },
-      { bast: 12, rader: ['..BB.C', 'DE.FFC', 'DEAAGH', '.II.GH', '..JKLL', 'MMJKNN'] },
-      { bast: 12, rader: ['BCC.DD', 'B..EEE', 'AAFGH.', 'IIFGH.', 'JKLL.M', 'JK.NNM'] },
-      { bast: 12, rader: ['...BCC', 'DDDB.E', '.FAAGE', 'HFI.GJ', 'HFI.GJ', '.KK.LL'] },
-      { bast: 12, rader: ['.BBCDD', 'EFFCG.', 'EAACG.', '..HHII', '..JJJK', 'LL.MMK'] }
+      { bast: 12, rader: ['B...CC', 'B.DDE.', 'AA.FEG', 'HHIFEG', 'JKI.LL', 'JKMMM.'] },
+      { bast: 12, rader: ['.BBCCC', 'DD.EFG', 'HAAEFG', 'H.IJJ.', '..IKKK', '..LLMM'] },
+      { bast: 11, rader: ['B..CCD', 'B..EFD', 'AAGEF.', 'HIGJJK', 'HILLLK', '.IMMNN'] },
+      { bast: 12, rader: ['BCDEEE', 'BCD.FF', 'AAD.GH', 'IJJ.GH', 'I..KLL', 'MMMK..'] },
+      { bast: 12, rader: ['.BBCDD', 'E..CFF', 'EAA..G', 'EHIJJG', 'KHI.LM', 'KNN.LM'] },
+      { bast: 12, rader: ['BB.CDD', 'EEFCGG', 'AAFC..', '.HIJJ.', 'KHILLM', 'K.NN.M'] }
     ],
     // Nivå 4: 16–18 drag
     [
-      { bast: 17, rader: ['.BCDEE', 'FBCDG.', 'FBAAGH', 'IIJ..H', '..JKLL', 'MM.KNN'] },
-      { bast: 18, rader: ['BBC..D', 'EEC.FD', 'AA..FG', '.H.IIG', 'JH.KLL', 'JMMKNN'] },
-      { bast: 17, rader: ['...BCC', 'DDDB.E', '.FGAAE', 'HFG.I.', 'HF..IJ', 'KKLLIJ'] },
-      { bast: 17, rader: ['.BBCC.', 'DD.E..', 'FAAE..', 'FGGEHH', '.IIIJK', 'LLMMJK'] },
-      { bast: 18, rader: ['BC.DD.', 'BCEF.G', 'AAEF.G', 'HHE.I.', 'JKK.IL', 'JMMNNL'] },
-      { bast: 16, rader: ['BBC...', '..CDDE', 'FAAG.E', 'FHHGI.', 'JJKKIL', 'MMMNNL'] }
+      { bast: 16, rader: ['BCC.DE', 'BFFGDE', '.AAGD.', '.HH...', 'IJK.LL', 'IJKMMM'] },
+      { bast: 18, rader: ['.BBCCC', '...DEE', 'FAADGH', 'F.IIGH', '..JKKK', 'LLJMM.'] },
+      { bast: 17, rader: ['..BCDD', '..BC.E', 'FAA.GE', 'FHIIGJ', 'KHLLLJ', 'KHMMNN'] },
+      { bast: 16, rader: ['BCDEEE', 'BCDFF.', 'AAD...', 'GHHIJ.', 'GKKIJL', 'MMM..L'] },
+      { bast: 16, rader: ['BCCDE.', 'B.FDEG', 'AAF..G', 'HHII..', '.JKKLL', '.JMMNN'] },
+      { bast: 16, rader: ['BB.CC.', 'DD.EFF', 'AAGE..', 'HIGEJJ', 'HIKLLM', 'NNK..M'] }
     ],
     // Nivå 5: 21–23 drag
     [
-      { bast: 21, rader: ['.BCDEE', 'FBCD..', 'FBAAGH', 'IIJKGH', '..JKLL', '.MMNN.'] },
-      { bast: 22, rader: ['BCCD..', 'BEFDGG', '.EFAAH', 'II..JH', '.KK.JL', '.MMNNL'] },
-      { bast: 22, rader: ['BCCDEE', 'B..DFF', 'AA.DGH', 'IIJJGH', '..KKK.', '.LL.MM'] },
-      { bast: 22, rader: ['B..CCD', 'B...ED', 'F.AAEG', 'FHIJJG', '.HIKLL', 'MMIKNN'] },
-      { bast: 22, rader: ['.BBC..', '..DCEE', 'F.DAAG', 'F.HHIG', 'JJKKIL', 'MMMNNL'] },
-      { bast: 22, rader: ['BCCD..', 'BE.DFF', 'GEAA.H', 'GIIIJH', '..KKJL', 'MMNN.L'] }
+      { bast: 22, rader: ['BCC.DE', 'B.FFDE', 'G.AAD.', 'GHIJKK', '.HIJLL', '..MMM.'] },
+      { bast: 21, rader: ['BCCDDD', 'BEE...', 'AAF...', 'GGF.HI', 'JJJKHI', '.LLKMM'] },
+      { bast: 22, rader: ['.BCDEE', 'FBCD.G', 'FBAAHG', '.II.HJ', 'KLLL.J', 'KMMNN.'] },
+      { bast: 22, rader: ['BCDDDE', 'BCFGGE', 'AAF...', '..FHII', 'JKKHL.', 'JMMML.'] },
+      { bast: 21, rader: ['BBCCCD', 'EEF.GD', 'AAFHG.', 'IJJHKK', 'I.LLLM', '...NNM'] },
+      { bast: 21, rader: ['.BBCDE', 'FFFCDE', 'AAGC..', 'HHG.IJ', 'KLL.IJ', 'K...MM'] }
     ]
     // OVNING-SLUT
   ];
