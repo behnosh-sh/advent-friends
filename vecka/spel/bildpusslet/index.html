@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Picture Swap</title>
+<meta name="theme-color" content="#1A3329">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Brädet: bitarna ligger absolut och flyttas med transform, så att ett byte glider på plats.
+     --s (brädets sida i px) och --n (bitar per sida) sätts i skriptet. */
+  .ram { display: flex; justify-content: center; margin: 0 auto 12px; }
+  .bradet {
+    position: relative; width: var(--s); height: var(--s);
+    border-radius: 10px; overflow: hidden; background: rgba(0,0,0,.25);
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .bit {
+    position: absolute; left: 0; top: 0; width: calc(var(--s) / var(--n)); height: calc(var(--s) / var(--n));
+    padding: 0; border: 0; margin: 0; cursor: pointer;
+    background-image: var(--bild); background-size: var(--s) var(--s); background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.12);
+    transition: transform .18s ease-out, box-shadow .6s, filter .15s;
+  }
+  .bit:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 3; }
+  .bit.vald { z-index: 2; box-shadow: inset 0 0 0 3px var(--accent), 0 6px 16px rgba(0,0,0,.5); filter: brightness(1.12); }
+  .bit.drar { z-index: 4; transition: box-shadow .6s, filter .15s; box-shadow: inset 0 0 0 3px var(--accent), 0 10px 24px rgba(0,0,0,.55); }
+  .bit.mal { filter: brightness(1.3); }
+  /* En bit som hamnar rätt lyser till kort. Ingen bestående markering. */
+  .bit.glimt::after { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.6); animation: glimt .55s ease-out forwards; pointer-events: none; }
+  @keyframes glimt { from { opacity: 1; } to { opacity: 0; } }
+  /* Löst: kanterna försvinner och hela bilden syns. */
+  .bradet.lost .bit { box-shadow: none; cursor: default; }
+  .bradet.facit .bit { transition: transform .5s ease-in-out; }
+  /* Nybyggt bräde (ny bild eller ny storlek): bitarna läggs på plats direkt, utan att glida dit. */
+  .bradet.ny .bit { transition: none; }
+
+  .start, .mellan { text-align: center; margin-bottom: 12px; }
+  .start h2 { margin: 0 0 4px; font-size: 20px; }
+  .start p { margin: 0 0 12px; }
+  .start .knapp + .knapp { margin-top: 10px; }
+  .start .regler { margin: 0 0 14px; text-align: left; padding: 0; background: none; box-shadow: none; }
+
+  .avslojad { text-align: center; margin-bottom: 12px; }
+  .avslojad h2 { margin: 0 0 4px; font-size: 20px; }
+  .avslojad p { margin: 0 0 12px; }
+  .avslojad .foto { font-size: 14px; color: var(--himmel-dampad); margin: 10px 0 0; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (prefers-reduced-motion: reduce) { .bit, .bradet.facit .bit { transition: none; } .bit.glimt::after { animation: none; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Picture Swap <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare" id="matare">
+    <div><span>Picture</span><b id="bildNr">1 of 3</b></div>
+    <div><span>Swaps</span><b id="byten">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <!-- Varje runda, även övningen, börjar här: reglerna (öppna första gången, sedan hopfällda) och Start.
+       Klockan startar bara med Start, aldrig av en touch på brädet. -->
+  <div class="start kort" id="start" hidden>
+    <h2 id="startRubrik">Three mixed-up pictures</h2>
+    <p id="startText"></p>
+    <div id="reglerStart"></div>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+    <button class="knapp ljus" id="forklaringKnapp" type="button">First time? Try a tiny one</button>
+  </div>
+
+  <div class="ram" id="ram"><div class="bradet" id="bradet" role="grid" aria-label="Puzzle"></div></div>
+
+  <div class="avslojad kort" id="avslojad" hidden>
+    <h2 id="avslojadRubrik"></h2>
+    <p id="avslojadText"></p>
+    <button class="knapp" id="nasta" type="button">Next picture</button>
+    <p class="foto" id="foto"></p>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div id="reglerNere"><details class="regler kort" id="regler">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Each picture is cut into squares and mixed up. No piece starts in the right place.</li>
+      <li>Tap a piece, then tap another one, and they swap places. You can also drag a piece onto another. Tap a chosen piece again to let go of it.</li>
+      <li>Every swap counts, also a swap back. There is no undo. A piece flashes briefly when it lands in its right place.</li>
+      <li>There are three pictures: 4×4, 5×5 and 6×6. The clock stops between them.</li>
+      <li>Fewest swaps in total wins. If two players have the same number, the faster one wins.</li>
+      <li>Afterwards you see the fewest swaps possible. Gold if you match it, silver for up to 5 extra swaps, bronze for up to 15.</li>
+    </ol>
+    <p class="liten">Everyone gets the same three pictures, mixed the same way, this week. Only your first try counts. Practice as much as you like, before or after.</p>
+  </details></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show the picture</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the picture</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s pictures</button>
+  </div>
+  <p class="liten">Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="bilder.js?v=1"></script>
+<script src="bildpusslet.js?v=1"></script>
+<script>
+// Picture Swap: tre bilder (4×4, 5×5, 6×6), färst byten sammanlagt, sedan tid. Logiken i bildpusslet.js, bilderna i bilder.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var P = window.Bildpusslet, BILDER = window.BildpussletBilder;
+  var SILVER = 5, BRONS = 15;   // byten över minimum sammanlagt (guld = minimum), se README
+  var STORLEKAR = [4, 5, 6];    // övningens bilder har samma storlekar som veckans
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-05-01. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'bildpusslet:' + vecka;
+  // lage: 'vecka' | 'ovning' | 'forklaring' (3×3 utan klocka)
+  var lage = 'vecka';
+  // s = { bilder: [{ id, n }], nr, braden: [[bit]], byten: [antal], minsta: [antal], tider: [ms], tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
+  var s, bild = null, vald = -1, glimt = {};
+
+  // Veckans bilder ligger blandade i sina filer, i just den ordning som brädet börjar med (start).
+  // Bit t ligger alltså på plats start.indexOf(t) i filen. Övningsbildernas filer är hela (bit t på plats t).
+  function hittaBild(id) {
+    var alla = BILDER.veckans.concat(BILDER.ovning);
+    for (var i = 0; i < alla.length; i++) if (alla[i].id === id) return alla[i];
+    return null;
+  }
+  function filPlats(b, n) {
+    var plats = [];
+    for (var t = 0; t < n * n; t++) plats.push(b.start ? b.start.indexOf(t) : t);
+    return plats;
+  }
+
+  function nyttLage(bilder, braden) {
+    return { bilder: bilder, nr: 0, braden: braden, byten: [], minsta: braden.map(P.minstaByten), tider: [], tidFore: 0, start: null, startad: false, mellan: false, slut: null };
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.bilder && sparat.braden) return sparat;
+    return nyttLage(BILDER.veckans.map(function (b) { return { id: b.id, n: b.n }; }),
+      BILDER.veckans.map(function (b) { return b.start.slice(); }));
+  }
+  function sparaVeckans() { if (lage === 'vecka') Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function summa(lista) { return lista.reduce(function (a, b) { return a + (b || 0); }, 0); }
+  function aktiv() { return s.startad && !s.slut && !s.mellan && !!bild; }
+  function bradet() { return s.braden[s.nr]; }
+  function n() { return s.bilder[s.nr].n; }
+
+  function laddaBild() {
+    var b = hittaBild(s.bilder[s.nr].id);
+    bild = { data: b, n: s.bilder[s.nr].n, plats: filPlats(b, s.bilder[s.nr].n) };
+    vald = -1;
+  }
+
+  function sida() {
+    // Hela pixlar per bit, så att det inte syns skarvar när bilden är löst.
+    var s0 = Math.max(240, Math.min($('ram').clientWidth || 360, 460));
+    return Math.floor(s0 / bild.n) * bild.n;
+  }
+
+  // Bygger om bitarna när bilden eller storleken ändras. Varje bit är en knapp som visar sin del av filen.
+  function byggBradet() {
+    var p = $('bradet'), nn = bild.n, s0 = sida(), r = s0 / nn;
+    p.innerHTML = '';
+    p.style.setProperty('--s', s0 + 'px');
+    p.style.setProperty('--n', nn);
+    p.style.setProperty('--bild', 'url("' + bild.data.fil + '")');
+    for (var t = 0; t < nn * nn; t++) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'bit';
+      el.dataset.t = t;
+      var f = bild.plats[t];
+      el.style.backgroundPosition = (-(f % nn) * r) + 'px ' + (-Math.floor(f / nn) * r) + 'px';
+      p.appendChild(el);
+    }
+    p.dataset.bild = bild.data.id + ':' + s0;
+  }
+
+  function ritaBradet() {
+    var p = $('bradet');
+    var visas = !!bild && (s.startad || !!s.slut);
+    $('ram').hidden = !visas;
+    if (!visas) return;
+    var ny = p.dataset.bild !== bild.data.id + ':' + sida();
+    if (ny) { byggBradet(); p.classList.add('ny'); }
+    var nn = bild.n, r = sida() / nn, b = bradet(), facit = s.slut === 'gavupp';
+    var lostNu = facit || P.lost(b);
+    p.classList.toggle('lost', lostNu);
+    p.classList.toggle('facit', facit);
+    var bitar = p.children;
+    for (var cell = 0; cell < b.length; cell++) {
+      var t = facit ? cell : b[cell], el = bitar[t];
+      if (!el.classList.contains('drar')) el.style.transform = 'translate(' + (cell % nn) * r + 'px,' + Math.floor(cell / nn) * r + 'px)';
+      el.dataset.cell = cell;
+      el.classList.toggle('vald', cell === vald && !lostNu);
+      el.disabled = !aktiv();
+      el.setAttribute('aria-label', 'Piece in row ' + (Math.floor(cell / nn) + 1) + ', column ' + (cell % nn + 1) + (cell === vald ? ', chosen' : ''));
+      if (glimt[t]) {
+        el.classList.remove('glimt');
+        void el.offsetWidth;   // starta om animationen
+        el.classList.add('glimt');
+      }
+    }
+    glimt = {};
+    if (ny) { void p.offsetWidth; p.classList.remove('ny'); }
+  }
+
+  function rita() {
+    var visaStart = !s.startad && !s.slut;
+    $('start').hidden = !visaStart;
+    if (visaStart) {
+      $('startRubrik').textContent = lage === 'vecka' ? 'Three mixed-up pictures' : lage === 'ovning' ? 'Practice: three new pictures' : 'A tiny one to try';
+      $('startText').textContent = lage === 'vecka' ? 'Swap two pieces at a time until each picture is whole again. Fewest swaps wins, and time breaks a tie. The clock starts when you tap Start.' :
+        lage === 'ovning' ? 'Mixed up just for you. Practice rounds don’t count. The clock starts when you tap Start.' : 'Three by three, no clock. Tap Start when you’re ready.';
+      $('forklaringKnapp').hidden = lage === 'forklaring';
+    }
+    // Reglerna står på startskärmen (öppna första gången), annars längst ner.
+    var mal = visaStart ? $('reglerStart') : $('reglerNere');
+    if ($('regler').parentNode !== mal) {
+      mal.appendChild($('regler'));
+      $('regler').open = visaStart && !Advent.lasa('bildpusslet:regler-lasta', false);
+    }
+    if ((s.startad || s.slut) && !bild) laddaBild();
+    ritaBradet();
+    $('bildNr').textContent = (s.nr + 1) + ' of ' + s.bilder.length;
+    $('byten').textContent = summa(s.byten);
+    $('tid').textContent = lage === 'forklaring' ? '–' : tidText(forflutet());
+    $('under').textContent = lage === 'ovning' ? 'Practice round' : lage === 'forklaring' ? 'No clock. Tap a piece, then another, and they swap. Put the picture back together.' :
+      'This week’s pictures · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = lage === 'vecka';
+    $('ovningsmarke').textContent = lage === 'forklaring' ? 'Tutorial' : 'Practice';
+    $('geUpp').hidden = lage !== 'vecka' || !!s.slut || !s.startad;
+    $('visaSvar').hidden = lage === 'vecka' || !aktiv();
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = lage === 'vecka' && s.startad && !s.slut;
+    $('igen').textContent = lage === 'ovning' ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = lage === 'vecka' || !Hemlig.vecka;
+    ritaAvslojad();
+    ritaSlut();
+  }
+
+  function fotoText(f) {
+    if (!f) return '';
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    return 'Photo: <a href="' + esc(f.sida) + '" target="_blank" rel="noopener">' + esc(f.namn) + '</a>' +
+      (f.upphov ? ' by ' + esc(f.upphov) : '') + ', ' + esc(f.licens) + '.';
+  }
+
+  function ritaAvslojad() {
+    var visa = (s.mellan || s.slut) && bild;
+    $('avslojad').hidden = !visa;
+    if (!visa) return;
+    var gavUpp = s.slut === 'gavupp', i = s.nr;
+    $('avslojadRubrik').textContent = gavUpp ? 'Here’s the picture' : 'Picture ' + (i + 1) + ' done!';
+    var text = '';
+    if (lage === 'forklaring') text = 'That’s all there is to it. The real pictures have more pieces, and every swap counts.';
+    else if (!gavUpp) text = s.byten[i] + ' swaps (fewest possible: ' + s.minsta[i] + ') in ' + tidText(s.tider[i]) + '.' +
+      (s.mellan ? ' The clock is stopped. The next picture has more pieces, and the clock starts when you tap the button.' : '');
+    $('avslojadText').textContent = text;
+    $('avslojadText').hidden = !text;
+    $('nasta').hidden = !s.mellan;
+    $('foto').innerHTML = fotoText(bild.data.foto);
+    $('foto').hidden = !bild.data.foto;
+  }
+
+  function ritaSlut() {
+    var visa = !!s.slut && lage !== 'forklaring';
+    $('slut').hidden = !visa;
+    if (!visa) return;
+    if (s.slut === 'gavupp') {
+      $('slutRubrik').textContent = lage === 'ovning' ? 'Here’s the picture' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = lage === 'ovning' ? '' : 'This week’s try doesn’t count.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    var byten = summa(s.byten), minsta = summa(s.minsta), over = byten - minsta;
+    $('slutRubrik').textContent = lage === 'ovning' ? 'Practice done' : 'All three pictures done';
+    $('slutPoang').textContent = byten + ' swaps · ' + tidText(s.tidFore);
+    $('slutText').textContent = 'The fewest possible was ' + minsta + '. ' +
+      (over <= 0 ? '🥇 Gold, not a single extra swap!' : over <= SILVER ? '🥈 Silver!' : over <= BRONS ? '🥉 Bronze!' : 'No medal this time.');
+    $('slutInfo').textContent = lage === 'ovning' ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function startaKlockan() { if (!s.start && lage !== 'forklaring') s.start = Date.now(); }
+  function stoppaKlockan() {
+    if (s.start) { var d = Math.max(0, Advent.klockaNu() - s.start); s.tidFore += d; s.start = null; return d; }
+    return 0;
+  }
+
+  function byt(a, b) {
+    if (!aktiv() || a === b || a < 0 || b < 0) return;
+    var b0 = bradet();
+    P.byt(b0, a, b).forEach(function (cell) { glimt[b0[cell]] = true; });
+    s.byten[s.nr] = (s.byten[s.nr] || 0) + 1;
+    vald = -1;
+    if (P.lost(b0)) {
+      s.tider[s.nr] = stoppaKlockan();
+      if (s.nr === s.bilder.length - 1) s.slut = 'klar'; else s.mellan = true;
+      setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
+    }
+    sparaVeckans();
+    rita();
+  }
+
+  // Tryck: välj en bit, tryck på en annan så byter de plats. Dra: bitens bild följer fingret och byter med
+  // den bit den släpps på. Ett drag som slutar på samma ruta räknas som ett tryck.
+  var drag = null;
+  function cellVid(x, y) {
+    var r = $('bradet').getBoundingClientRect(), nn = bild.n;
+    if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return -1;
+    return Math.floor((y - r.top) / (r.height / nn)) * nn + Math.floor((x - r.left) / (r.width / nn));
+  }
+  function bitPa(cell) { return $('bradet').children[bradet()[cell]]; }
+  function markeraMal(cell) {
+    var bitar = $('bradet').children;
+    for (var i = 0; i < bitar.length; i++) bitar[i].classList.toggle('mal', drag && drag.flyttad && +bitar[i].dataset.cell === cell && cell !== drag.cell);
+  }
+  $('bradet').addEventListener('pointerdown', function (e) {
+    if (!aktiv() || e.button > 0) return;
+    var cell = cellVid(e.clientX, e.clientY);
+    if (cell < 0) return;
+    e.preventDefault();
+    try { $('bradet').setPointerCapture(e.pointerId); } catch (_) { /* ignorera */ }
+    drag = { id: e.pointerId, cell: cell, x: e.clientX, y: e.clientY, flyttad: false };
+  });
+  $('bradet').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id || !aktiv()) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.flyttad && Math.hypot(dx, dy) < 8) return;
+    var el = bitPa(drag.cell), nn = bild.n, r = sida() / nn;
+    drag.flyttad = true;
+    el.classList.add('drar');
+    el.style.transform = 'translate(' + ((drag.cell % nn) * r + dx) + 'px,' + (Math.floor(drag.cell / nn) * r + dy) + 'px)';
+    markeraMal(cellVid(e.clientX, e.clientY));
+  });
+  function slappa(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag;
+    drag = null;
+    markeraMal(-1);
+    var el = bitPa(d.cell);
+    el.classList.remove('drar');
+    if (!aktiv()) return;
+    if (d.flyttad) {
+      var mal = e.type === 'pointerup' ? cellVid(e.clientX, e.clientY) : -1;
+      if (mal >= 0 && mal !== d.cell) { byt(d.cell, mal); return; }
+      rita();
+      return;
+    }
+    // Tryck
+    if (vald < 0) vald = d.cell;
+    else if (vald === d.cell) vald = -1;
+    else { byt(vald, d.cell); return; }
+    rita();
+  }
+  $('bradet').addEventListener('pointerup', slappa);
+  $('bradet').addEventListener('pointercancel', slappa);
+  $('bradet').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // Tangentbord: Enter/mellanslag på en bit fungerar som ett tryck (click utan pekare har detail 0).
+  $('bradet').addEventListener('click', function (e) {
+    if (e.detail !== 0 || !aktiv()) return;
+    var el = e.target.closest('.bit');
+    if (!el) return;
+    var cell = +el.dataset.cell;
+    if (vald < 0) vald = cell;
+    else if (vald === cell) vald = -1;
+    else { byt(vald, cell); el.focus(); return; }
+    rita();
+  });
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara('bildpusslet:regler-lasta', true);
+    laddaBild();
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function nastaBild() {
+    if (!s.mellan) return;
+    s.mellan = false;
+    s.nr++;
+    laddaBild();
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function geUpp() {
+    stoppaKlockan();
+    s.mellan = false;
+    s.slut = 'gavupp';
+    if (!bild) laddaBild();
+    vald = -1;
+    sparaVeckans();
+    rita();
+  }
+
+  function borjaOvning(nyttLageNamn, bilder) {
+    lage = nyttLageNamn;
+    var slump = Advent.nySlump();
+    s = nyttLage(bilder, bilder.map(function (b) { return P.blanda(b.n, slump); }));
+    bild = null;
+    vald = -1;
+    rita();
+    window.scrollTo(0, 0);
+  }
+  // Övning: tre bilder ur övningsbanken i ny ordning, med samma storlekar som veckans och ny blandning varje gång.
+  function nyOvning() {
+    var slump = Advent.nySlump(), lista = BILDER.ovning.slice();
+    for (var k = lista.length - 1; k > 0; k--) { var j = Math.floor(slump() * (k + 1)), x = lista[k]; lista[k] = lista[j]; lista[j] = x; }
+    borjaOvning('ovning', STORLEKAR.map(function (nn, i) { return { id: lista[i % lista.length].id, n: nn }; }));
+  }
+  function forklaring() {
+    var b = BILDER.ovning[Math.floor(Math.random() * BILDER.ovning.length)];
+    borjaOvning('forklaring', [{ id: b.id, n: 3 }]);
+  }
+
+  function tillVeckans() {
+    lage = 'vecka';
+    s = veckansLage();
+    bild = null;
+    vald = -1;
+    if (s.startad || s.slut) laddaBild();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('forklaringKnapp').addEventListener('click', forklaring);
+  $('nasta').addEventListener('click', nastaBild);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && vald >= 0) { vald = -1; rita(); }
+  });
+  window.addEventListener('resize', function () { if (bild) rita(); });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return lage === 'vecka' ? sparNyckel : null; }
+  });
+})();
+</script>
+</body>
+</html>
