@@ -179,8 +179,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
 <script src="../../../js/prov.js?v=1"></script>
-<script src="ladorna.js?v=1"></script>
+<script src="ladorna.js?v=2"></script>
 <script>
 // Box Shuffle (Lådorna): tre banor i rad, färst drag totalt vinner, vid lika snabbast tid.
 // Logiken och banorna ligger i ladorna.js. Dragen räknas som längden på vägen man gått: Undo tar bort steget.
@@ -307,7 +308,7 @@
     // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
     $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
-    $('tillVeckans').hidden = !ovning || prov;
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
     if (bana) ritaBanan();
     ritaMellan();
     ritaSlut();
@@ -561,7 +562,8 @@
 
   setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
 
-  if (prov) { $('testsida').hidden = true; nyOvning(); } else tillVeckans();
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
     flytta: function (ms) { s.start += ms; sparaVeckans(); },

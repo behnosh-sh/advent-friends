@@ -23,3 +23,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Testerna ligger i projektmappen `vanner/vecka/minigolf/tester/` (kör från repots rot):
   `los.js` (varje hål går att klara på par), `robot.js` (darrig dator, för medaljerna),
   `e2e.js` (två övningsrundor i webbläsaren, teman, skärmdumpar) och `fortsatt.js` (omladdning mitt i ett slag).
+- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
+  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
+  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.

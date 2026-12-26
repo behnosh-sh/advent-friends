@@ -143,8 +143,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
 <script src="../../../js/prov.js?v=1"></script>
-<script src="tegelkrossen.js?v=1"></script>
+<script src="tegelkrossen.js?v=2"></script>
 <script>
 // Brick Breaker: tre banor och tre bollar, bara första spelet räknas. Logiken ligger i tegelkrossen.js.
 (function () {
@@ -545,7 +546,7 @@
     // Övning går före och efter veckans spel, men inte mitt i.
     $('igen').hidden = ovning || mittI;
     $('nastaKnappar').hidden = !(ovning && runda && runda.o.slut);
-    $('tillVeckans').hidden = !ovning || prov;
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
   }
 
   // ===== Veckans eller övning =====
@@ -585,7 +586,8 @@
   if (window.ResizeObserver) new ResizeObserver(anpassaStorlek).observe(bana);
   // För testerna: läget i spelet just nu.
   window.TegelkrossenSida = { runda: function () { return runda; }, ovning: function () { return ovning; } };
-  visa(prov || /[?&]ovning=1/.test(location.search));
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  visa(prov || !Hemlig.vecka || /[?&]ovning=1/.test(location.search));
   anpassaStorlek();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ritaOm);
 })();

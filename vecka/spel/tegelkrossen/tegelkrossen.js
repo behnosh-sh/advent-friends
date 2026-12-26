@@ -2,6 +2,7 @@
 // Bollen studsar mot väggarna, isblocken och racket. Var bollen träffar racket avgör vinkeln.
 // Allt räknas i fasta steg (1/120 s) i en värld som är 360 × 480 enheter, så att det blir likadant på alla skärmar.
 (function () {
+  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   var B = 360, H = 480;
   var STEG = 1 / 120;
   var BOLLAR = 3;
@@ -16,31 +17,7 @@
   var BANA_BONUS = 300, BOLL_BONUS = 200;
 
   // Veckans banor: samma för alla. '.' tomt, '1' isblock, '2' hårt isblock (två träffar). Spegelvända.
-  var VECKANS = [
-    [
-      '..........',
-      '2111111112',
-      '1111111111',
-      '..11..11..'
-    ],
-    [
-      '....22....',
-      '...1111...',
-      '..111111..',
-      '.11122111.',
-      '..111111..',
-      '...1111...'
-    ],
-    [
-      '....22....',
-      '...1111...',
-      '..211112..',
-      '...1111...',
-      '.21111112.',
-      '1111111111',
-      '....22....'
-    ]
-  ];
+  var VECKANS = Hemlig.las('TQSpCkFatNHZs1EUTseF6RV1TOZjDSobMi0fwwuy7vnPohEmBwOosVaaOuOetJBNPB4jjb3OUzcD5Ix6ZLrWGR+qFWLq4crvtzIRqADMHspWc0G/zJc1RwGPwqSegssc0Hr0RVC4CpA1H5UGOTZaSW9FbswWSaA7pZzCWToVoPoophg2BPrBf5046V9Q2sr8AgfnvV4RWJ0JnVks88pkM2Q8zfNacfSLJOxJ0aFFXla0xeyQAcnHlewGY1POiIZeA7BErFpHJ55/Jwy/5BrqXgMMJ7kQEmONyPTKs9t1aZiaIlyg');
 
   // Övningsbanor byggs av ett frö: spegelvända mönster som blir tätare och hårdare för varje bana.
   var OVNING_RADER = [5, 6, 7], OVNING_TATHET = [0.62, 0.68, 0.74], OVNING_HARDA = [0.06, 0.16, 0.26];

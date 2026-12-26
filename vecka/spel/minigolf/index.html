@@ -148,7 +148,8 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
-<script src="minigolf.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="minigolf.js?v=2"></script>
 <script>
 // Mini Golf: tre hål, färst slag vinner. Logiken och hålen ligger i minigolf.js.
 (function () {
@@ -470,7 +471,7 @@
       siktar ? 'Pull further.' : (h.namn + ' · Pull back and let go to putt.');
     $('igen').hidden = !ovning && s.startad && !s.slut;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
-    $('tillVeckans').hidden = !ovning;
+    $('tillVeckans').hidden = !ovning || !Hemlig.vecka;
     ritaSlut();
   }
 
@@ -618,7 +619,8 @@
   // Läsbart läge för testerna (vanner/vecka/minigolf/tester/).
   window.__mg = function () { return { id: h && h.id, x: b && b.x, y: b && b.y, t: b && b.t, redo: redo(), slut: s.slut, slag: s.slag.slice() }; };
 
-  borja(veckansLage(), false);
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (Hemlig.vecka) borja(veckansLage(), false); else borja(nyttLage(M.ovningsRunda(Advent.nySlump())), true);
   window.addEventListener('resize', storlek);
   if (window.ResizeObserver) new ResizeObserver(storlek).observe(bana);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(rita);

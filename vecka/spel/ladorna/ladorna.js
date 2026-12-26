@@ -4,20 +4,16 @@
 // Figuren går ett steg i taget och kan knuffa en låda (aldrig dra, aldrig två i rad). Alla lådor på kryss = klar.
 // Ett drag = ett steg, med eller utan knuff. En väg skrivs som bokstäver u r d l (stort = knuff).
 (function (rot) {
+  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   var RIKT = [[-1, 0], [0, 1], [1, 0], [0, -1]];   // upp, höger, ner, vänster
   var BOKST = 'urdl';
 
   // Veckans tre banor, valda i förväg med valj-banor.js (samma för alla). bast = färsta möjliga drag.
-  var VECKANS = [
+  var VECKANS = Hemlig.las(
     // VECKANS-START
-    // Bana 1: 2 lådor, 30 drag, 12 knuffar, 6 lådbyten (frö ladorna-2027-10-09)
-    { bast: 30, rader: ['__######', '###   .#', '#  @$$ #', '#  . ###', '###    #', '#   ## #', '########'] },
-    // Bana 2: 3 lådor, 52 drag, 21 knuffar, 11 lådbyten (frö ladorna-2027-10-09)
-    { bast: 52, rader: ['____#####', '___##.  #', '__##   .#', '__# $ ###', '###$   ##', '#   $   #', '# @. #  #', '#########'] },
-    // Bana 3: 4 lådor, 79 drag, 27 knuffar, 16 lådbyten (frö ladorna-2027-10-09)
-    { bast: 79, rader: ['####____', '#@ #####', '##$ ## #', '# .$#  #', '#.$ .  #', '# .    #', '# $## ##', '#  ####_', '####____'] }
+    'TSSpRg4H7t3Nrk8WQpfIr0I2X+0JHkR1IDwezAqg/eTcsAM0FhK5vVmaOO+MpZ4jKQstgL2/XU8B6ox0aavHFR2mGGPl48ThuSACtRPBEMRUfECxwYQoVBOd0KmTg8Qd3Ba4WBmoWcB3RZUQLipYWiwVO5hVRbRCq+GzKEsHsug6qxQ0BPiye5w16VFey9r+DnaWvFETVpMJj0ox4LsVPmY0z/5XYOeWN/5Y3KtHUlS5yOCNEtvWm+IMYV/MhZZDEKJV3UVVKpxzJh+i9wj4TBEeNasRHWP+m/afo4s6NMKWOjbEkzfS2U5gzABZ9VJrYx9/yAXGIwdKPRduOTazV93GPqiYFAz1XIDjChpVuARYnrR/CAbQStZTOJcP7jplpBrFIrrAXezXs4CAFOvrnzr93Ds6RqWJ1a39JygoUAajJ4j8gTAJWL3IivDCz41iwpZm'
     // VECKANS-SLUT
-  ];
+  );
 
   // Övningsbanor: en lista per nivå. En övningsrunda tar en bana ur varje lista.
   var OVNING = [

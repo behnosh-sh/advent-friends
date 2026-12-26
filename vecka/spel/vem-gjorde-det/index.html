@@ -177,6 +177,7 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
 <script src="fall.js?v=2"></script>
 <script>
 // Who Did It?: ett litet mysterium med förhör. Fallen ligger i fall.js. Veckans fall sparas i telefonen, övningsfallen inte.
@@ -323,7 +324,7 @@
     // Övning går före och efter veckans fall, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = ovning ? !s.slut : (s.startad && !s.slut);
     $('igen').textContent = ovning ? 'Next practice case' : 'Practice';
-    $('tillVeckans').hidden = !ovning || !veckansFall;
+    $('tillVeckans').hidden = !ovning || !veckansFall || !Hemlig.vecka;
     ritaSlut();
   }
 
@@ -432,7 +433,8 @@
 
   // ?fall=N öppnar övningsfall N direkt (för test).
   var valt = /[?&]fall=(\d+)/.exec(location.search);
-  if (valt) visaOvning(+valt[1] - 1); else tillVeckans();
+  // Provsidan öppnar övningen. Veckans fall bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar det.
+  if (valt) visaOvning(+valt[1] - 1); else if (Hemlig.vecka) tillVeckans(); else visaOvning(0);
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
     flytta: function (ms) { s.start += ms; sparaVeckans(); },

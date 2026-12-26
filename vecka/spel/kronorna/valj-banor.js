@@ -7,6 +7,10 @@ var rot = path.join(__dirname, '..', '..', '..');
 var g = { console: console };
 vm.createContext(g);
 g.globalThis = g;
+var Hemlig = require(path.join(rot, 'js', 'hemlig.js'));
+g.Hemlig = Hemlig;
+// Veckans banor skrivs förvrängda (js/hemlig.js) och skrivs inte ut, eftersom Behnosh tävlar själv.
+function gomt(text) { return "    '" + Hemlig.gom(new Function('return [' + text + '];')()) + "'"; }
 var gem = fs.readFileSync(path.join(rot, 'js', 'gemensam.js'), 'utf8');
 vm.runInContext(gem.slice(gem.indexOf('function hashStrang'), gem.indexOf('function nySlump')) + ';globalThis.skapaSlump = skapaSlump;', g);
 var fil = path.join(__dirname, 'kronorna.js');
@@ -41,12 +45,11 @@ var rader = valda.map(function (b, nr) {
   var text = K.tillText(b.n, b.falt);
   var kontroll = K.franText(text);
   if (kontroll.niva !== b.niva) throw new Error('Bana ' + (nr + 1) + ' gick inte att läsa tillbaka');
-  console.log('Bana ' + (nr + 1) + ': ' + b.n + '×' + b.n + ', svåraste nivå ' + b.niva + ' (' + K.NIVA_NAMN[b.niva] + '), steg per nivå ' + b.steg.slice(1).join('/'));
-  console.log('  ' + text.join('\n  '));
+  console.log('Bana ' + (nr + 1) + ': ' + b.n + '×' + b.n + ', svåraste nivå ' + b.niva + ', steg per nivå ' + b.steg.slice(1).join('/'));
   return '    // Bana ' + (nr + 1) + ': ' + b.n + '×' + b.n + ', nivå ' + b.niva + ', steg ' + b.steg.slice(1).join('/') + ' (frö ' + fro + ')\n' +
     '    [' + text.map(function (t) { return "'" + t + "'"; }).join(', ') + ']' + (nr < valda.length - 1 ? ',' : '');
 });
 
-var ny = kod.replace(/( *\/\/ VECKANS-START\n)[\s\S]*?( *\/\/ VECKANS-SLUT)/, function (_, a, b) { return a + rader.join('\n') + '\n' + b; });
+var ny = kod.replace(/( *\/\/ VECKANS-START\n)[\s\S]*?( *\/\/ VECKANS-SLUT)/, function (_, a, b) { return a + gomt(rader.join('\n')) + '\n' + b; });
 fs.writeFileSync(fil, ny);
 console.log('Skrivet i ' + path.relative(rot, fil));

@@ -162,7 +162,8 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
-<script src="sanka-skepp.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="sanka-skepp.js?v=2"></script>
 <script>
 // Sink the Fleet: fem skepp på ett 10 × 10-hav, färst skott vinner. Logiken ligger i sanka-skepp.js.
 (function () {
@@ -264,7 +265,7 @@
     $('ovningsmarke').hidden = !ovning;
     $('igen').hidden = !ovning && s.startad && !s.slut;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
-    $('tillVeckans').hidden = !ovning;
+    $('tillVeckans').hidden = !ovning || !Hemlig.vecka;
     if (spelar) { ritaHav(); ritaFlottan(); }
     ritaSlut();
   }
@@ -340,7 +341,8 @@
       ruta: L.ruta.slice(), skepp: ovning ? skepp.map(function (x) { return S.rutor(x); }) : null };
   };
 
-  borja(veckansLage(), false);
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (Hemlig.vecka) borja(veckansLage(), false); else borja(nyttLage(Math.floor(Math.random() * 4294967296)), true);
 })();
 </script>
 </body>

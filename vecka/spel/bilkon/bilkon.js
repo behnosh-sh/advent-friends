@@ -4,25 +4,17 @@
 // Ett drag = en bil flyttas, hur långt som helst. Flyttas samma bil igen direkt efter räknas det som samma drag.
 // En bana skrivs som sex rader med sex tecken: '.' = tom ruta, A = röda bilen, B, C … = övriga fordon.
 (function (rot) {
+  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   var N = 6;
   var UT_RAD = 2;          // raden med öppningen (0-räknat, alltså tredje raden)
   var UT_KOL = N - 2;      // röda bilen är ute när dess vänstra ruta står här
 
   // Veckans fem banor, valda i förväg med valj-banor.js (samma för alla). bast = färsta möjliga drag.
-  var VECKANS = [
+  var VECKANS = Hemlig.las(
     // VECKANS-START
-    // Bana 1: 4 drag (frö bilkon-2027-05-22)
-    { bast: 4, rader: ['BBCDE.', '..CDEF', 'GAAH.F', 'GIJHKK', '.IJLL.', '.IMMNN'] },
-    // Bana 2: 8 drag (frö bilkon-2027-05-22)
-    { bast: 8, rader: ['BCDEFF', 'BCDEGH', '.CAAGH', '..IJKK', 'LLIJ..', '.MMNN.'] },
-    // Bana 3: 12 drag (frö bilkon-2027-05-22)
-    { bast: 12, rader: ['BCCDE.', 'B.FDE.', 'AAFG..', '..HGII', 'JKH..L', 'JKMM.L'] },
-    // Bana 4: 17 drag (frö bilkon-2027-05-22)
-    { bast: 17, rader: ['BCDDEE', 'BCFGGG', 'AAF.HI', 'JKK.HI', 'JLLM..', 'NN.M..'] },
-    // Bana 5: 22 drag (frö bilkon-2027-05-22)
-    { bast: 22, rader: ['BCDDEE', 'BCFFF.', 'AAG...', 'H.GII.', 'HJJKLM', 'NN.KLM'] }
+    'TSSpRg4H7t3NqVMYEoTNrlVmR4xwfllpR1oTzQWh8ea912VRFB671Dv5XOPpp5JBSmZH69TYXUAD5OseBsTKFR2mFQmLjqqPu15dtUrAUoUHK0Gr2oomBFHalviSmrwcvAiBMSTMGY0mc/RuXl88WnJWcb5mJslRq5LOWTpt24BSqho6auukbpE45V1cxrWfYmfnvS9OWsgFzglutsZwLHQ8za8VJ6DIN+cg3c0kMTDfxeCNErrY/YZtb13AhPUudMZbs0lZK5J9TXrHnAn3TXh2XqYccmOPxJCvzKR1C5TpfS2GnXfBy14nhBNUglI6IVg55XijJwckXHBqXFCyWNynX8L9cGjzUIGBa39Z3G9ZkrgRYG3eIb1dNpZrhlYGqhTELLSsMOK0vY6CabXlyDq8nWxtR7+YxKPzd2psFVeiPvCB4V9vP9uui4O/0pEG2a0Vqx+qCuHbUIJlYLEa3hkIfZDGVqXI+I5P9+9G8oM7ND3Jlyb2CkzSog=='
     // VECKANS-SLUT
-  ];
+  );
 
   // Övningsbanor: en lista per svårighetsnivå. En övningsrunda tar en bana ur varje lista.
   var OVNING = [

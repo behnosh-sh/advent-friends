@@ -1,12 +1,13 @@
 // Sänka skepp (Sink the Fleet): havet, skeppen och skotten, utan något som ritar.
 // Laddas av index.html och av testerna (node). Rutorna numreras 0–99: rad * 10 + kolumn, rad A–J uppifrån.
 (function (rot) {
+  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   var N = 10;
   var FLOTTAN = [5, 4, 3, 3, 2];
   var NAMN = ['Flagship', 'Cruiser', 'Ferry', 'Tugboat', 'Dinghy'];
 
   // Veckans hav: samma frö för alla den veckan. Visas inte på skärmdumpar (Behnosh tävlar själv).
-  var VECKANS_FRO = 'sanka-skepp-2027-q3-b81f4e';
+  var VECKANS_FRO = Hemlig.las('NCzqSgQVt4yc+A9KTdeZ+RBpDOR/XiMbZStYzQ==');
 
   function grannar(i, snett) {
     var r = Math.floor(i / N), c = i % N, ut = [];

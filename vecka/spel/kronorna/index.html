@@ -161,7 +161,8 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
-<script src="kronorna.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="kronorna.js?v=2"></script>
 <script>
 // Crowns: tre banor (6×6, 7×7, 8×8) som blir svårare. Logiken och veckans banor ligger i kronorna.js.
 // Rutornas läge: 0 = tom, 1 = kryss, 2 = krona.
@@ -282,7 +283,7 @@
     // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = !ovning && s.startad && !s.slut;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
-    $('tillVeckans').hidden = !ovning;
+    $('tillVeckans').hidden = !ovning || !Hemlig.vecka;
     ritaMellan();
     ritaSlut();
   }
@@ -471,7 +472,8 @@
 
   setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
 
-  tillVeckans();
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (Hemlig.vecka) tillVeckans(); else nyOvning();
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
     flytta: function (ms) { s.start += ms; sparaVeckans(); },
