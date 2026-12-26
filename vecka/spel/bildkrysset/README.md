@@ -9,8 +9,10 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Tryck fyller (eller kryssar, med knappen Cross out eller tangenten X). Dra längs en rad eller kolumn för att
   fylla eller kryssa flera; draget låses till den riktning man först rör sig. Börjar draget på en ruta som redan
   har verktygets läge suddas rutorna i stället. Undo/Redo (även Ctrl/Cmd+Z, Shift för Redo) och Clear all.
-- Ingen rättning under spelet. Siffror blir bleka när raden eller kolumnen stämmer. Bilden räknas som löst när
-  alla siffror stämmer (`Bildkrysset.stammer`).
+- Ingen rättning mot bilden under spelet. Varje siffra blir blek när dess följd är fylld och avgränsad av kanten
+  eller kryss, räknat från radens början eller slut. Kan raden inte längre stämma med sina siffror (för många
+  fyllda, för lång följd, kryss i vägen) blir siffrorna röda (`Bildkrysset.linjeLage`). Siffrorna har en svag rand
+  per rad/kolumn. Bilden räknas som löst när alla siffror stämmer (`Bildkrysset.stammer`).
 - "First time? Try a tiny one": en 5×5-bild (ett hjärta) utan klocka.
 - Medaljer (gissade): guld ≤ 6:00, silver ≤ 10:00, brons ≤ 15:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
 - Bilderna står i `bilder.js`: veckans två (samma för alla), övningsbilder och förklaringsbilden.
