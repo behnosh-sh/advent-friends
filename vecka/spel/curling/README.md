@@ -17,5 +17,5 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   Första försöket sparas och räknas; efter det kan man öva med slumpade röda stenar.
 - Sparas i telefonen med prefixet `friends:` (`curling:<lördagens datum>`), efter varje kast och vid varje sopning.
   Stängs sidan mitt i ett kast körs kastet klart när man kommer tillbaka, med sopningen fram till dess.
-- Färger utanför isen kommer från de gemensamma CSS-variablerna (`--himmel`, `--accent`), så sidan följer
-  kvartalets tema när temafilen finns. Isen, ringarna och stenarna har egna färger.
+- Kvartalets tema (vanner/vecka/tema.md) sätts av ett litet skript i sidan efter datumet, eller `?kvartal=1–4` för test,
+  som i Knäck koden. Tas bort när veckornas gemensamma temafil finns. Isen, ringarna och stenarna har egna färger.
