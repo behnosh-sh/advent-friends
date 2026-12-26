@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bridges</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  /* Öar och broar i sandfärg på mörkt vatten. Klara öar får kvartalets accentfärg, för många broar blir rött. */
+  :root {
+    --sand: #F3E6CF;
+    --sand-text: #2A2622;
+    --krock: #E0484F;
+  }
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  .bradet {
+    display: block; width: min(100%, 440px); aspect-ratio: 1; margin: 0 auto 12px;
+    background: rgba(0,0,0,.22); border-radius: 14px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14);
+    user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer;
+  }
+  .bradet .prick { fill: rgba(255,255,255,.16); }
+  .bradet .bro { stroke: var(--sand); stroke-width: .09; stroke-linecap: round; }
+  .bradet .bro.facit { stroke-dasharray: .16 .12; opacity: .8; }
+  .bradet .bro.blockerar { stroke: var(--krock); animation: blink .6s ease-out; }
+  .bradet .mal { stroke: var(--accent); stroke-width: .07; fill: none; opacity: .9; }
+  .bradet .vag { stroke: var(--accent); stroke-width: .07; stroke-dasharray: .1 .1; opacity: .7; }
+  .bradet .o circle { fill: var(--sand); stroke: rgba(0,0,0,.25); stroke-width: .03; }
+  .bradet .o text { fill: var(--sand-text); font: 600 .48px var(--text-typsnitt); text-anchor: middle; dominant-baseline: central; }
+  .bradet .o.klar circle { fill: var(--accent); }
+  .bradet .o.klar text { fill: var(--accent-text, var(--himmel)); }
+  .bradet .o.over circle { fill: var(--krock); }
+  .bradet .o.over text { fill: #fff; }
+  .bradet .o.vald circle { stroke: var(--accent); stroke-width: .08; }
+  .bradet.lost .o { animation: hopp .5s ease-out both; transform-box: fill-box; transform-origin: center; }
+  @keyframes hopp { 40% { transform: scale(1.2); } to { transform: none; } }
+  @keyframes blink { 0%, 50% { opacity: 1; } 25%, 75% { opacity: .3; } }
+
+  .verktyg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(100%, 440px); margin: 0 auto 12px; }
+  .verktyg .knapp { padding: 10px; }
+
+  .start, .mellan { text-align: center; margin-bottom: 12px; }
+  .start h2, .mellan h2 { margin: 0 0 4px; font-size: 20px; }
+  .start p, .mellan p { margin: 0 0 12px; }
+  .vantar { text-align: center; color: var(--himmel-dampad); margin: 40px 0; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (prefers-reduced-motion: reduce) { .bradet.lost .o, .bradet .bro.blockerar { animation: none; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Bridges <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Board</span><b id="banaNr">1 of 3</b></div>
+    <div><span>Islands</span><b id="antal">0 / 0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="start kort" id="start" hidden>
+    <h2>Three boards, each a bit harder</h2>
+    <p>Connect the islands with bridges. Every island needs as many bridges as its number, and all islands must be linked together. The clock starts when you tap Start.</p>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <p class="vantar" id="vantar" hidden>Making a new board…</p>
+  <svg class="bradet" id="bradet" role="img" aria-label="Board" hidden></svg>
+  <div class="verktyg" id="verktyg">
+    <button class="knapp ljus" id="angra" type="button">Undo</button>
+    <button class="knapp ljus" id="rensa" type="button">Clear all</button>
+  </div>
+
+  <div class="mellan kort" id="mellan" hidden>
+    <h2 id="mellanRubrik"></h2>
+    <p id="mellanText"></p>
+    <button class="knapp" id="nasta" type="button">Next board</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Every island has a number. It needs exactly that many bridges.</li>
+      <li>Bridges go straight across, sideways or up and down, to the next island.</li>
+      <li>There can be one or two bridges between the same two islands, never more.</li>
+      <li>Bridges can’t cross each other.</li>
+      <li>In the end, all islands must be linked together, so you can walk from any island to any other.</li>
+      <li>Drag from an island toward another island, or tap the water between them: one bridge, two bridges, none.</li>
+      <li>An island turns colored when it has the right number of bridges, and red when it has too many.</li>
+      <li>There are three boards: 7×7, 9×9 and 10×10. Each one has exactly one solution, and you never need to guess.</li>
+      <li>The clock stops between the boards. Fastest total time wins.</li>
+      <li>Gold for 5:00 or less, silver for 9:00, bronze for 15:00.</li>
+    </ol>
+    <p class="liten">Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like, before or after.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show the solution</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the solution</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s boards</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="broarna.js?v=1"></script>
+<script>
+// Bridges: tre banor (7×7, 9×9, 10×10) som blir svårare. Logiken och veckans banor ligger i broarna.js.
+// Spelarens broar: ett tal per möjlig bro (bana.kanter), 0, 1 eller 2.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var B = window.Broarna;
+  var BANOR = 3;
+  var GULD = 300, SILVER = 540, BRONS = 900;   // sekunder sammanlagt (gissade, se README)
+  var SVG = 'http://www.w3.org/2000/svg';
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-10-02. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'broarna:' + vecka;
+  var ovning = false;
+  // s = { banor: [['2.3', …]], nr, varden: [[0|1|2]], tider: [ms], tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
+  var s, bana = null, historik = [], ovningsSlump = null;
+
+  function nyttLage(banor) {
+    return { banor: banor, nr: 0, varden: [], tider: [], tidFore: 0, start: null, startad: false, mellan: false, slut: null };
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.banor) return sparat;
+    return nyttLage(B.veckansBanor().map(B.tillText));
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(sek) { return sek <= GULD ? 'guld' : sek <= SILVER ? 'silver' : sek <= BRONS ? 'brons' : ''; }
+  function aktiv() { return s.startad && !s.slut && !s.mellan && !!bana; }
+  function varden() { return s.varden[s.nr]; }
+
+  // Banan för s.nr. I övningen skapas banan först när den behövs (tar oftast under en tiondels sekund).
+  function laddaBana(klar) {
+    if (s.banor[s.nr]) {
+      bana = B.franText(s.banor[s.nr]);
+      if (!s.varden[s.nr]) s.varden[s.nr] = bana.kanter.map(function () { return 0; });
+      return klar();
+    }
+    bana = null;
+    rita();
+    setTimeout(function () {
+      // Övningsbanan är aldrig veckans bana.
+      var veckans = B.veckansBanor()[s.nr], text;
+      do { text = B.tillText(B.skapaBana(B.OMGANG[s.nr], ovningsSlump, 3000)); }
+      while (veckans && text.join() === B.tillText(veckans).join());
+      s.banor[s.nr] = text;
+      laddaBana(klar);
+    }, 30);
+  }
+
+  function el(namn, attr, foralder) {
+    var e = document.createElementNS(SVG, namn);
+    for (var k in attr) e.setAttribute(k, attr[k]);
+    if (foralder) foralder.appendChild(e);
+    return e;
+  }
+  function mitt(o) { return [o.c + 0.5, o.r + 0.5]; }
+
+  var lager = null;   // { broar, oar: [g] }
+  function byggBradet() {
+    var svg = $('bradet'), n = bana.n;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
+    var prickar = el('g', {}, svg);
+    lager = { vag: null, broar: null, oar: [], prickar: {} };
+    for (var i = 0; i < n * n; i++) if (bana.vid[i] === undefined) lager.prickar[i] = el('circle', { class: 'prick', cx: i % n + 0.5, cy: Math.floor(i / n) + 0.5, r: 0.045 }, prickar);
+    lager.vag = el('g', {}, svg);
+    lager.broar = el('g', {}, svg);
+    var oarG = el('g', {}, svg);
+    bana.oar.forEach(function (o) {
+      var g = el('g', { class: 'o' }, oarG), p = mitt(o);
+      el('circle', { cx: p[0], cy: p[1], r: 0.4 }, g);
+      el('text', { x: p[0], y: p[1] + 0.02 }, g).textContent = o.t;
+      lager.oar.push(g);
+    });
+  }
+
+  // Ritar en bro (1 eller 2 streck) mellan öarna i kant e.
+  function ritaBro(e, antal, klass) {
+    var k = bana.kanter[e], A = mitt(bana.oar[k.a]), Bm = mitt(bana.oar[k.b]), R = 0.4;
+    for (var j = 0; j < antal; j++) {
+      var forskj = antal === 2 ? (j ? 0.13 : -0.13) : 0;
+      var x1 = A[0], y1 = A[1], x2 = Bm[0], y2 = Bm[1];
+      if (k.vag) { y1 += R; y2 -= R; x1 += forskj; x2 += forskj; } else { x1 += R; x2 -= R; y1 += forskj; y2 += forskj; }
+      var l = el('line', { class: 'bro' + (klass ? ' ' + klass : ''), x1: x1, y1: y1, x2: x2, y2: y2 }, lager.broar);
+      l.dataset.e = e;
+    }
+  }
+
+  var blockerar = [], blockTimer = null, valdO = -1, malKant = -1;
+  function ritaBradet() {
+    var svg = $('bradet');
+    var dold = !bana || !s.startad;
+    svg.toggleAttribute('hidden', dold);   // svg har ingen hidden-egenskap som HTML-element
+    $('verktyg').hidden = !aktiv();
+    if (dold) return;
+    var nyckel = s.banor[s.nr].join('');
+    if (svg.dataset.bana !== nyckel) { byggBradet(); svg.dataset.bana = nyckel; }
+    var v = varden(), visaFacit = s.slut === 'gavupp' && bana.losning;
+    var visa = visaFacit ? bana.losning : v;
+    lager.broar.innerHTML = '';
+    lager.vag.innerHTML = '';
+    var under = {};   // rutor med en bro över sig visar ingen prick
+    visa.forEach(function (antal, e) {
+      if (!antal) return;
+      ritaBro(e, antal, (visaFacit && v[e] !== antal ? 'facit' : '') + (blockerar.indexOf(e) !== -1 ? ' blockerar' : ''));
+      bana.kanter[e].rutor.forEach(function (x) { under[x] = true; });
+    });
+    for (var x in lager.prickar) lager.prickar[x].style.display = under[x] ? 'none' : '';
+    // Medan man drar från en ö: en streckad linje till ön man siktar på.
+    if (malKant >= 0) {
+      var k = bana.kanter[malKant], A = mitt(bana.oar[k.a]), Bm = mitt(bana.oar[k.b]);
+      el('line', { class: 'vag', x1: A[0], y1: A[1], x2: Bm[0], y2: Bm[1] }, lager.vag);
+    }
+    var g = B.grad(bana, visa);
+    lager.oar.forEach(function (o, i) {
+      var t = bana.oar[i].t;
+      o.setAttribute('class', 'o' + (g[i] === t ? ' klar' : g[i] > t ? ' over' : '') + (i === valdO ? ' vald' : '') +
+        (malKant >= 0 && (bana.kanter[malKant].a === i || bana.kanter[malKant].b === i) && i !== valdO ? ' vald' : ''));
+    });
+    svg.classList.toggle('lost', !visaFacit && B.arLost(bana, v));
+    svg.setAttribute('aria-label', 'Board, ' + bana.n + ' by ' + bana.n + ', ' + bana.oar.length + ' islands');
+  }
+
+  function klaraOar() {
+    if (!bana || !s.varden[s.nr]) return 0;
+    var g = B.grad(bana, varden());
+    return g.filter(function (v, i) { return v === bana.oar[i].t; }).length;
+  }
+
+  function rita() {
+    $('vantar').hidden = !!bana || !s.startad || !!s.slut || s.mellan;
+    $('start').hidden = s.startad || !!s.slut;
+    ritaBradet();
+    $('banaNr').textContent = (s.nr + 1) + ' of ' + BANOR;
+    $('antal').textContent = bana ? klaraOar() + ' / ' + bana.oar.length : '–';
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'Three boards' : ovning ? 'Practice round' : 'This week’s boards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('angra').disabled = !historik.length;
+    $('rensa').disabled = !bana || !s.varden[s.nr] || varden().every(function (v) { return !v; });
+    $('geUpp').hidden = ovning || !!s.slut || !s.startad;
+    $('visaSvar').hidden = !ovning || prov || !aktiv();
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaMellan();
+    ritaSlut();
+  }
+
+  function ritaMellan() {
+    $('mellan').hidden = !s.mellan || !!s.slut;
+    if (!s.mellan) return;
+    var kvar = BANOR - s.nr - 1;
+    $('mellanRubrik').textContent = 'Board ' + (s.nr + 1) + ' solved in ' + tidText(s.tider[s.nr]);
+    $('mellanText').textContent = 'The clock is stopped. ' + kvar + ' board' + (kvar === 1 ? '' : 's') + ' left, and the next one is bigger. The clock starts when you tap the button.';
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    if (s.slut === 'gavupp') {
+      $('slutRubrik').textContent = ovning ? 'Here’s the solution' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = ovning ? 'The bridges you were missing are dashed.' : 'This week’s try doesn’t count. The solution is on the board.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    var sek = Math.floor(s.tidFore / 1000), m = medalj(sek);
+    $('slutRubrik').textContent = ovning && !prov ? 'Practice done' : 'All three boards done';
+    $('slutPoang').textContent = tidText(s.tidFore);
+    $('slutText').textContent = '(' + s.tider.map(tidText).join(' + ') + ') ' +
+      (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function startaKlockan() { if (!s.start) { s.start = Date.now(); } }
+  function stoppaKlockan() {
+    if (s.start) { var d = Math.max(0, Advent.klockaNu() - s.start); s.tidFore += d; s.start = null; return d; }
+    return 0;
+  }
+
+  // Byter antalet broar i kant e: 0 → 1 → 2 → 0. En bro som skulle korsa en annan bro går inte att bygga;
+  // då blinkar bron som är i vägen.
+  function vaxla(e) {
+    if (!aktiv() || e < 0) return;
+    var v = varden(), ny = (v[e] + 1) % 3;
+    if (ny > 0) {
+      var i_vagen = B.korsning(bana, v, e);
+      if (i_vagen.length) {
+        blockerar = i_vagen;
+        clearTimeout(blockTimer);
+        blockTimer = setTimeout(function () { blockerar = []; rita(); }, 650);
+        rita();
+        return;
+      }
+    }
+    historik.push([[e, v[e]]]);
+    v[e] = ny;
+    kollaLost();
+    sparaVeckans();
+    rita();
+  }
+
+  function kollaLost() {
+    if (!aktiv() || !B.arLost(bana, varden())) return;
+    s.tider[s.nr] = stoppaKlockan();
+    historik = [];
+    if (s.nr === BANOR - 1) {
+      s.slut = 'klar';
+      if (prov) Advent.Prov.runda(Math.min(Math.floor(s.tidFore / 100), 9999999), tidText(s.tidFore));
+    } else s.mellan = true;
+    setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
+  }
+
+  function angra() {
+    if (!aktiv() || !historik.length) return;
+    var sista = historik.pop(), v = varden();
+    for (var k = sista.length - 1; k >= 0; k--) v[sista[k][0]] = sista[k][1];
+    sparaVeckans();
+    rita();
+  }
+  function rensa() {
+    if (!aktiv()) return;
+    Advent.fraga({ rubrik: 'Clear all?', text: 'All bridges on this board will be removed. The clock keeps running.', ja: 'Clear all', nej: 'Cancel' })
+      .then(function (ok) {
+        if (!ok || !aktiv()) return;
+        var v = varden(), steg = [];
+        v.forEach(function (x, e) { if (x) { steg.push([e, x]); v[e] = 0; } });
+        if (steg.length) historik.push(steg);
+        sparaVeckans();
+        rita();
+      });
+  }
+
+  // ---------- Tryck och drag ----------
+  // Dra från en ö mot en annan ö: när fingret är en dryg halv ruta bort väljs grannen åt det hållet,
+  // och bron byts när man släpper. Ett tryck på vattnet mellan två öar byter bron där.
+  function punkt(e) {
+    var r = $('bradet').getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * bana.n, (e.clientY - r.top) / r.height * bana.n];
+  }
+  function oVid(p) {
+    var i = bana.vid[Math.floor(p[1]) * bana.n + Math.floor(p[0])];
+    return i === undefined ? -1 : i;
+  }
+  // Kanten från ö oi åt hållet (dx, dy), eller -1.
+  function kantAt(oi, dx, dy) {
+    var o = bana.oar[oi];
+    for (var j = 0; j < bana.avOar[oi].length; j++) {
+      var e = bana.avOar[oi][j], k = bana.kanter[e], an = bana.oar[k.a === oi ? k.b : k.a];
+      if (Math.sign(an.c - o.c) === dx && Math.sign(an.r - o.r) === dy) return e;
+    }
+    return -1;
+  }
+  // Kanten vars vatten man tryckte på. Om både en vågrät och en lodrät går genom rutan väljs den närmaste,
+  // och mitt i korsningen den som redan har en bro (den andra går ändå inte att bygga).
+  function kantVid(p) {
+    var ruta = Math.floor(p[1]) * bana.n + Math.floor(p[0]), basta = -1, avst = 9, v = varden();
+    bana.kanter.forEach(function (k, e) {
+      if (k.rutor.indexOf(ruta) === -1) return;
+      var d = k.vag ? Math.abs(p[0] - (bana.oar[k.a].c + 0.5)) : Math.abs(p[1] - (bana.oar[k.a].r + 0.5));
+      if (Math.abs(d - avst) < 0.15) { if (v[e] > 0 && !v[basta]) basta = e; avst = Math.min(d, avst); }
+      else if (d < avst) { avst = d; basta = e; }
+    });
+    return basta;
+  }
+
+  var drag = null;
+  $('bradet').addEventListener('pointerdown', function (e) {
+    if (!aktiv() || e.button > 0) return;
+    e.preventDefault();
+    try { $('bradet').setPointerCapture(e.pointerId); } catch (_) { /* ignorera */ }
+    var p = punkt(e), o = oVid(p);
+    drag = { id: e.pointerId, o: o, p: p, kant: o < 0 ? kantVid(p) : -1 };
+    if (o >= 0) { valdO = o; rita(); }
+  });
+  $('bradet').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id || !aktiv() || drag.o < 0) return;
+    var p = punkt(e), O = mitt(bana.oar[drag.o]), dx = p[0] - O[0], dy = p[1] - O[1], k = -1;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 0.6) {
+      k = Math.abs(dx) > Math.abs(dy) ? kantAt(drag.o, Math.sign(dx), 0) : kantAt(drag.o, 0, Math.sign(dy));
+    }
+    if (k !== drag.kant) { drag.kant = k; malKant = k; rita(); }
+  });
+  function slappa(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag;
+    drag = null;
+    valdO = -1; malKant = -1;
+    if (e.type !== 'pointercancel' && d.kant >= 0) vaxla(d.kant); else rita();
+  }
+  $('bradet').addEventListener('pointerup', slappa);
+  $('bradet').addEventListener('pointercancel', slappa);
+  $('bradet').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    laddaBana(function () { startaKlockan(); sparaVeckans(); rita(); });
+  }
+  function nastaBana() {
+    if (!s.mellan) return;
+    s.mellan = false;
+    s.nr++;
+    historik = [];
+    laddaBana(function () { startaKlockan(); sparaVeckans(); rita(); window.scrollTo(0, 0); });
+  }
+
+  function geUpp() {
+    stoppaKlockan();
+    s.mellan = false;
+    s.slut = 'gavupp';
+    if (!bana && s.banor[s.nr]) bana = B.franText(s.banor[s.nr]);
+    if (bana && !s.varden[s.nr]) s.varden[s.nr] = bana.kanter.map(function () { return 0; });
+    sparaVeckans();
+    rita();
+  }
+
+  function nyOvning() {
+    ovning = true;
+    ovningsSlump = Advent.nySlump();
+    s = nyttLage([]);
+    s.startad = true;
+    historik = [];
+    laddaBana(function () { startaKlockan(); rita(); });
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    s = veckansLage();
+    historik = [];
+    if (s.startad || s.slut) laddaBana(rita);
+    else { bana = null; rita(); }
+    window.scrollTo(0, 0);
+  }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('angra').addEventListener('click', angra);
+  $('rensa').addEventListener('click', rensa);
+  $('nasta').addEventListener('click', nastaBana);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fragaruta-bakgrund')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); angra(); }
+  });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
