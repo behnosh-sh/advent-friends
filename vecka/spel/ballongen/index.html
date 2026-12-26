@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balloon Pop</title>
+<meta name="theme-color" content="#1E3A30">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  /* Ballongernas färger: egna, allt annat följer --himmel/--accent. */
+  :root { --b0: #F5D03B; --b1: #E5484D; --b2: #4C8DF6; }
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Raden med alla tio ballonger: färdiga visar poängen eller ett ×. */
+  .raden { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 0 auto 6px; max-width: 360px; }
+  .raden div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--himmel-dampad); min-height: 36px; }
+  .raden i { display: block; width: 16px; height: 20px; border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; background: var(--c); box-shadow: inset -3px -3px 0 rgba(0,0,0,.15); }
+  .raden .nu i { box-shadow: inset -3px -3px 0 rgba(0,0,0,.15), 0 0 0 2px var(--himmel), 0 0 0 4px var(--accent); }
+  .raden .klar i { opacity: .35; }
+  .raden .klar b { color: var(--himmel-text); font-weight: 600; }
+  .raden .smack i { opacity: .2; transform: scale(.7); }
+
+  /* Scenen med ballongen. Strängen går ut genom nederkanten. */
+  .scen { position: relative; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 200 / 240; max-height: calc(100svh - 400px); min-height: 220px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .scen svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  .ballong { transition: transform .14s cubic-bezier(.3,1.7,.6,1); }
+  .ballong.in { animation: in .35s cubic-bezier(.3,1.5,.6,1); }
+  .ballong.ivag { transition: transform .9s cubic-bezier(.5,0,.9,.6), opacity .9s; opacity: 0; }
+  .ballong text { font: 600 26px var(--text-typsnitt); fill: rgba(0,0,0,.55); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+  .snore { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  @keyframes in { from { transform: translate(100px, 110px) scale(.1); } }
+  .bit { animation: flyg .6s ease-out forwards; }
+  @keyframes flyg { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+  .bubbla { position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; font: 700 34px var(--rubrik-typsnitt); color: var(--himmel-text); text-shadow: 0 2px 10px rgba(0,0,0,.5); animation: bubbla .9s ease-out forwards; }
+  .bubbla small { display: block; font: 600 16px var(--text-typsnitt); }
+  @keyframes bubbla { 0% { opacity: 0; transform: scale(.7); } 15% { opacity: 1; transform: scale(1.05); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
+
+  .tips { margin: 6px 0 10px; min-height: 1.4em; text-align: center; font-size: 14px; color: var(--himmel-dampad); }
+  .tips b { color: var(--himmel-text); font-weight: 600; }
+
+  .styr { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin: 0 -16px 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--himmel); touch-action: manipulation; }
+  .styr .knapp { padding: 16px 10px; font-size: 18px; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .facit { width: 100%; max-width: 340px; margin: 10px auto 6px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .facit th { font-weight: 400; color: var(--himmel-dampad); padding: 4px; }
+  .facit td { padding: 5px 4px; border-top: 1px solid rgba(255,255,255,.1); }
+  .facit td:first-child { text-align: left; }
+  .facit i { display: inline-block; width: 11px; height: 14px; margin-right: 6px; border-radius: 50%; background: var(--c); vertical-align: -2px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .regler i { display: inline-block; width: 11px; height: 14px; border-radius: 50%; background: var(--c); vertical-align: -2px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .ballong, .ballong.ivag { transition: none; }
+    .ballong.in, .bit, .bubbla { animation: none; }
+    .bit { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Balloon Pop <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Balloon</span><b id="nr">1 of 10</b></div>
+    <div><span>This one</span><b id="denna">0</b></div>
+    <div><span>Banked</span><b id="totalt">0</b></div>
+  </div>
+
+  <div class="raden" id="raden" aria-hidden="true"></div>
+
+  <div class="scen" id="scen">
+    <svg viewBox="0 0 200 240" aria-hidden="true">
+      <g class="ballong" id="ballong">
+        <path class="snore" d="M0,66 C-8,90 8,115 0,140 C-8,165 8,190 0,215 C-8,240 8,265 0,300"/>
+        <path id="kropp" d="M0,-60 C33,-60 52,-34 52,-6 C52,26 28,52 0,60 C-28,52 -52,26 -52,-6 C-52,-34 -33,-60 0,-60 Z"/>
+        <path id="knut" d="M-6,67 L6,67 L0,58 Z"/>
+        <ellipse cx="-22" cy="-30" rx="9" ry="16" fill="rgba(255,255,255,.4)" transform="rotate(25 -22 -30)"/>
+        <text id="iBallong" x="0" y="-2">0</text>
+      </g>
+      <g id="bitar" transform="translate(100 110)"></g>
+    </svg>
+  </div>
+  <p class="tips" id="tips" aria-live="polite"></p>
+
+  <div class="styr" id="styr">
+    <button class="knapp ljus" id="knyt" type="button">Tie it off</button>
+    <button class="knapp" id="pumpa" type="button">Pump</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <table class="facit" id="facit"></table>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>You get 10 balloons, one at a time.</li>
+      <li>Every pump makes the balloon bigger and is worth 1 point.</li>
+      <li>Tap Tie it off to bank the points and get the next balloon.</li>
+      <li>If the balloon pops, you lose the points for that balloon. What you’ve banked is safe.</li>
+      <li>Each color pops somewhere in its own range, and every pump in the range is just as likely:
+        <i style="--c: var(--b0)"></i> yellow between pump 2 and 10,
+        <i style="--c: var(--b1)"></i> red between 5 and 20,
+        <i style="--c: var(--b2)"></i> blue between 10 and 30.</li>
+      <li>There are 3 yellow, 4 red and 3 blue balloons. Most points wins. In a tie, fewest popped balloons wins.</li>
+      <li>Medals depend on the most you could have got this week (tying off every balloon just before it pops): gold for 60 %, silver for 45 %, bronze for 30 %.</li>
+    </ol>
+    <p class="liten">Everyone gets the same ten balloons this week. Only your first round counts. Practice with other balloons as much as you like, before or after.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s balloons</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="ballongen.js?v=1"></script>
+<script>
+// Balloon Pop: tio ballonger, pumpa för poäng och knyt innan de smäller. Logiken ligger i ballongen.js.
+// Samma ballonger för alla under en vecka (lördag–fredag), frö 'ballongen-<lördagens datum>'.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var B = window.Ballongen, F = B.FARGER, N = B.ANTAL;
+  var svgNS = 'http://www.w3.org/2000/svg';
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-04-24. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'ballongen:' + vecka;
+  var prov = Advent.Prov.aktiv;
+  var ovning = false;
+  // s = { b: [{ f, small }], nr, pump, res: [{ p, smack }], slut }
+  var s, upptagen = false;
+
+  function nyttLage(slump) { return { b: B.ballonger(slump), nr: 0, pump: 0, res: [], slut: false }; }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.b) return sparat;
+    return nyttLage(Advent.skapaSlump('ballongen-' + vecka));
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function summa() { return s.res.reduce(function (n, r) { return n + r.p; }, 0); }
+  function smackar() { return s.res.filter(function (r) { return r.smack; }).length; }
+  function farg(f) { return 'var(--b' + f + ')'; }
+
+  // Ballongens storlek: liten när den är ny, full storlek vid färgens högsta möjliga smäll.
+  function skala(f, pump) { return 0.55 + 1.2 * pump / F[f].max; }
+  function placera(f, pump) { $('ballong').style.transform = 'translate(100px, 110px) scale(' + skala(f, pump) + ')'; }
+
+  function ritaBallong(ny) {
+    var g = $('ballong');
+    g.classList.remove('ivag', 'in');
+    if (s.slut) { g.style.display = 'none'; return; }
+    g.style.display = '';
+    var x = s.b[s.nr];
+    $('kropp').style.fill = farg(x.f);
+    $('knut').style.fill = farg(x.f);
+    $('iBallong').textContent = s.pump;
+    placera(x.f, s.pump);
+    if (ny) { void g.getBoundingClientRect(); g.classList.add('in'); }
+  }
+
+  function ritaRaden() {
+    var r = $('raden');
+    r.innerHTML = '';
+    s.b.forEach(function (x, i) {
+      var d = document.createElement('div');
+      var res = s.res[i];
+      d.className = res ? (res.smack ? 'klar smack' : 'klar') : i === s.nr && !s.slut ? 'nu' : '';
+      var ik = document.createElement('i');
+      ik.style.setProperty('--c', farg(x.f));
+      d.appendChild(ik);
+      var t = document.createElement('b');
+      t.textContent = res ? (res.smack ? '×' : res.p) : '';
+      d.appendChild(t);
+      r.appendChild(d);
+    });
+  }
+
+  function rita(ny) {
+    $('nr').textContent = Math.min(s.nr + 1, N) + ' of ' + N;
+    $('denna').textContent = s.slut ? '–' : upptagen ? '0' : s.pump;
+    $('totalt').textContent = summa();
+    $('under').textContent = ovning ? 'Practice round' : 'This week’s balloons · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    ritaRaden();
+    // Medan ballongen flyger iväg eller smäller ritas nästa inte än.
+    if (!upptagen) ritaBallong(ny);
+    if (!upptagen && !s.slut) {
+      var x = s.b[s.nr], c = F[x.f];
+      $('tips').innerHTML = '';
+      $('tips').appendChild(document.createTextNode(c.namn[0].toUpperCase() + c.namn.slice(1) + ' balloon: pops somewhere between pump '));
+      var a = document.createElement('b'); a.textContent = c.min; $('tips').appendChild(a);
+      $('tips').appendChild(document.createTextNode(' and '));
+      var z = document.createElement('b'); z.textContent = c.max; $('tips').appendChild(z);
+    } else if (s.slut) $('tips').textContent = '';
+    $('scen').hidden = s.slut;
+    $('styr').hidden = s.slut;
+    $('knyt').disabled = upptagen || s.pump === 0;
+    $('pumpa').disabled = upptagen;
+    $('igen').hidden = prov ? !s.slut : false;
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'New practice balloons' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var p = summa(), max = B.bastaMojliga(s.b), m = B.medalj(p, s.b), n = smackar();
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All ten balloons done';
+    $('slutPoang').textContent = p + ' points';
+    $('slutText').textContent = n + ' popped · best possible ' + max + ' · ' +
+      (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
+    var t = $('facit');
+    t.innerHTML = '<tr><th></th><th>You</th><th>Popped at</th></tr>';
+    s.b.forEach(function (x, i) {
+      var tr = document.createElement('tr');
+      var a = document.createElement('td');
+      var ik = document.createElement('i'); ik.style.setProperty('--c', farg(x.f));
+      a.appendChild(ik); a.appendChild(document.createTextNode('Balloon ' + (i + 1)));
+      var b = document.createElement('td'); b.textContent = s.res[i].smack ? 'popped' : s.res[i].p;
+      var c = document.createElement('td'); c.textContent = 'pump ' + x.small;
+      tr.appendChild(a); tr.appendChild(b); tr.appendChild(c);
+      t.appendChild(tr);
+    });
+    $('slutInfo').textContent = 'Gold from ' + B.grans(B.GULD, s.b) + ', silver from ' + B.grans(B.SILVER, s.b) + ', bronze from ' + B.grans(B.BRONS, s.b) + ' points. ' +
+      (ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.');
+  }
+
+  // En kort stund efter en smäll eller knut går det inte att pumpa, så att snabba tryck inte hamnar på nästa ballong.
+  function nasta(ms) {
+    upptagen = true;
+    rita(false);
+    setTimeout(function () {
+      upptagen = false;
+      if (s.nr >= N) {
+        s.slut = true;
+        sparaVeckans();
+        if (prov) Advent.Prov.runda(summa(), summa() + ' points');
+      }
+      rita(true);
+      if (s.slut) window.scrollTo(0, 0);
+    }, ms);
+  }
+
+  function bubbla(text, under) {
+    var el = document.createElement('div');
+    el.className = 'bubbla';
+    el.textContent = text;
+    if (under) { var u = document.createElement('small'); u.textContent = under; el.appendChild(u); }
+    $('scen').appendChild(el);
+    setTimeout(function () { el.remove(); }, 1000);
+  }
+
+  function small(x, sk) {
+    $('ballong').style.display = 'none';
+    var g = $('bitar');
+    g.innerHTML = '';
+    for (var i = 0; i < 12; i++) {
+      var v = i / 12 * Math.PI * 2 + Math.random() * .4, r = 50 * sk;
+      var p = document.createElementNS(svgNS, 'path');
+      p.setAttribute('class', 'bit');
+      p.setAttribute('d', 'M' + (Math.cos(v) * r * .5) + ',' + (Math.sin(v) * r * .5) + ' l8,-4 l-3,10 Z');
+      p.style.fill = farg(x.f);
+      p.style.setProperty('--dx', (Math.cos(v) * (60 + Math.random() * 40)) + 'px');
+      p.style.setProperty('--dy', (Math.sin(v) * (60 + Math.random() * 40) + 30) + 'px');
+      p.style.setProperty('--r', (Math.random() * 360 - 180) + 'deg');
+      g.appendChild(p);
+    }
+    setTimeout(function () { g.innerHTML = ''; }, 700);
+    if (navigator.vibrate) navigator.vibrate(60);
+  }
+
+  function pumpa() {
+    if (upptagen || s.slut) return;
+    var x = s.b[s.nr];
+    s.pump++;
+    if (s.pump >= x.small) {
+      var sk = skala(x.f, s.pump - 1), forlorat = s.pump - 1;
+      s.res.push({ p: 0, smack: true });
+      s.nr++; s.pump = 0;
+      sparaVeckans();
+      small(x, sk);
+      bubbla('Pop!', forlorat ? forlorat + ' point' + (forlorat === 1 ? '' : 's') + ' lost' : '');
+      nasta(1100);
+      return;
+    }
+    sparaVeckans();
+    $('iBallong').textContent = s.pump;
+    $('denna').textContent = s.pump;
+    $('knyt').disabled = false;
+    placera(x.f, s.pump);
+  }
+
+  function knyt() {
+    if (upptagen || s.slut || s.pump === 0) return;
+    var x = s.b[s.nr], p = s.pump;
+    s.res.push({ p: p, smack: false });
+    s.nr++; s.pump = 0;
+    sparaVeckans();
+    var g = $('ballong');
+    g.classList.add('ivag');
+    g.style.transform = 'translate(100px, -260px) scale(' + skala(x.f, p) + ')';
+    bubbla('+' + p);
+    nasta(950);
+  }
+
+  function nyOvning() {
+    ovning = true;
+    upptagen = false;
+    s = nyttLage(Advent.nySlump());
+    rita(true);
+    window.scrollTo(0, 0);
+  }
+  function tillVeckans() {
+    ovning = false;
+    upptagen = false;
+    s = veckansLage();
+    rita(true);
+    window.scrollTo(0, 0);
+  }
+
+  $('pumpa').addEventListener('click', pumpa);
+  $('knyt').addEventListener('click', knyt);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  document.addEventListener('keydown', function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (t && (t.closest('summary, .fragaruta-bakgrund') || (t.closest('button') && !t.closest('#styr')))) return;
+    if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); pumpa(); }
+    else if (e.key === 'Enter') { e.preventDefault(); knyt(); }
+  });
+
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else tillVeckans();
+})();
+</script>
+</body>
+</html>
