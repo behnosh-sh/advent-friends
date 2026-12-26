@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who Did It?</title>
+<meta name="theme-color" content="#1E3A30">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  .start, .slut { text-align: center; margin-bottom: 12px; }
+  .start h2, .slut h2 { margin: 0 0 4px; font-size: 20px; }
+  .start p { margin: 0 0 12px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .upplosning { text-align: left; margin-top: 10px; }
+  .upplosning p { margin: 0 0 8px; line-height: 1.45; }
+  .upplosning p:first-child { font-weight: 600; }
+
+  .fallet h2 { margin: 0 0 6px; font-size: 22px; }
+  .fallet p { margin: 0 0 8px; line-height: 1.45; }
+  .fallet p:last-child { margin-bottom: 0; font-weight: 600; }
+  .regel { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 18%, transparent); font-size: 15px; line-height: 1.4; }
+
+  .rubrik { margin: 18px 0 4px; font-size: 18px; }
+  .tips { margin: 0 0 8px; font-size: 14px; color: var(--himmel-dampad); }
+
+  .misstankta { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .person {
+    display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; align-items: start;
+    width: 100%; padding: 10px 12px; border: 2px solid transparent; border-radius: 16px;
+    background: rgba(255,255,255,.08); color: inherit; font: inherit; text-align: left; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .person .bild { grid-row: span 2; font-size: 34px; line-height: 48px; text-align: center; }
+  .person .namn { font-weight: 600; }
+  .person .om { font-weight: 400; font-size: 14px; color: var(--himmel-dampad); }
+  .person q { display: block; line-height: 1.4; quotes: '“' '”'; }
+  .person.struken { opacity: .45; }
+  .person.struken .namn { text-decoration: line-through; }
+  .person.skyldig { opacity: 1; border-color: var(--accent); }
+  .person.fel { border-color: #FFB4A6; }
+  .person:disabled { cursor: default; }
+
+  .ledtradar { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .ledtradar li { margin-bottom: 6px; }
+
+  .anklaga { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .anklaga .knapp { padding: 10px 6px; font-size: 15px; line-height: 1.2; }
+  .anklaga .knapp span { display: block; font-size: 26px; margin-bottom: 2px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Who Did It? <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare"><div><span>Time</span><b id="tid">0:00</b></div></div>
+
+  <div class="start kort" id="start" hidden>
+    <h2 id="startRubrik"></h2>
+    <p>A small mystery. Everyone tells the truth, except the one who did it. Read what they say, look at the clues and work out who it was. You get one guess. The clock starts when you open the case.</p>
+    <button class="knapp" id="startKnapp" type="button">Open the case</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+    <div class="upplosning" id="upplosning"></div>
+  </div>
+
+  <div id="spelet" hidden>
+    <section class="fallet kort">
+      <h2 id="titel"></h2>
+      <div id="intro"></div>
+      <p class="regel">Everyone tells the truth, except the one who did it.</p>
+    </section>
+
+    <h2 class="rubrik">The suspects</h2>
+    <p class="tips" id="tips">Tap a suspect to cross them out. It’s just a note for yourself.</p>
+    <ul class="misstankta" id="misstankta"></ul>
+
+    <h2 class="rubrik">The clues</h2>
+    <ol class="ledtradar kort" id="ledtradar"></ol>
+
+    <div id="anklagaDel">
+      <h2 class="rubrik">Who did it?</h2>
+      <p class="tips">You only get one guess.</p>
+      <div class="anklaga" id="anklaga"></div>
+    </div>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Something has happened, and one of the five suspects did it.</li>
+      <li>Everyone tells the truth, except the one who did it. Part of what they say is a lie.</li>
+      <li>The clues are always true.</li>
+      <li>Tap a suspect to cross them out while you think. It’s only a note.</li>
+      <li>When you know, tap the one who did it. You get one guess.</li>
+      <li>Solving the case comes first, then the fastest time wins.</li>
+      <li>If you solve it: gold for 2:00 or less, silver for 4:00, bronze for 7:00.</li>
+    </ol>
+    <p class="liten" id="reglerInfo"></p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show who did it</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show who did it</button>
+    <button class="knapp diskret" id="igen" type="button" hidden>Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s case</button>
+  </div>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="fall.js?v=1"></script>
+<script>
+// Who Did It?: ett litet mysterium. Fallen ligger i fall.js. Veckans fall sparas i telefonen, övningsfallen inte.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var V = window.VemGjordeDet;
+  var GULD = 120, SILVER = 240, BRONS = 420;   // sekunder, bara om fallet är löst (gissade, se README)
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'vemgjordedet:' + vecka;
+  var veckansFall = V.veckans();
+  var ovning = false, ovningsNr = 0;
+  // s = { fall: id, startad, start, tidFore, strukna: { id: true }, gissning: id | null, slut: null | 'ratt' | 'fel' | 'gavupp' }
+  var s, fall;
+
+  function nyttLage(f) { return { fall: f.id, startad: false, start: null, tidFore: 0, strukna: {}, gissning: null, slut: null }; }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(sek) { return sek <= GULD ? 'guld' : sek <= SILVER ? 'silver' : sek <= BRONS ? 'brons' : ''; }
+  function person(id) { return fall.misstankta.filter(function (m) { return m.id === id; })[0]; }
+  function aktiv() { return s.startad && !s.slut; }
+
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // Bygger fallets text, korten, ledtrådarna och anklagelseknapparna en gång per fall.
+  function byggFallet() {
+    $('titel').textContent = fall.titel;
+    $('intro').innerHTML = '';
+    fall.intro.forEach(function (t) { $('intro').appendChild(el('p', '', t)); });
+    var lista = $('misstankta');
+    lista.innerHTML = '';
+    fall.misstankta.forEach(function (m) {
+      var li = el('li'), b = el('button', 'person');
+      b.type = 'button';
+      b.dataset.id = m.id;
+      b.appendChild(el('span', 'bild', m.bild)).setAttribute('aria-hidden', 'true');
+      var namn = el('span', 'namn', m.namn + ' ');
+      namn.appendChild(el('span', 'om', '· ' + m.om));
+      b.appendChild(namn);
+      b.appendChild(el('q', '', m.sager));
+      b.addEventListener('click', function () { strykOm(m.id); });
+      li.appendChild(b);
+      lista.appendChild(li);
+    });
+    $('ledtradar').innerHTML = '';
+    fall.ledtradar.forEach(function (l) { $('ledtradar').appendChild(el('li', '', l.text)); });
+    $('anklaga').innerHTML = '';
+    fall.misstankta.forEach(function (m) {
+      var b = el('button', 'knapp ljus');
+      b.type = 'button';
+      b.appendChild(el('span', '', m.bild)).setAttribute('aria-hidden', 'true');
+      b.appendChild(document.createTextNode(m.namn));
+      b.addEventListener('click', function () { anklaga(m.id); });
+      $('anklaga').appendChild(b);
+    });
+    $('upplosning').innerHTML = '';
+    fall.upplosning.forEach(function (t) { $('upplosning').appendChild(el('p', '', t)); });
+  }
+
+  function rita() {
+    $('start').hidden = s.startad;
+    $('startRubrik').textContent = fall.titel;
+    $('spelet').hidden = !s.startad;
+    $('anklagaDel').hidden = !aktiv();
+    $('tips').hidden = !aktiv();
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = ovning
+      ? 'Practice case ' + (ovningsNr + 1) + ' of ' + V.OVNING.length + (veckansFall ? '' : ' · this week’s case isn’t written yet')
+      : 'This week’s case · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    $('reglerInfo').textContent = ovning ? 'Practice cases don’t count.' : 'Everyone gets the same case this week. Only your first try counts.';
+    Array.prototype.forEach.call($('misstankta').querySelectorAll('.person'), function (b) {
+      var id = b.dataset.id;
+      b.disabled = !aktiv();
+      b.classList.toggle('struken', !!s.strukna[id] && !s.slut);
+      b.classList.toggle('skyldig', !!s.slut && id === fall.skyldig);
+      b.classList.toggle('fel', s.slut === 'fel' && id === s.gissning);
+      b.setAttribute('aria-pressed', s.strukna[id] ? 'true' : 'false');
+    });
+    $('geUpp').hidden = ovning || !aktiv();
+    $('visaSvar').hidden = !ovning || !aktiv();
+    $('igen').hidden = !s.slut;
+    $('igen').textContent = ovning ? 'Next practice case' : 'Practice';
+    $('tillVeckans').hidden = !ovning || !veckansFall;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var skyldig = person(fall.skyldig);
+    var sek = Math.floor(s.tidFore / 1000), m = medalj(sek);
+    if (s.slut === 'ratt') {
+      $('slutRubrik').textContent = 'Case solved!';
+      $('slutPoang').textContent = tidText(s.tidFore);
+      $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'Solved, but no medal this time.';
+    } else if (s.slut === 'fel') {
+      $('slutRubrik').textContent = 'Not quite';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = 'It wasn’t ' + person(s.gissning).namn + '. Here’s what happened.';
+    } else {
+      $('slutRubrik').textContent = ovning ? 'Here’s who did it' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = ovning ? '' : 'This week’s try doesn’t count.';
+    }
+    $('slutInfo').textContent = ovning ? 'Practice cases don’t count.'
+      : s.slut === 'ratt' ? 'Results aren’t saved anywhere yet. This is a test page.' : '';
+    $('upplosning').setAttribute('aria-label', 'It was ' + skyldig.namn);
+  }
+
+  function stoppaKlockan() {
+    if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; }
+  }
+
+  function strykOm(id) {
+    if (!aktiv()) return;
+    if (s.strukna[id]) delete s.strukna[id]; else s.strukna[id] = true;
+    sparaVeckans();
+    rita();
+  }
+
+  function anklaga(id) {
+    if (!aktiv()) return;
+    var p = person(id);
+    Advent.fraga({ rubrik: 'Was it ' + p.namn + '?', text: 'You only get one guess.', ja: 'Yes, it was ' + p.namn, nej: 'Not yet' })
+      .then(function (ok) {
+        if (!ok || !aktiv()) return;
+        stoppaKlockan();
+        s.gissning = id;
+        s.slut = id === fall.skyldig ? 'ratt' : 'fel';
+        sparaVeckans();
+        rita();
+        window.scrollTo(0, 0);
+      });
+  }
+
+  function geUpp() {
+    stoppaKlockan();
+    s.slut = 'gavupp';
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    s.start = Date.now();
+    sparaVeckans();
+    rita();
+  }
+
+  function visaOvning(nr) {
+    ovning = true;
+    ovningsNr = nr % V.OVNING.length;
+    fall = V.OVNING[ovningsNr];
+    s = nyttLage(fall);
+    byggFallet();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    if (!veckansFall) { visaOvning(0); return; }
+    ovning = false;
+    fall = veckansFall;
+    var sparat = Advent.lasa(sparNyckel, null);
+    s = sparat && sparat.fall === fall.id ? sparat : nyttLage(fall);
+    byggFallet();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', function () { visaOvning(ovning ? ovningsNr + 1 : 0); });
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep thinking' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  tillVeckans();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
