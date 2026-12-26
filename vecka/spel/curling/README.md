@@ -14,7 +14,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Fysiken och poängen ligger i `curling.js` (`window.Curling`) utan ritning, så den kan testas i node.
   Fasta steg på 1/120 s: samma kast ger samma resultat. Mått i meter, konstanter överst i filen.
 - Veckans röda stenar: samma för alla, frö `curling-<lördagens datum>` (veckan lördag–fredag, telefonens datum).
-  Första försöket sparas och räknas; efter det kan man öva med slumpade röda stenar.
+  Första försöket sparas och räknas. Övning med slumpade röda stenar går när som helst, även mitt i (ingen klocka); veckans försök väntar där man lämnade det.
 - Sparas i telefonen med prefixet `friends:` (`curling:<lördagens datum>`), efter varje kast och vid varje sopning.
   Stängs sidan mitt i ett kast körs kastet klart när man kommer tillbaka, med sopningen fram till dess.
 - Kvartalets tema (vanner/vecka/tema.md) sätts av ett litet skript i sidan efter datumet, eller `?kvartal=1–4` för test,

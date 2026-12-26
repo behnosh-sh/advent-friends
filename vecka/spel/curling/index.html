@@ -120,7 +120,7 @@
       <li>Three red stones are already on the ice. Each one still in the rings at the end takes away points the same way, so knock them out.</li>
       <li>Most points wins. In a tie, the yellow stone closest to the middle wins.</li>
     </ol>
-    <p class="liten">Everyone gets the same red stones this week. Only your first try counts. Practice as much as you like afterwards.</p>
+    <p class="liten">Everyone gets the same red stones this week. Only your first try counts. Practice on other ice as much as you like, before, after or in the middle. This week’s try waits where you left it.</p>
   </details>
 
   <div class="knappar">
@@ -365,7 +365,8 @@
     $('tipsText').textContent = tips;
     $('sopmatare').hidden = !sim;
     if (sim) $('sopKvar').style.width = (sim.sopKvar / C.SOP_TID * 100) + '%';
-    $('igen').hidden = !ovning && !s.slut;
+    // Ingen klocka: övning går när som helst, veckans försök sparas efter varje sten och väntar.
+    $('igen').hidden = false;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
     $('tillVeckans').hidden = !ovning;
     ritaSlut();

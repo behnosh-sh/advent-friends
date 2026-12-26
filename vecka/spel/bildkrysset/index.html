@@ -156,7 +156,7 @@
       <li>There are two pictures: 10×10 and 15×15. The clock stops between them. Fastest total time wins.</li>
       <li>Gold for 6:00 or less, silver for 10:00, bronze for 15:00.</li>
     </ol>
-    <p class="liten">Everyone gets the same two pictures this week. Only your first try counts. Practice as much as you like afterwards.</p>
+    <p class="liten">Everyone gets the same two pictures this week. Only your first try counts. Practice as much as you like, before or after.</p>
   </details>
 
   <div class="knappar">
@@ -349,7 +349,8 @@
     $('rensa').disabled = !bild || !rutor() || rutor().every(function (v) { return !v; });
     $('geUpp').hidden = lage !== 'vecka' || !!s.slut || !s.startad;
     $('visaSvar').hidden = lage === 'vecka' || !aktiv();
-    $('igen').hidden = lage === 'vecka' && !s.slut;
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = lage === 'vecka' && s.startad && !s.slut;
     $('igen').textContent = lage === 'ovning' ? 'Practice again' : 'Practice';
     $('tillVeckans').hidden = lage === 'vecka';
     ritaAvslojad();

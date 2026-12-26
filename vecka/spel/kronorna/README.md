@@ -11,7 +11,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Medaljer (gissade): guld ≤ 4:00, silver ≤ 7:00, brons ≤ 12:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
 - Veckans banor är valda i förväg och står i `kronorna.js` (`VECKANS`), samma för alla.
   Välj nya med `node vecka/spel/kronorna/valj-banor.js [frö]` (standardfrö `kronorna-2027-04-10`, tar ca 10 s).
-  Första försöket sparas och räknas; efter det kan man öva med nya banor som skapas i telefonen (under 0,1 s).
+  Första försöket sparas och räknas. Övning med nya banor som skapas i telefonen (under 0,1 s, aldrig veckans) går före och efter, inte mitt i.
 - Banorna: kronorna slumpas först, fälten växer ut från dem, och så länge det finns en annan lösning flyttas en
   ruta till ett grannfält tills lösningen är unik. Sedan löser `los()` banan med mänsklig logik och mäter svårigheten:
   1 en plats kvar, 2 ett fält inom en rad/kolumn, 3 en krona skulle tömma en annan rad/kolumn/fält,

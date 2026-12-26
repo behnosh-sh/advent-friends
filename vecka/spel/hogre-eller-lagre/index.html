@@ -120,7 +120,7 @@
         <li>It starts easy and gets closer as your streak grows. There is no time limit.</li>
         <li>Everyone gets the same cards today. The longest streak wins.</li>
       </ol>
-      <p class="liten">Only your first round of the day counts. Practice as much as you like afterwards.</p>
+      <p class="liten">Only your first round of the day counts. Practice as much as you like, before or after.</p>
       <p class="liten" id="kalla"></p>
     </details>
 
@@ -227,8 +227,9 @@ window.HogreLagre = (function () {
   }
 
   // Hela rundans kortföljd, bestämd av slumpen. Samma slump ger samma följd för alla.
-  function byggFoljd(kat, slump) {
-    var kvar = kat.kort.map(function (_, i) { return i; });
+  // utan: kort som inte får vara med (index i kat.kort).
+  function byggFoljd(kat, slump, utan) {
+    var kvar = kat.kort.map(function (_, i) { return i; }).filter(function (i) { return !utan || utan.indexOf(i) === -1; });
     var foljd = [kvar.splice(Math.floor(slump() * kvar.length), 1)[0]];
     while (kvar.length) {
       var forra = kat.kort[foljd[foljd.length - 1]].v;
@@ -296,7 +297,9 @@ window.HogreLagre = (function () {
       $('basta').textContent = bast ? bast : '–';
       $('under').textContent = kat.namn + ' · ' + (ovning ? 'practice round' : 'today’s round');
       $('ovningsmarke').hidden = !ovning;
-      $('igen').hidden = !ovning || !st.slut;
+      // Övning går före och efter dagens runda, men inte mitt i.
+      $('igen').hidden = ovning || st.pos > 0 || st.slut;
+      $('igen').textContent = 'Practice';
       $('tillDagens').hidden = !ovning;
     }
 
@@ -357,9 +360,12 @@ window.HogreLagre = (function () {
       $('igen').hidden = true;
     }
 
+    // Före dagens runda syns dess två första kort redan, så de är inte med i övningen.
     function nyOvning() {
+      var dagens = dagensLage();
+      var utan = dagens.slut ? null : dagens.foljd.slice(0, 2);
       ovning = true;
-      st = { foljd: byggFoljd(kat, Advent.nySlump()), pos: 0, serie: 0, slut: false };
+      st = { foljd: byggFoljd(kat, Advent.nySlump(), utan), pos: 0, serie: 0, slut: false };
       $('slut').hidden = true;
       rita(false);
       window.scrollTo(0, 0);
