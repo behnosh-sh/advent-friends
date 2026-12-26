@@ -126,7 +126,7 @@
       <li>The clock stops between the boards. Fastest total time wins.</li>
       <li>Gold for 4:00 or less, silver for 7:00, bronze for 12:00.</li>
     </ol>
-    <p class="liten">Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like afterwards.</p>
+    <p class="liten">Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like, before or after.</p>
   </details>
 
   <div class="knappar">
@@ -213,8 +213,11 @@
     bana = null;
     rita();
     setTimeout(function () {
-      var b = K.skapaBana(K.OMGANG[s.nr], ovningsSlump, 300);
-      s.banor[s.nr] = K.tillText(b.n, b.falt);
+      // Övningsbanan är aldrig veckans bana.
+      var veckans = K.veckansBanor()[s.nr], text;
+      do { var b = K.skapaBana(K.OMGANG[s.nr], ovningsSlump, 300); text = K.tillText(b.n, b.falt); }
+      while (veckans && text.join() === K.tillText(veckans.n, veckans.falt).join());
+      s.banor[s.nr] = text;
       laddaBana(klar);
     }, 30);
   }
@@ -276,7 +279,8 @@
     $('rensa').disabled = !bana || !s.rutor[s.nr] || rutor().every(function (v) { return !v; });
     $('geUpp').hidden = ovning || !!s.slut || !s.startad;
     $('visaSvar').hidden = !ovning || !aktiv();
-    $('igen').hidden = !ovning && !s.slut;
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = !ovning && s.startad && !s.slut;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
     $('tillVeckans').hidden = !ovning;
     ritaMellan();

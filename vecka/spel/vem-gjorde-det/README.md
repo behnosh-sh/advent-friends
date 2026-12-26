@@ -10,7 +10,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Löst fall först, sedan snabbast tid. Klockan startar med "Open the case" och pausas när man lämnar sidan
   (`Advent.pausKlocka`). Ge upp via `Advent.fraga`, "Show who did it" i övningen.
 - Medaljer (gissade, bara om fallet är löst): guld ≤ 2:00, silver ≤ 4:00, brons ≤ 7:00. Ändras i `GULD`, `SILVER`, `BRONS`.
-- Fallen står i `fall.js`. Två övningsfall i klartext (`OVNING`). Veckans riktiga fall står förvrängt i `VECKANS`
+- Fallen står i `fall.js`. Två övningsfall i klartext (`OVNING`). Övning går före och efter veckans fall, inte mitt i. Veckans riktiga fall står förvrängt i `VECKANS`
   så att det inte går att läsa i källkoden. Behnosh tävlar och ska inte se det. Tills det finns är `VECKANS` null
   och sidan visar övningsfallen.
 - Varje misstänkt och ledtråd har ett fält `logik` (ett JS-uttryck om var alla var). `node vecka/spel/vem-gjorde-det/kontrollera.js`

@@ -253,7 +253,8 @@
     });
     $('geUpp').hidden = ovning || !aktiv();
     $('visaSvar').hidden = !ovning || !aktiv();
-    $('igen').hidden = !s.slut;
+    // Övning går före och efter veckans fall, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = ovning ? !s.slut : (s.startad && !s.slut);
     $('igen').textContent = ovning ? 'Next practice case' : 'Practice';
     $('tillVeckans').hidden = !ovning || !veckansFall;
     ritaSlut();

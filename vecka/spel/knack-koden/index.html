@@ -156,7 +156,7 @@
       <li>The clock starts when you tap your first color.</li>
       <li>Gold for 5 guesses or fewer, silver for 6–7, bronze for 8–9.</li>
     </ol>
-    <p class="liten">Everyone gets the same code this week. Only your first try counts. Practice as much as you like afterwards.</p>
+    <p class="liten">Everyone gets the same code this week. Only your first try counts. Practice as much as you like, before or after.</p>
   </details>
 
   <div class="knappar">
@@ -349,7 +349,8 @@
     $('sudda').disabled = rad.every(function (f) { return f == null; });
     $('geUpp').hidden = ovning || !!s.slut;
     $('visaSvar').hidden = !ovning || !aktiv();
-    $('igen').hidden = !ovning && !s.slut;
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = !ovning && !!(s.start || s.tidFore) && !s.slut;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
     $('tillVeckans').hidden = !ovning;
     ritaMellan();
@@ -458,9 +459,11 @@
     rita();
   }
 
+  // Övningskoden är aldrig veckans kod.
   function nyOvning() {
     ovning = true;
-    s = nyttLage(Advent.nySlump());
+    var veckans = nyttLage(Advent.skapaSlump('knack-koden-' + vecka)).koder.join('|');
+    do s = nyttLage(Advent.nySlump()); while (s.koder.join('|') === veckans);
     rad = [null, null, null, null]; markor = 0;
     meddela('');
     rita();

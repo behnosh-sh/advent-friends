@@ -55,7 +55,7 @@
       ]
     }
     ],
-    // Övning efter veckans runda.
+    // Övning, före eller efter veckans runda.
     ovning: [
     {
       id: 'katt', titel: "a cat", farg: '#22303A',
