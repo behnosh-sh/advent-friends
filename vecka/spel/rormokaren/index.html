@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Plumber</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  /* Rören är av metall och vattnet är blått i alla kvartal. Rutorna och de låsta bitarnas nitar följer temat. */
+  :root {
+    --ror: #CBD3DC; --ror-kant: #5E6875; --vatten: #4FC3F7; --vatten-ljus: #B3E8FF;
+    --platta: color-mix(in srgb, var(--himmel) 80%, #fff);
+    --platta-last: color-mix(in srgb, var(--himmel) 62%, #fff);
+  }
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 4px; text-align: center; min-width: 0; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Banan: n×n rutor och en halv ruta på var sida för kranen och avloppet. */
+  .bana {
+    position: relative;
+    width: min(100%, 440px);
+    margin: 0 auto 12px;
+    aspect-ratio: calc(var(--n) + 1) / var(--n);
+    container-type: inline-size;
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ruta, .kran, .avlopp {
+    position: absolute;
+    top: calc(var(--r) * 100% / var(--n));
+    height: calc(100% / var(--n));
+  }
+  .ruta {
+    left: calc((var(--c) + .5) * 100% / (var(--n) + 1));
+    width: calc(100% / (var(--n) + 1));
+    padding: 0; border: 0; background: none; cursor: pointer;
+  }
+  .ruta::before {
+    content: ''; position: absolute; inset: 3%; border-radius: 12%;
+    background: var(--platta); opacity: .22;
+  }
+  .ruta.last { cursor: default; }
+  .ruta.last::before { background: var(--platta-last); opacity: .5; }
+  /* Nitar i hörnen på en låst bit. */
+  .ruta.last::after {
+    content: ''; position: absolute; inset: 11%;
+    background:
+      radial-gradient(circle at 0 0, var(--accent) 0 6%, transparent 7%),
+      radial-gradient(circle at 100% 0, var(--accent) 0 6%, transparent 7%),
+      radial-gradient(circle at 0 100%, var(--accent) 0 6%, transparent 7%),
+      radial-gradient(circle at 100% 100%, var(--accent) 0 6%, transparent 7%);
+  }
+  .ruta:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12%; }
+  .ruta svg {
+    position: relative; display: block; width: 100%; height: 100%;
+    transform: rotate(var(--vinkel, 0deg)); transition: transform 140ms ease-out;
+  }
+  .ruta.skaka svg { animation: skaka .25s; }
+  @keyframes skaka { 25% { translate: -4% 0; } 75% { translate: 4% 0; } }
+  .ytter { stroke: var(--ror-kant); stroke-width: 34; }
+  .inner { stroke: var(--ror); stroke-width: 24; }
+  .vatten { stroke: var(--vatten); stroke-width: 13; opacity: 0; transition: opacity .2s; }
+  .ruta.fylld .vatten { opacity: 1; }
+  .bana.klar .ruta.fylld .vatten { animation: forsa .9s ease-in-out 2; }
+  @keyframes forsa { 50% { stroke: var(--vatten-ljus); } }
+
+  .kran { left: 0; width: calc(50% / (var(--n) + 1)); }
+  .avlopp { right: 0; width: calc(50% / (var(--n) + 1)); }
+  .kran svg, .avlopp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .avlopp .vatten { transition: opacity .3s; }
+  .bana.klar .avlopp .vatten { opacity: 1; }
+  .kran .vatten { opacity: 1; }
+
+  .start, .mellan { text-align: center; margin-bottom: 12px; }
+  .start h2, .mellan h2 { margin: 0 0 4px; font-size: 20px; }
+  .start p, .mellan p { margin: 0 0 12px; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 360px) { .matare b { font-size: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .ruta svg, .vatten { transition: none; } .bana.klar .ruta.fylld .vatten, .ruta.skaka svg { animation: none; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>The Plumber <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Board</span><b id="banaNr">1 of 3</b></div>
+    <div><span>Taps</span><b id="tryck">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="start kort" id="start" hidden>
+    <h2>Get the water through</h2>
+    <p>Tap the pipes to turn them until the water runs from the tap on the left to the drain on the right. Three boards, each a bit bigger. Fastest wins. The clock starts when you tap Start.</p>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <div class="bana" id="bana" role="group" aria-label="Pipes. Tap a pipe to turn it a quarter turn." hidden></div>
+
+  <div class="mellan kort" id="mellan" hidden>
+    <h2 id="mellanRubrik"></h2>
+    <p id="mellanText"></p>
+    <button class="knapp" id="nasta" type="button">Next board</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Tap a pipe to turn it a quarter turn clockwise.</li>
+      <li>The pipes that are joined to the tap fill with water, so you can see how far you’ve got.</li>
+      <li>A board is done when the water reaches the drain on the right. It doesn’t matter if other pipes leak or are left over.</li>
+      <li>Pipes with bolts in the corners are fixed and already the right way round.</li>
+      <li>Three boards: 5×5, 6×6 and 7×7. Your total time counts, and the fastest wins. The clock stops between the boards. Taps don’t count.</li>
+    </ol>
+    <p class="liten">Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like afterwards.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the solution</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s boards</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="rormokaren.js?v=1"></script>
+<script>
+// The Plumber (Rörmokaren): tre banor i rad (5×5, 6×6, 7×7), snabbast sammanlagd tid vinner.
+// Logiken och banbygget ligger i rormokaren.js. Veckans banor byggs av fröet 'rormokaren-' + lördagens datum.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var R = window.Rormokaren;
+  var BANOR = 3;
+  var RIKT = [R.N, R.O, R.S, R.V];
+  var ARM = ['M50 50V-1', 'M50 50H101', 'M50 50V101', 'M50 50H-1'];
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-11-06. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'rormokaren:' + vecka;
+  var prov = Advent.Prov.aktiv;
+  var ovning = false;
+  // s = { fro, nr, rot: [vridning per ruta på nuvarande bana, räknas uppåt], tryck: [per bana], tider: [ms],
+  //       tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
+  var s, banor = null, bana = null;
+
+  function nyttLage(fro) {
+    return { fro: fro, nr: 0, rot: null, tryck: [], tider: [], tidFore: 0, start: null, startad: false, mellan: false, slut: null };
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.fro) return sparat;
+    return nyttLage('rormokaren-' + vecka);
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  // Tiondelar: 47.3 s, eller 1:23.4 från en minut.
+  function tidExakt(ms) {
+    var t = Math.floor(ms / 100), m = Math.floor(t / 600), sek = (t % 600) / 10;
+    return m ? m + ':' + (sek < 10 ? '0' : '') + sek.toFixed(1) : sek.toFixed(1) + ' s';
+  }
+  function summa(lista) { return lista.reduce(function (a, b) { return a + (b || 0); }, 0); }
+  function aktiv() { return s.startad && !s.slut && !s.mellan && !!bana; }
+
+  // Banorna byggs om från fröet varje gång (samma frö ger samma banor). Vridningarna sparas för sig.
+  function laddaBana() {
+    if (!banor) banor = R.banor(Advent.skapaSlump(s.fro));
+    bana = JSON.parse(JSON.stringify(banor[s.nr]));
+    if (!s.rot || s.rot.length !== bana.rutor.length) s.rot = bana.rutor.map(function (r) { return r.rot; });
+    bana.rutor.forEach(function (r, i) { r.rot = s.rot[i]; });
+    byggBanan();
+  }
+
+  // ===== Ritning =====
+  function rorSvg(typ, extra) {
+    var m = R.TYPER[typ], d = '';
+    for (var k = 0; k < 4; k++) if (m & RIKT[k]) d += ARM[k];
+    if (!d) return '<svg viewBox="0 0 100 100" aria-hidden="true"></svg>';
+    var p = function (kl) { return '<path class="' + kl + '" d="' + d + '" fill="none" stroke-linecap="round"/>'; };
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + p('ytter') + p('inner') + p('vatten') + (extra || '') + '</svg>';
+  }
+  // Kran och avlopp: en kort rörstump i kanten, ritad som en halv ruta.
+  function stump(kl, vanster) {
+    var d = vanster ? 'M0 50H52' : 'M-2 50H50';
+    return '<svg viewBox="0 0 50 100" aria-hidden="true">' +
+      '<path class="ytter" d="' + d + '" fill="none"/><path class="inner" d="' + d + '" fill="none"/><path class="vatten" d="' + d + '" fill="none"/>' +
+      (vanster ? '<rect x="2" y="22" width="16" height="56" rx="5" fill="var(--ror-kant)"/><rect x="6" y="28" width="8" height="44" rx="3" fill="var(--vatten)"/>'
+               : '<rect x="32" y="22" width="16" height="56" rx="5" fill="var(--ror-kant)"/>') + '</svg>';
+  }
+  var rutEl = [];
+  function byggBanan() {
+    var el = $('bana'), n = bana.n;
+    el.innerHTML = '';
+    el.classList.remove('klar');
+    el.style.setProperty('--n', n);
+    var frag = document.createDocumentFragment();
+    rutEl = bana.rutor.map(function (r, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ruta' + (r.last ? ' last' : '');
+      b.style.setProperty('--r', Math.floor(i / n)); b.style.setProperty('--c', i % n);
+      b.dataset.i = i;
+      b.setAttribute('aria-label', (r.last ? 'Fixed pipe' : r.typ === 'tom' ? 'Empty square' : 'Pipe') + ', row ' + (Math.floor(i / n) + 1) + ', column ' + (i % n + 1));
+      b.innerHTML = rorSvg(r.typ);
+      frag.appendChild(b);
+      return b;
+    });
+    var kran = document.createElement('div');
+    kran.className = 'kran'; kran.style.setProperty('--r', bana.kran); kran.innerHTML = stump('kran', true);
+    var avlopp = document.createElement('div');
+    avlopp.className = 'avlopp'; avlopp.style.setProperty('--r', bana.avlopp); avlopp.innerHTML = stump('avlopp', false);
+    frag.appendChild(kran); frag.appendChild(avlopp);
+    el.appendChild(frag);
+    ritaBanan();
+  }
+  function ritaBanan() {
+    var f = R.flode(bana);
+    bana.rutor.forEach(function (r, i) {
+      rutEl[i].style.setProperty('--vinkel', (r.rot * 90) + 'deg');
+      rutEl[i].classList.toggle('fylld', f.fylld[i]);
+    });
+    $('bana').classList.toggle('klar', f.klar);
+  }
+
+  function rita() {
+    $('start').hidden = s.startad || !!s.slut;
+    $('bana').hidden = !s.startad || !bana;
+    $('banaNr').textContent = (s.nr + 1) + ' of ' + BANOR;
+    $('tryck').textContent = s.startad ? summa(s.tryck) : 0;
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'Three boards' : ovning ? 'Practice round' : 'This week’s boards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('geUpp').hidden = ovning || !!s.slut || !s.startad;
+    $('visaSvar').hidden = !ovning || prov || !aktiv();
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov;
+    rutEl.forEach(function (b) { b.disabled = !aktiv(); });
+    if (bana) ritaBanan();
+    ritaMellan();
+    ritaSlut();
+  }
+
+  function ritaMellan() {
+    $('mellan').hidden = !s.mellan || !!s.slut;
+    if (!s.mellan) return;
+    var kvar = BANOR - s.nr - 1;
+    $('mellanRubrik').textContent = 'Board ' + (s.nr + 1) + ': ' + tidExakt(s.tider[s.nr]);
+    $('mellanText').textContent = 'The water got through! The clock is stopped. ' + kvar + ' board' + (kvar === 1 ? '' : 's') +
+      ' left, a bit bigger. The clock starts when you tap the button.';
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    if (s.slut === 'gavupp') {
+      $('slutRubrik').textContent = ovning ? 'Here’s a solution' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = ovning ? 'The board shows one way to get the water through.' : 'This week’s try doesn’t count. The board shows one way to get the water through.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three boards done';
+    $('slutPoang').textContent = tidExakt(s.tidFore);
+    $('slutText').textContent = 'Boards: ' + s.tider.map(tidExakt).join(' + ') + '. ' + summa(s.tryck) + ' taps.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  // ===== Klockan =====
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() {
+    if (s.start) { var d = Math.max(0, Advent.klockaNu() - s.start); s.tidFore += d; s.start = null; return d; }
+    return 0;
+  }
+
+  // ===== Vrida =====
+  function vrid(i) {
+    if (!aktiv()) return;
+    var r = bana.rutor[i];
+    if (r.last) {
+      rutEl[i].classList.remove('skaka'); void rutEl[i].offsetWidth; rutEl[i].classList.add('skaka');
+      return;
+    }
+    r.rot++;
+    s.rot[i] = r.rot;
+    s.tryck[s.nr] = (s.tryck[s.nr] || 0) + 1;
+    if (R.arKlar(bana)) {
+      s.tider[s.nr] = stoppaKlockan();
+      if (s.nr === BANOR - 1) {
+        s.slut = 'klar';
+        if (prov) Advent.Prov.runda(Math.floor(s.tidFore / 100), tidExakt(s.tidFore));
+      } else s.mellan = true;
+      setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
+    }
+    sparaVeckans();
+    rita();
+  }
+  $('bana').addEventListener('click', function (e) {
+    var b = e.target.closest('.ruta');
+    if (b) vrid(+b.dataset.i);
+  });
+  $('bana').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ===== Lösningen =====
+  // Vrider vägens bitar framåt till lösningen (närmaste vridning medurs). Räknas inte.
+  function visaLosning() {
+    bana.rutor.forEach(function (r, i) {
+      r.rot += R.trycktillLosning(bana, i);
+      s.rot[i] = r.rot;
+    });
+    sparaVeckans();
+    rita();
+  }
+
+  // ===== Omgångar =====
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    laddaBana();
+    startaKlockan();
+    sparaVeckans();
+    rita();
+  }
+  function nastaBana() {
+    if (!s.mellan) return;
+    s.mellan = false;
+    s.nr++;
+    s.rot = null;
+    laddaBana();
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function geUpp() {
+    stoppaKlockan();
+    s.mellan = false;
+    s.slut = 'gavupp';
+    if (!bana) laddaBana();
+    visaLosning();
+  }
+
+  function nyOvning() {
+    ovning = true;
+    s = nyttLage(Math.floor(Math.random() * 4294967296) || 1);
+    banor = null; bana = null; rutEl = [];
+    if (prov) { s.startad = true; laddaBana(); startaKlockan(); }
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function tillVeckans() {
+    ovning = false;
+    s = veckansLage();
+    banor = null; bana = null; rutEl = [];
+    if (s.startad) laddaBana();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('nasta').addEventListener('click', nastaBana);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // För testerna: banan som visas just nu.
+  window.RormokarenSida = { bana: function () { return bana; } };
+
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else tillVeckans();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
