@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini Golf</title>
+<meta name="theme-color" content="#1E1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 4px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 22px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tips { margin: 0 0 8px; min-height: 1.5em; text-align: center; color: var(--himmel-dampad); font-size: 14px; font-weight: 600; }
+
+  .start { text-align: center; margin-bottom: 12px; }
+  .start h2 { margin: 0 0 4px; font-size: 20px; }
+  .start p { margin: 0 0 12px; }
+
+  /* Banan sedd uppifrån. Dra var som helst på banan för att slå. */
+  .bana {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 400px, calc((100svh - 190px) * 10 / 16));
+    margin: 0 auto 16px;
+    aspect-ratio: 10 / 16;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: crosshair;
+  }
+  .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute; left: 6%; right: 6%; top: 38%;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 4cqw 3cqw; border-radius: 18px;
+    background: color-mix(in srgb, var(--himmel) 82%, transparent); color: var(--himmel-text); text-align: center;
+    pointer-events: none; animation: tona .35s ease-out;
+  }
+  .lager b { font: 600 10cqw var(--text-typsnitt); line-height: 1.1; }
+  .lager span { font-size: 5cqw; font-weight: 600; }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .kortet { width: 100%; margin: 10px 0 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .kortet th, .kortet td { padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .kortet th { font-weight: 600; text-align: left; }
+  .kortet td { text-align: center; }
+  .kortet tr:last-child th, .kortet tr:last-child td { border-bottom: 0; font-weight: 600; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Mini Golf <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Hole</span><b id="halNr">1 of 3</b></div>
+    <div><span>Par</span><b id="par">–</b></div>
+    <div><span>Strokes</span><b id="slag">0</b></div>
+    <div><span>Total</span><b id="totalt">0</b></div>
+  </div>
+
+  <div class="start kort" id="start" hidden>
+    <h2>Mini golf on a summer evening</h2>
+    <p>Three short holes, each with something in the way. Pull back from the ball and let go to putt. Fewest strokes wins. You only see this week’s holes when you tap Start.</p>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <p class="tips" id="tips" aria-live="polite" hidden></p>
+  <div class="bana" id="bana" hidden>
+    <canvas id="duk" aria-label="The mini golf hole seen from above"></canvas>
+    <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <table class="kortet" id="kortet"></table>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Get the ball into the hole in as few strokes as you can. There are three holes.</li>
+      <li>Pull back on the course and let go, like a slingshot. The ball goes the other way. The longer you pull, the harder the putt.</li>
+      <li>The ball bounces off the walls and posts. Sand slows it down.</li>
+      <li>Water costs one extra stroke, and the ball goes back to where you hit it from.</li>
+      <li>The windmill sails keep turning and knock the ball away. Time your putt.</li>
+      <li>A ball that rolls too fast skips over the hole.</li>
+      <li>After 6 strokes on a hole the ball is picked up, and the hole counts as 7.</li>
+      <li>Fewest strokes in total wins. Gold for 7 or fewer, silver for 9, bronze for 11. Par is 8.</li>
+    </ol>
+    <p class="liten">Everyone gets the same three holes this week. Only your first try counts. Practice as much as you like before and after, on other holes.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s holes</button>
+  </div>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="minigolf.js?v=1"></script>
+<script>
+// Mini Golf: tre hål, färst slag vinner. Logiken och hålen ligger i minigolf.js.
+(function () {
+  var M = window.Minigolf;
+  var $ = function (id) { return document.getElementById(id); };
+  var GULD = 7, SILVER = 9, BRONS = 11;   // högsta totala antal slag för medaljen (gissade, se README)
+  var DRAG_LANGD = 0.42;                  // så långt (andel av banans höjd) man drar för full kraft
+  var MIN_DRAG = 12;                      // pixlar: kortare drag avbryter
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'minigolf:' + vecka;
+  var ovning = false;
+
+  // s = { hal: [id], nr, slag: [per hål], klar: [true om i hålet], boll: { x, y, t },
+  //       pagaende: null | { fran: { x, y, t }, vinkel, kraft }, startad, slut }
+  var s, h;
+  var b = null;            // bollen medan den rullar (och snurrans klocka)
+  var siktar = null;       // { x0, y0, vinkel, kraft, ok, id }
+  var mellan = false;      // hålet är klart, nästa visas strax
+  var senast = 0, overSteg = 0, igang = false;
+
+  function nyttLage(ids) { return { hal: ids, nr: 0, slag: [], klar: [], boll: null, pagaende: null, startad: false, slut: false }; }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.hal && sparat.hal.join() === M.VECKANS.join()) return sparat;
+    return nyttLage(M.VECKANS.slice());
+  }
+  function spara() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function laddaHal() {
+    h = M.hal(s.hal[s.nr]);
+    if (s.slag[s.nr] == null) s.slag[s.nr] = 0;
+    if (!s.boll) s.boll = { x: h.boll[0], y: h.boll[1], t: 0 };
+    b = { x: s.boll.x, y: s.boll.y, t: s.boll.t, vx: 0, vy: 0 };
+  }
+
+  // Ett slag som pågick när sidan stängdes körs klart direkt.
+  function avslutaPagaende() {
+    if (!s.pagaende) return;
+    var p = s.pagaende, r = M.korSlag(h, p.fran, p.vinkel, p.kraft);
+    s.pagaende = null;
+    efterSlag(r.utfall, r, p.fran, true);
+  }
+
+  // Bollen har stannat, trillat i, hamnat i vattnet eller utanför banan.
+  function efterSlag(utfall, pos, fran, tyst, knuff) {
+    var nr = s.nr;
+    if (utfall === 'i') {
+      s.klar[nr] = true;
+      s.boll = null;
+      halKlart(tyst);
+      return;
+    }
+    if (utfall === 'vatten' && !knuff) s.slag[nr]++;
+    var tillbaka = utfall === 'vatten' || utfall === 'ute';
+    s.boll = tillbaka ? { x: fran.x, y: fran.y, t: pos.t } : { x: pos.x, y: pos.y, t: pos.t };
+    if (s.slag[nr] >= M.MAX_SLAG) {
+      s.klar[nr] = false;
+      s.boll = null;
+      halKlart(tyst, utfall === 'vatten');
+      return;
+    }
+    b = { x: s.boll.x, y: s.boll.y, t: s.boll.t, vx: 0, vy: 0 };
+    spara();
+    if (!tyst && knuff && utfall !== 'stilla') visaLager('Knocked off!', 'The windmill did it, so no extra stroke.');
+    else if (!tyst && utfall === 'vatten') visaLager('Splash!', '+1 stroke. The ball goes back.');
+    else if (!tyst && utfall === 'ute') visaLager('Off the course', 'The ball goes back. No extra stroke.');
+  }
+
+  function halText(slag, par, i) {
+    if (!i) return 'Picked up';
+    if (slag === 1) return 'Hole in one!';
+    var d = slag - par;
+    return d <= -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : '+' + d;
+  }
+
+  function halKlart(tyst, vatten) {
+    var nr = s.nr, poang = M.halPoang(s.slag[nr], s.klar[nr]);
+    var sista = nr >= s.hal.length - 1;
+    if (sista) s.slut = true; else { s.nr++; }
+    spara();
+    if (tyst) { if (!s.slut) laddaHal(); return; }
+    mellan = true;
+    rita();
+    var text = s.klar[nr] ? poang + (poang === 1 ? ' stroke' : ' strokes') : (vatten ? 'Splash! ' : '') + 'The hole counts as ' + poang + '.';
+    visaLager(halText(s.slag[nr], h.par, s.klar[nr]), text, 1700);
+    setTimeout(function () {
+      mellan = false;
+      if (!s.slut) laddaHal();
+      rita(); uppdatera();
+      if (s.slut) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 1700);
+    uppdatera();
+  }
+
+  // ---------- Ritning ----------
+  var duk = $('duk'), ctx = duk.getContext('2d'), bana = $('bana');
+  var bredd = 0, hojd = 0, skala = 1, dpr = 1;
+  function storlek() {
+    var r = bana.getBoundingClientRect();
+    if (!r.width) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    bredd = r.width; hojd = r.height;
+    duk.width = Math.round(bredd * dpr); duk.height = Math.round(hojd * dpr);
+    skala = bredd / M.BREDD;
+    rita();
+  }
+  function X(x) { return x * skala; }
+
+  function polygon(p) {
+    ctx.beginPath();
+    ctx.moveTo(X(p[0][0]), X(p[0][1]));
+    for (var i = 1; i < p.length; i++) ctx.lineTo(X(p[i][0]), X(p[i][1]));
+    ctx.closePath();
+  }
+
+  function ritaBana() {
+    var kant = 0.22 * skala;
+    // Träkanten runt banan, sedan gräset.
+    ctx.save();
+    ctx.lineJoin = 'round';
+    polygon(h.kant);
+    ctx.lineWidth = kant * 2;
+    ctx.strokeStyle = '#7A4E33';
+    ctx.stroke();
+    var g = ctx.createLinearGradient(0, 0, 0, hojd);
+    g.addColorStop(0, '#5DB870'); g.addColorStop(1, '#3F9A57');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.clip();
+    // Klippta ränder i gräset.
+    ctx.fillStyle = 'rgba(255,255,255,.045)';
+    for (var y = 0; y < M.HOJD; y += 2) ctx.fillRect(0, X(y), bredd, X(1));
+    // Sand och vatten.
+    h.sand.forEach(function (r) {
+      ctx.fillStyle = '#E9D29A';
+      rundRekt(r, 0.35);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(160,120,60,.25)';
+      for (var i = 0; i < r[2] * r[3] * 6; i++) {
+        var px = r[0] + ((i * 0.6180339) % 1) * r[2], py = r[1] + ((i * 0.4142135) % 1) * r[3];
+        ctx.fillRect(X(px), X(py), 1.5, 1.5);
+      }
+    });
+    h.vatten.forEach(function (r) {
+      ctx.fillStyle = '#3E8FD0';
+      rundRekt(r, 0.35);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)';
+      ctx.lineWidth = 1.5;
+      for (var yy = r[1] + 0.5; yy < r[1] + r[3] - 0.2; yy += 0.7) {
+        ctx.beginPath();
+        for (var xx = r[0] + 0.3; xx < r[0] + r[2] - 0.3; xx += 0.1) {
+          var vy = yy + Math.sin(xx * 3 + yy * 2) * 0.06;
+          if (xx === r[0] + 0.3) ctx.moveTo(X(xx), X(vy)); else ctx.lineTo(X(xx), X(vy));
+        }
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+    // Inre väggar och stolpar.
+    h.block.forEach(function (p) {
+      polygon(p);
+      ctx.fillStyle = '#8A5A3C';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#5E3A24';
+      ctx.stroke();
+    });
+    h.stolpar.forEach(function (st) {
+      ctx.beginPath();
+      ctx.arc(X(st[0]), X(st[1]) + 2, X(st[2]), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(X(st[0]), X(st[1]), X(st[2]), 0, Math.PI * 2);
+      ctx.fillStyle = '#F2EEE6';
+      ctx.fill();
+      ctx.lineWidth = X(0.07);
+      ctx.strokeStyle = '#E5484D';
+      ctx.stroke();
+    });
+    // Utslaget.
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.fillRect(X(h.boll[0] - 0.5), X(h.boll[1] + 0.35), X(1), X(0.08));
+    // Hålet med flaggan.
+    var kx = X(h.kopp[0]), ky = X(h.kopp[1]);
+    ctx.beginPath();
+    ctx.arc(kx, ky, X(M.KOPP), 0, Math.PI * 2);
+    ctx.fillStyle = '#1B2A1F';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,.5)';
+    ctx.stroke();
+  }
+
+  function ritaFlagga() {
+    var kx = X(h.kopp[0]), ky = X(h.kopp[1]);
+    ctx.save();
+    ctx.strokeStyle = '#F2EEE6';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(kx, ky); ctx.lineTo(kx + X(0.25), ky - X(1.3));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(kx + X(0.25), ky - X(1.3));
+    ctx.lineTo(kx + X(0.95), ky - X(1.05));
+    ctx.lineTo(kx + X(0.18), ky - X(0.9));
+    ctx.closePath();
+    ctx.fillStyle = '#E5484D';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function rundRekt(r, rad) {
+    var x = X(r[0]), y = X(r[1]), w = X(r[2]), hh = X(r[3]), k = Math.min(X(rad), w / 2, hh / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + k, y);
+    ctx.arcTo(x + w, y, x + w, y + hh, k); ctx.arcTo(x + w, y + hh, x, y + hh, k);
+    ctx.arcTo(x, y + hh, x, y, k); ctx.arcTo(x, y, x + w, y, k);
+    ctx.closePath();
+  }
+
+  function ritaSnurr(t) {
+    if (!h.snurr) return;
+    var a = M.snurrArm(h, t), tj = X(M.SNURR_TJ);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,.22)';
+    ctx.lineWidth = tj * 2;
+    ctx.beginPath(); ctx.moveTo(X(a[0]), X(a[1]) + 3); ctx.lineTo(X(a[2]), X(a[3]) + 3); ctx.stroke();
+    ctx.strokeStyle = '#F2EEE6';
+    ctx.beginPath(); ctx.moveTo(X(a[0]), X(a[1])); ctx.lineTo(X(a[2]), X(a[3])); ctx.stroke();
+    // Röda ändar så att man ser hur den snurrar.
+    ctx.strokeStyle = '#E5484D';
+    [[a[0], a[1]], [a[2], a[3]]].forEach(function (e) {
+      var mx = h.snurr.x + (e[0] - h.snurr.x) * 0.7, my = h.snurr.y + (e[1] - h.snurr.y) * 0.7;
+      ctx.beginPath(); ctx.moveTo(X(mx), X(my)); ctx.lineTo(X(e[0]), X(e[1])); ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.arc(X(h.snurr.x), X(h.snurr.y), X(M.NAV), 0, Math.PI * 2);
+    ctx.fillStyle = '#7A4E33';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function ritaBoll(x, y) {
+    ctx.beginPath();
+    ctx.arc(X(x) + 1.5, X(y) + 2, X(M.R), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.fill();
+    var g = ctx.createRadialGradient(X(x - M.R * 0.35), X(y - M.R * 0.4), 1, X(x), X(y), X(M.R));
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#D9DEE3');
+    ctx.beginPath();
+    ctx.arc(X(x), X(y), X(M.R), 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+
+  function ritaSikte() {
+    if (!siktar || !siktar.ok || !b) return;
+    var l = 0.7 + siktar.kraft * 4.3, ex = b.x + Math.cos(siktar.vinkel) * l, ey = b.y + Math.sin(siktar.vinkel) * l;
+    ctx.save();
+    ctx.setLineDash([X(0.12), X(0.2)]);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    ctx.lineWidth = X(0.09);
+    ctx.beginPath();
+    ctx.moveTo(X(b.x), X(b.y));
+    ctx.lineTo(X(ex), X(ey));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function rita() {
+    if (!bredd || !h) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, bredd, hojd);
+    ritaBana();
+    var t = b ? b.t : 0;
+    if (b && !mellan) ritaBoll(b.x, b.y);
+    ritaSnurr(t);
+    ritaFlagga();
+    ritaSikte();
+  }
+
+  // ---------- Text och knappar ----------
+  function medalj(n) { return n <= GULD ? 'guld' : n <= SILVER ? 'silver' : n <= BRONS ? 'brons' : ''; }
+  function total() {
+    var n = 0;
+    for (var i = 0; i < s.slag.length; i++) {
+      if (s.slag[i] == null) continue;
+      var klart = i < s.nr || s.slut;
+      n += klart ? M.halPoang(s.slag[i], s.klar[i]) : s.slag[i];
+    }
+    return n;
+  }
+  function rullar() { return !!(b && (b.vx || b.vy)) || !!s.pagaende; }
+  function redo() { return s.startad && !s.slut && !mellan && !rullar(); }
+
+  function uppdatera() {
+    var spelar = s.startad && !s.slut;
+    $('start').hidden = s.startad;
+    $('bana').hidden = !spelar;
+    $('tips').hidden = !spelar;
+    $('halNr').textContent = (Math.min(s.nr, s.hal.length - 1) + 1) + ' of ' + s.hal.length;
+    $('par').textContent = spelar && h ? h.par : M.par(s.hal);
+    $('slag').textContent = spelar ? (s.slag[s.nr] || 0) : '–';
+    $('totalt').textContent = total();
+    $('under').textContent = ovning ? 'Practice round' : 'This week’s holes · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    $('tips').textContent = !spelar ? '' : mellan ? '' : rullar() ? (h.snurr ? 'Watch out for the windmill.' : '') :
+      siktar && siktar.ok ? 'Power ' + Math.round(siktar.kraft * 100) + '%. Let go to putt.' :
+      siktar ? 'Pull further.' : (h.namn + ' · Pull back and let go to putt.');
+    $('igen').hidden = !ovning && s.startad && !s.slut;
+    $('igen').textContent = ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var n = total(), par = M.par(s.hal), m = medalj(n), d = n - par;
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three holes done';
+    $('slutPoang').textContent = n + ' strokes';
+    $('slutText').textContent = (d === 0 ? 'Even par. ' : d < 0 ? (-d) + ' under par. ' : d + ' over par. ') +
+      (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
+    var rader = '<tr><th>Hole</th><th style="text-align:center">Par</th><th style="text-align:center">Strokes</th></tr>';
+    s.hal.forEach(function (id, i) {
+      var hh = M.hal(id);
+      rader += '<tr><td style="text-align:left">' + (i + 1) + '. ' + hh.namn + '</td><td>' + hh.par + '</td><td>' +
+        M.halPoang(s.slag[i], s.klar[i]) + (s.klar[i] ? '' : ' (picked up)') + '</td></tr>';
+    });
+    rader += '<tr><th>Total</th><td>' + par + '</td><td>' + n + '</td></tr>';
+    $('kortet').innerHTML = rader;
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function visaLager(stor, text, ms) {
+    $('lagerStor').textContent = stor;
+    $('lagerText').textContent = text || '';
+    $('lager').hidden = false;
+    clearTimeout(visaLager.t);
+    visaLager.t = setTimeout(function () { $('lager').hidden = true; }, ms || 1300);
+  }
+
+  // ---------- Slå ----------
+  function punkt(e) { var r = bana.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+  function sikta(e) {
+    var p = punkt(e), dx = siktar.x0 - p.x, dy = siktar.y0 - p.y, l = Math.sqrt(dx * dx + dy * dy);
+    siktar.ok = l > MIN_DRAG;
+    siktar.vinkel = Math.atan2(dy, dx);
+    siktar.kraft = Math.max(0, Math.min(1, (l - MIN_DRAG) / (DRAG_LANGD * hojd)));
+  }
+
+  function sla(vinkel, kraft) {
+    var fran = { x: b.x, y: b.y, t: b.t };
+    s.slag[s.nr]++;
+    s.pagaende = { fran: fran, vinkel: vinkel, kraft: kraft };
+    spara();
+    b = M.sla(fran, vinkel, kraft);
+    uppdatera();
+  }
+
+  // Världen går hela tiden medan ett hål spelas: bollen rullar och snurran snurrar.
+  function gang(nu) {
+    if (!s.startad || s.slut) { igang = false; return; }
+    requestAnimationFrame(gang);
+    var dt = Math.min(0.1, (nu - senast) / 1000);
+    senast = nu;
+    if (mellan || !b) return;
+    if (!rullar() && !h.snurr) { rita(); return; }
+    overSteg += dt / M.STEG;
+    var stot = false;
+    while (overSteg >= 1) {
+      overSteg--;
+      var u = M.steg(h, b);
+      stot = stot || b.stot;
+      if (s.pagaende) {
+        if (u || M.stilla(b)) {
+          var p = s.pagaende;
+          s.pagaende = null;
+          efterSlag(u || 'stilla', b, p.fran, false, p.knuff);
+          break;
+        }
+      } else if (u || !M.stilla(b)) {
+        // Snurran knuffade en boll som låg still. Vatten eller utanför ger inget straffslag.
+        if (u) { efterSlag(u, b, s.boll, false, true); break; }
+        s.pagaende = { fran: { x: s.boll.x, y: s.boll.y, t: b.t }, knuff: true };
+      }
+    }
+    if (stot && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* ignorera */ } }
+    rita();
+    uppdatera();
+  }
+  function startaLoop() {
+    if (igang) return;
+    igang = true;
+    senast = performance.now(); overSteg = 0;
+    requestAnimationFrame(gang);
+  }
+
+  bana.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (!redo()) return;
+    bana.setPointerCapture(e.pointerId);
+    var p = punkt(e);
+    siktar = { x0: p.x, y0: p.y, vinkel: 0, kraft: 0, ok: false, id: e.pointerId };
+    rita(); uppdatera();
+  });
+  bana.addEventListener('pointermove', function (e) {
+    if (!siktar || e.pointerId !== siktar.id) return;
+    sikta(e);
+    rita(); uppdatera();
+  });
+  function slapp(e) {
+    if (!siktar || e.pointerId !== siktar.id) return;
+    if (e.type === 'pointerup') sikta(e);
+    var slag = siktar.ok && e.type === 'pointerup' && redo() ? { vinkel: siktar.vinkel, kraft: siktar.kraft } : null;
+    siktar = null;
+    if (slag) sla(slag.vinkel, slag.kraft);
+    rita(); uppdatera();
+  }
+  bana.addEventListener('pointerup', slapp);
+  bana.addEventListener('pointercancel', slapp);
+  bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  function borja(lage, ov) {
+    siktar = null; mellan = false; b = null; h = null;
+    $('lager').hidden = true;
+    ovning = ov;
+    s = lage;
+    if (s.startad && !s.slut) {
+      laddaHal();
+      // En knuff från snurran går inte att köra om: bollen ligger kvar där den låg.
+      if (s.pagaende && s.pagaende.knuff) s.pagaende = null;
+      avslutaPagaende();
+    }
+    uppdatera();
+    storlek();
+    if (s.startad && !s.slut) startaLoop();
+    window.scrollTo(0, 0);
+  }
+  function starta() {
+    s.startad = true;
+    laddaHal();
+    spara();
+    uppdatera();
+    storlek();
+    startaLoop();
+  }
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', function () {
+    var l = nyttLage(M.ovningsRunda(Advent.nySlump()));
+    borja(l, true);
+    starta();
+  });
+  $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
+
+  // Läsbart läge för testerna (vanner/vecka/minigolf/tester/).
+  window.__mg = function () { return { id: h && h.id, x: b && b.x, y: b && b.y, t: b && b.t, redo: redo(), slut: s.slut, slag: s.slag.slice() }; };
+
+  borja(veckansLage(), false);
+  window.addEventListener('resize', storlek);
+  if (window.ResizeObserver) new ResizeObserver(storlek).observe(bana);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(rita);
+})();
+</script>
+</body>
+</html>
