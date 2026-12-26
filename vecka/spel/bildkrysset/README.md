@@ -14,8 +14,10 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - "First time? Try a tiny one": en 5×5-bild (ett hjärta) utan klocka.
 - Medaljer (gissade): guld ≤ 6:00, silver ≤ 10:00, brons ≤ 15:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
 - Bilderna står i `bilder.js`: veckans två (samma för alla), övningsbilder och förklaringsbilden.
-  De är gjorda av siluetter från Wikimedia Commons som ett skript har krympt till rutnätet och gjort svartvita.
-  Originalen ligger i `original/` och visas när bilden är löst, med länk, upphovsperson och licens.
+  De är gjorda av emojier från Twemoji (CC BY 4.0) och siluetter från Wikimedia Commons: ett skript har krympt
+  formen till rutnätet och gjort den svartvit. Originalen ligger i `original/` och visas när bilden är löst,
+  med länk, upphovsperson och licens. Behnosh tävlar själv och har inte sett veckans bilder, så titta inte i
+  `bilder.js` eller `original/` för hennes räkning.
 - `node vecka/spel/bildkrysset/kontrollera.js` kontrollerar alla bilder: rätt form, och att de löses med bara
   radlogik (`Bildkrysset.los`). Då har bilden exakt en lösning och man behöver aldrig gissa.
 - Sparas i telefonen med prefixet `friends:` (`bildkrysset:<lördagens datum>`) efter varje drag.

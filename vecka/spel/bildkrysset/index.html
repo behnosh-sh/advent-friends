@@ -165,7 +165,7 @@
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s pictures</button>
   </div>
-  <p class="liten">Pictures from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Test page for the friends’ weekly calendar 2027.</p>
+  <p class="liten">Pictures made from <a href="https://github.com/jdecked/twemoji">Twemoji</a> and <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Test page for the friends’ weekly calendar 2027.</p>
 </main>
 
 <script>
@@ -372,7 +372,7 @@
       $('originalBild').src = o.fil;
       $('originalBild').alt = bild.titel;
       $('originalText').innerHTML = 'The picture was made from <a href="' + o.sida + '" target="_blank" rel="noopener">' + o.namn + '</a>' +
-        (o.upphov ? ' by ' + o.upphov : '') + ', ' + o.licens + ', on Wikimedia Commons.';
+        (o.upphov ? ' by ' + o.upphov : '') + ', ' + o.licens + '.';
     }
   }
 
@@ -456,7 +456,7 @@
   }
 
   // Tryck och dra. Första rutan bestämmer vad draget gör: är den redan i verktygets läge suddas rutorna,
-  // annars sätts verktygets läge (fylld eller kryss) på rutor som inte redan har det andra läget.
+  // annars får den verktygets läge (fylld eller kryss), och resten av draget sätter det på tomma rutor.
   // Draget låses till den rad eller kolumn man först rör sig längs.
   var drag = null;
   function rutaVid(x, y) {
@@ -490,7 +490,8 @@
     var v = rutor()[i];
     drag = { id: e.pointerId, forsta: i, axel: null, mal: v === verktyg ? 0 : verktyg };
     borjaSteg();
-    dragRuta(i);
+    // Den första rutan får alltid verktygets läge, även om den hade det andra (kryss blir fylld och tvärtom).
+    andra(i, drag.mal);
     markera(i);
     rita();
   });
