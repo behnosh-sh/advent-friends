@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brick Breaker</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .matare .bollar b { letter-spacing: 2px; }
+  .tips { margin: 10px 0; min-height: 2.8em; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--himmel-dampad); font-size: 14px; }
+
+  /* Planen: stående canvas, dra fingret var som helst på den. Bakgrunden följer kvartalet. */
+  .bana {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 440px, calc((100svh - 250px) * 3 / 4));
+    min-width: min(100%, 280px);
+    margin: 0 auto;
+    aspect-ratio: 3 / 4;
+    border-radius: 20px;
+    background: var(--bakgrund, linear-gradient(180deg, #0F1B33, #1C3156));
+    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    padding-top: 22%;
+    background: color-mix(in srgb, var(--himmel) 42%, transparent); color: var(--himmel-text); text-align: center;
+    pointer-events: none; animation: tona .35s ease-out;
+  }
+  .lager b { font: 600 9cqw var(--text-typsnitt); }
+  .lager span { font-size: 5cqw; font-weight: 600; }
+  .lager small { margin-top: 10px; padding: 0 8%; font-size: 4.4cqw; color: var(--accent); font-weight: 600; }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  .knappar.nasta { margin-top: 0; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Brick Breaker <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Score</span><b id="poang">0</b></div>
+    <div class="bollar"><span>Balls</span><b id="bollar">3</b></div>
+    <div><span>Board</span><b id="forsok">1 of 3</b></div>
+  </div>
+
+  <div class="bana" id="bana" role="application" aria-label="Game board. Drag left and right to move the paddle, tap to launch the ball. On a keyboard: arrow keys and the space bar.">
+    <canvas id="duk"></canvas>
+  </div>
+  <p class="tips" id="tips" aria-live="polite"></p>
+
+  <div class="knappar nasta" id="nastaKnappar" hidden>
+    <button class="knapp" id="spelaIgen" type="button">Play again</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik">This week’s game</h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Drag your finger left and right anywhere on the board to move the paddle (or use the mouse or the arrow keys). Tap, or press the space bar, to launch the ball.</li>
+      <li>Bounce the ball into the ice blocks to break them. Where the ball hits the paddle decides the angle: the middle sends it straight up, the edges send it off to the side.</li>
+      <li>Higher blocks are worth more. Dark blue blocks need two hits and are worth double.</li>
+      <li>Clear a board for a 300 point bonus and move on to the next one. There are three boards.</li>
+      <li>You have 3 balls. The ball gets a little faster every time it hits the paddle.</li>
+      <li>Clear all three boards and every ball you have left is worth 200 points.</li>
+      <li>Only your first game counts. Most points wins. In a tie, the fastest time wins.</li>
+    </ol>
+    <p class="liten">Everyone gets the same three boards this week. If you leave the page, the ball waits until you tap again. If you reload in the middle of the game, it ends there with the points you have.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+  </div>
+  <p class="liten" id="tillVeckans" hidden><a id="tillVeckansLank" href="">Back to this week’s game</a></p>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = T[0];
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="tegelkrossen.js?v=1"></script>
+<script>
+// Brick Breaker: tre banor och tre bollar, bara första spelet räknas. Logiken ligger i tegelkrossen.js.
+(function () {
+  var T = window.Tegelkrossen;
+  var $ = function (id) { return document.getElementById(id); };
+  var B = T.B, H = T.H;
+  var prov = Advent.Prov.aktiv;     // Mästarprovet (?prov=1): bara övning, rundorna rapporteras
+  var reduceraRorelse = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'tegelkrossen:' + vecka;
+
+  function poangText(p) { return p.toLocaleString('en-US') + (p === 1 ? ' point' : ' points'); }
+  function tidText(tiondelar) { return Advent.formateraTid(Math.floor(tiondelar / 10)); }
+
+  // ===== Tillstånd =====
+  // Veckans: s = { startad, pagar: { poang, nr, bollar, tid } | null, resultat: { poang, nr, bollar, tid, orsak } | null }
+  var s, ovning = false;
+  function nyttTillstand() { return { startad: false, pagar: null, resultat: null }; }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  // runda = { o, igang, vantar, ack, bitar: [], texter: [], blink: 0, slutTid }
+  var runda = null;
+  function nyRunda(banor) {
+    var o = T.nyOmgang(banor);
+    if (runda) T.styr(o, runda.o.mal);
+    runda = { o: o, igang: false, vantar: false, ack: 0, bitar: [], texter: [], blink: 0, slutTid: 0, lager: 'start' };
+  }
+  function lage() { var o = runda.o; return { poang: o.poang, nr: o.nr, bollar: o.bollar, tid: T.tiondelar(o) }; }
+
+  // ===== Spelloopen =====
+  var tangent = { v: false, h: false };
+  var forraTid = null, loopNr = 0;
+  function loop(nr, nu) {
+    if (nr !== loopNr || !runda) return;
+    if (forraTid == null) forraTid = nu;
+    var dt = Math.min(100, nu - forraTid) / 1000;   // högst 100 ms per bildruta, så att ett hack inte blir ett hopp
+    forraTid = nu;
+    var o = runda.o;
+    if (!o.slut && (tangent.v || tangent.h) && !runda.vantar) T.styr(o, o.mal + (tangent.h ? 1 : -1) * 430 * dt);
+    if (!runda.vantar && !o.slut) {
+      runda.ack += dt;
+      while (runda.ack >= T.STEG && !o.slut) { runda.ack -= T.STEG; T.steg(o); }
+    }
+    if (o.handelser.length) hantera(o.handelser.splice(0));
+    animera(dt);
+    ritaOm();
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+  function startaLoop() {
+    forraTid = null;
+    var nr = ++loopNr;
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+
+  function vibrera(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* ignorera */ } } }
+
+  function hantera(lista) {
+    var andrat = false;
+    lista.forEach(function (h) {
+      if (h.typ === 'sten' || h.typ === 'spricka') {
+        var st = h.sten, n = h.typ === 'sten' ? 7 : 3;
+        for (var i = 0; i < n; i++) {
+          runda.bitar.push({ x: st.x + Math.random() * st.b, y: st.y + Math.random() * st.h, vx: (Math.random() - .5) * 160, vy: -Math.random() * 120, t: 0, r: Math.random() * 6, hard: st.hard });
+        }
+        if (h.typ === 'sten') { runda.texter.push({ text: '+' + h.poang, x: st.x + st.b / 2, y: st.y + st.h / 2, t: 0 }); andrat = true; }
+      } else if (h.typ === 'tappad') {
+        runda.blink = 0.6;
+        vibrera(60);
+        andrat = true;
+        if (h.kvar > 0) runda.lager = 'tappad';
+      } else if (h.typ === 'banaKlar') {
+        vibrera(30);
+        andrat = true;
+        if (!runda.o.slut) runda.lager = 'bana';
+      } else if (h.typ === 'slut') {
+        runda.slutTid = performance.now();
+        rundanSlut(h);
+      }
+    });
+    if (andrat && !runda.o.slut && !ovning) { s.pagar = lage(); sparaVeckans(); }
+    ritaMatare();
+    ritaLager();
+    standardTips();
+  }
+
+  function rundanSlut(h) {
+    var res = lage();
+    res.orsak = h.orsak;
+    res.bollBonus = h.bollBonus || 0;
+    runda.res = res;
+    runda.lager = 'slut';
+    vibrera(h.orsak === 'klar' ? [30, 60, 30] : 80);
+    if (ovning) {
+      if (prov) Advent.Prov.runda(res.poang, poangText(res.poang));
+    } else {
+      s.pagar = null;
+      s.resultat = res;
+      sparaVeckans();
+    }
+    ritaSlut();
+    visaKnappar();
+    if (!ovning) setTimeout(function () { $('slut').scrollIntoView({ behavior: reduceraRorelse ? 'auto' : 'smooth', block: 'center' }); }, 1400);
+  }
+
+  function animera(dt) {
+    runda.bitar = runda.bitar.filter(function (b) {
+      b.t += dt; b.vy += 600 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 6;
+      return b.t < 0.7;
+    });
+    runda.texter = runda.texter.filter(function (t) { t.t += dt; return t.t < (t.stor ? 1.6 : 0.8); });
+    runda.blink = Math.max(0, runda.blink - dt);
+  }
+
+  // ===== Styrning =====
+  var bana = $('bana');
+  function varldX(e) {
+    var r = bana.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width * B;
+  }
+  function kanSpela() { return runda && !runda.o.slut && (ovning || !s.resultat); }
+  function skjut() {
+    if (!kanSpela()) return;
+    if (runda.vantar) { runda.vantar = false; runda.ack = 0; standardTips(); return; }
+    var o = runda.o;
+    if (!o.boll.fast) return;
+    if (!runda.igang) {
+      runda.igang = true;
+      if (!ovning) { s.startad = true; s.pagar = lage(); sparaVeckans(); visaKnappar(); }
+    }
+    T.skjut(o);
+    runda.ack = 0;
+    runda.lager = null;
+    ritaLager();
+    standardTips();
+  }
+
+  var drar = null;
+  bana.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (runda && runda.o.slut) { if (tryckEfterSlut()) spelaIgen(); return; }
+    if (!kanSpela()) return;
+    drar = e.pointerId;
+    try { bana.setPointerCapture(e.pointerId); } catch (x) { /* ignorera */ }
+    if (!runda.vantar) T.styr(runda.o, varldX(e));
+    skjut();
+  });
+  bana.addEventListener('pointermove', function (e) {
+    if (!kanSpela() || runda.vantar) return;
+    // Fingret styr medan det ligger på planen. Musen styr bara genom att föras över planen.
+    if (drar === e.pointerId || e.pointerType === 'mouse') T.styr(runda.o, varldX(e));
+  });
+  function slapp(e) { if (drar === e.pointerId) drar = null; }
+  bana.addEventListener('pointerup', slapp);
+  bana.addEventListener('pointercancel', slapp);
+  // Hindrar att sidan scrollar eller zoomar när man drar (äldre Safari bryr sig inte om touch-action).
+  bana.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(e.target.tagName)) return;
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'a') { tangent.v = true; e.preventDefault(); }
+    else if (k === 'ArrowRight' || k === 'd') { tangent.h = true; e.preventDefault(); }
+    else if ((k === ' ' || k === 'ArrowUp' || k === 'w') && !e.repeat) {
+      e.preventDefault();
+      if (runda && runda.o.slut) { if (tryckEfterSlut()) spelaIgen(); return; }
+      skjut();
+    }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a') tangent.v = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') tangent.h = false;
+  });
+  window.addEventListener('blur', function () { tangent.v = tangent.h = false; });
+
+  // Paus: lämnar man sidan står bollen still. Efter Fortsätt väntar den tills man trycker igen.
+  function spelar() { return !!(runda && runda.igang && !runda.o.slut && !runda.o.boll.fast); }
+  function sparaPagar() { if (runda && runda.igang && !runda.o.slut && !ovning) { s.pagar = lage(); sparaVeckans(); } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      if (spelar()) { runda.vantar = true; standardTips(); }
+      sparaPagar();
+    }
+  });
+  window.addEventListener('pagehide', sparaPagar);
+  Advent.pausKlocka({
+    gar: spelar,
+    flytta: function () { runda.vantar = true; standardTips(); },
+    nyckel: function () { return null; }
+  });
+
+  // ===== Ritning =====
+  var duk = $('duk'), ctx = duk.getContext('2d');
+  var bredd = 0, skala = 1, pr = 1;
+  function anpassaStorlek() {
+    var b = bana.clientWidth;
+    pr = Math.min(window.devicePixelRatio || 1, 3);
+    if (b === bredd && duk.width === Math.round(b * pr)) return;
+    bredd = b;
+    skala = b / B;
+    duk.width = Math.round(b * pr);
+    duk.height = Math.round(b * H / B * pr);
+    ritaOm();
+  }
+
+  var STJARNOR = (function () {
+    var r = Advent.skapaSlump('tegelkrossen-stjarnor'), a = [];
+    for (var i = 0; i < 24; i++) a.push({ x: r() * B, y: r() * H * 0.9, r: 0.5 + r() * 1, a: 0.2 + r() * 0.35 });
+    return a;
+  })();
+
+  function rundRekt(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // Isblocken: ljust is, blåare ju längre ner. Hårda block är mörkblå, med en spricka efter första träffen.
+  var ISFARG = ['#F2FAFF', '#E2F3FD', '#D2ECFB', '#C2E4F8', '#B2DBF4', '#A3D2F0', '#95C9EB', '#88C0E6'];
+  function ritaSten(st) {
+    var X = st.x * skala, Y = st.y * skala, w = st.b * skala, h = st.h * skala, rr = 3 * skala;
+    var g = ctx.createLinearGradient(0, Y, 0, Y + h);
+    if (st.hard) { g.addColorStop(0, '#5E95CF'); g.addColorStop(1, '#2F5F9C'); }
+    else { g.addColorStop(0, ISFARG[st.r]); g.addColorStop(1, ISFARG[Math.min(7, st.r + 2)]); }
+    ctx.fillStyle = g;
+    rundRekt(X, Y, w, h, rr);
+    ctx.fill();
+    // Frostkant och ett glansstreck.
+    ctx.strokeStyle = st.hard ? 'rgba(220,240,255,.75)' : 'rgba(255,255,255,.9)';
+    ctx.lineWidth = Math.max(1, skala * 0.9);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,' + (st.hard ? .35 : .7) + ')';
+    rundRekt(X + w * 0.1, Y + h * 0.18, w * 0.42, Math.max(1, h * 0.16), Math.max(1, h * 0.08));
+    ctx.fill();
+    if (st.hard && st.kvar === 1) {
+      ctx.strokeStyle = 'rgba(235,248,255,.95)';
+      ctx.lineWidth = Math.max(1, skala * 1.1);
+      ctx.beginPath();
+      ctx.moveTo(X + w * 0.58, Y);
+      ctx.lineTo(X + w * 0.48, Y + h * 0.4);
+      ctx.lineTo(X + w * 0.62, Y + h * 0.62);
+      ctx.lineTo(X + w * 0.52, Y + h);
+      ctx.moveTo(X + w * 0.48, Y + h * 0.4);
+      ctx.lineTo(X + w * 0.3, Y + h * 0.55);
+      ctx.stroke();
+    }
+  }
+
+  var accent = null;
+  function ritaOm() {
+    if (!bredd || !runda) return;
+    if (!accent) accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F2A93B';
+    var o = runda.o;
+    ctx.setTransform(pr, 0, 0, pr, 0, 0);
+    ctx.clearRect(0, 0, bredd, bredd * H / B);
+    STJARNOR.forEach(function (st) {
+      ctx.globalAlpha = st.a;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(st.x * skala, st.y * skala, st.r * skala, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    // Röd glöd nertill när en boll tappas.
+    if (runda.blink > 0) {
+      var gl = ctx.createLinearGradient(0, (H - 70) * skala, 0, H * skala);
+      gl.addColorStop(0, 'rgba(255,90,70,0)'); gl.addColorStop(1, 'rgba(255,90,70,' + (runda.blink * 0.9).toFixed(2) + ')');
+      ctx.fillStyle = gl;
+      ctx.fillRect(0, (H - 70) * skala, bredd, 70 * skala);
+    }
+
+    o.stenar.forEach(function (st) { if (!st.borta) ritaSten(st); });
+
+    // Isskärvor.
+    runda.bitar.forEach(function (b) {
+      ctx.globalAlpha = Math.max(0, 1 - b.t / 0.7);
+      ctx.fillStyle = b.hard ? '#9CC4EC' : '#E6F5FF';
+      ctx.save();
+      ctx.translate(b.x * skala, b.y * skala);
+      ctx.rotate(b.r);
+      ctx.beginPath(); ctx.moveTo(0, -3 * skala); ctx.lineTo(2.5 * skala, 2 * skala); ctx.lineTo(-2.5 * skala, 2 * skala); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+
+    // Racket i kvartalets accentfärg.
+    var rx = (o.racket - T.RACKET_B / 2) * skala, ry = T.RACKET_Y * skala, rw = T.RACKET_B * skala, rh = T.RACKET_H * skala;
+    ctx.fillStyle = accent;
+    rundRekt(rx, ry, rw, rh, rh / 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    rundRekt(rx + rw * 0.1, ry + rh * 0.15, rw * 0.8, rh * 0.3, rh * 0.15);
+    ctx.fill();
+
+    // Bollen med ett mjukt sken.
+    if (!o.slut) {
+      var b = o.boll, bx = b.x * skala, by = b.y * skala, br = T.R * skala;
+      var sk = ctx.createRadialGradient(bx, by, br * 0.5, bx, by, br * 3);
+      sk.addColorStop(0, 'rgba(255,255,255,.35)'); sk.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sk;
+      ctx.beginPath(); ctx.arc(bx, by, br * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Poäng som stiger från krossade block.
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    runda.texter.forEach(function (t) {
+      var liv = t.stor ? 1.6 : 0.8, a = t.t / liv;
+      ctx.globalAlpha = 1 - a * a;
+      ctx.font = '600 ' + Math.round((t.stor ? 20 : 12) * skala) + 'px "Work Sans", system-ui, sans-serif';
+      var y = (t.y - a * (t.stor ? 30 : 18)) * skala;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.45)';
+      ctx.strokeText(t.text, t.x * skala, y);
+      ctx.fillStyle = t.stor ? accent : '#FFFFFF';
+      ctx.fillText(t.text, t.x * skala, y);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ===== Text, mätare och lager =====
+  function el(tag, klass, text) { var e = document.createElement(tag); if (klass) e.className = klass; if (text != null) e.textContent = text; return e; }
+
+  function ritaLager() {
+    var gammalt = bana.querySelector('.lager');
+    if (gammalt) gammalt.remove();
+    if (!runda) return;
+    var o = runda.o, visa = null;
+    if (runda.lager === 'slut' && runda.res) {
+      var r = runda.res;
+      visa = { stor: poangText(r.poang), text: r.orsak === 'klar' ? 'All three boards cleared!' + (r.bollBonus ? ' +' + r.bollBonus + ' for balls left' : '') : 'Out of balls on board ' + (r.nr + 1) + '.',
+        mer: ovning ? 'Tap to play again.' : 'Your result is below the board.' };
+    } else if (!ovning && s.resultat && !runda.igang) {
+      visa = { stor: 'Done for this week', text: poangText(s.resultat.poang), mer: 'Practice as much as you like below.' };
+    } else if (runda.lager === 'start' && !runda.igang) {
+      visa = { stor: 'Board 1 of 3', text: ovning ? 'Practice' : 'Only your first game counts', mer: 'Tap to launch the ball.' };
+    } else if (runda.lager === 'bana' && o.boll.fast) {
+      visa = { stor: 'Board cleared! +' + T.BANA_BONUS, text: 'Board ' + (o.nr + 1) + ' of 3 · ' + poangText(o.poang) + ' so far', mer: 'Tap to launch the ball.' };
+    }
+    if (!visa) return;
+    var lager = el('div', 'lager');
+    lager.appendChild(el('b', null, visa.stor));
+    if (visa.text) lager.appendChild(el('span', null, visa.text));
+    if (visa.mer) lager.appendChild(el('small', null, visa.mer));
+    bana.appendChild(lager);
+  }
+
+  function ritaMatare() {
+    var o = runda ? runda.o : null;
+    var visaRes = !ovning && s.resultat && !(runda && runda.igang);
+    var p = visaRes ? s.resultat.poang : o ? o.poang : 0;
+    $('poang').textContent = p.toLocaleString('en-US');
+    var kvar = visaRes ? s.resultat.bollar : o ? o.bollar : T.BOLLAR;
+    $('bollar').textContent = kvar > 0 ? '●'.repeat(kvar) : '–';
+    $('bollar').setAttribute('aria-label', kvar + ' balls left');
+    $('forsok').textContent = (visaRes ? s.resultat.nr + 1 : o ? o.nr + 1 : 1) + ' of 3';
+  }
+
+  function tips(text) { $('tips').textContent = text; }
+  function standardTips() {
+    if (!runda) return tips('');
+    var o = runda.o;
+    if (o.slut) return tips(ovning ? 'Tap the board or Play again for a new practice game.' : '');
+    if (!ovning && s.resultat) return tips('This week’s game is done. Tap Practice to play more.');
+    if (runda.vantar) return tips('Paused. Tap the board to keep going.');
+    if (o.boll.fast) {
+      if (runda.lager === 'tappad') return tips('Ball lost. ' + (o.bollar === 1 ? '1 ball left.' : o.bollar + ' balls left.') + ' Tap to launch the next one.');
+      return tips(runda.igang ? 'Tap to launch the ball.' : 'Drag left and right to move the paddle. Tap to launch the ball.');
+    }
+    tips('Hit the ball with the edge of the paddle to send it off to the side.');
+  }
+
+  function ritaSlut() {
+    var visas = !ovning && !!s.resultat;
+    $('slut').hidden = !visas;
+    if (!visas) return;
+    var r = s.resultat;
+    $('slutPoang').textContent = poangText(r.poang);
+    $('slutText').textContent = r.orsak === 'klar'
+      ? 'All three boards cleared in ' + tidText(r.tid) + (r.bollBonus ? ', with ' + (r.bollar === 1 ? '1 ball' : r.bollar + ' balls') + ' to spare (+' + r.bollBonus + ').' : '.')
+      : r.orsak === 'avbrutet' ? 'The game ended on board ' + (r.nr + 1) + ' when the page was closed.' : 'Out of balls on board ' + (r.nr + 1) + ' after ' + tidText(r.tid) + '.';
+    $('slutInfo').textContent = 'Best possible this week: ' + poangText(T.maxPoang(T.VECKANS)) + '. Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function visaKnappar() {
+    var mittI = !ovning && runda && runda.igang && !runda.o.slut;
+    // Övning går före och efter veckans spel, men inte mitt i.
+    $('igen').hidden = ovning || mittI;
+    $('nastaKnappar').hidden = !(ovning && runda && runda.o.slut);
+    $('tillVeckans').hidden = !ovning || prov;
+  }
+
+  // ===== Veckans eller övning =====
+  function nastaFro() { return 'ovning-' + Math.floor(Math.random() * 4294967296); }
+  function nyttSpel() {
+    nyRunda(ovning ? T.ovningsbanor(Advent.skapaSlump(nastaFro())) : T.VECKANS);
+    ritaLager();
+    ritaMatare();
+    standardTips();
+    visaKnappar();
+    startaLoop();
+  }
+  function spelaIgen() { if (ovning) nyttSpel(); }
+  // Tryck på planen efter slutet = nytt övningsspel, men inte direkt, så att ett sista tryck inte startar om.
+  function tryckEfterSlut() { return ovning && runda && runda.o.slut && performance.now() - (runda.slutTid || 0) > 900; }
+  $('spelaIgen').addEventListener('click', spelaIgen);
+
+  s = Advent.lasa(sparNyckel, null) || nyttTillstand();
+  // Ett spel som pågick när sidan stängdes räknas med poängen fram till dess.
+  if (s.pagar && !s.resultat) {
+    s.resultat = { poang: s.pagar.poang, nr: s.pagar.nr, bollar: s.pagar.bollar, tid: s.pagar.tid, orsak: 'avbrutet', bollBonus: 0 };
+    s.pagar = null;
+    Advent.spara(sparNyckel, s);
+  }
+
+  function visa(arOvning) {
+    ovning = arOvning;
+    $('under').textContent = ovning ? 'Practice, doesn’t count' : 'This week’s boards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    nyttSpel();
+    ritaSlut();
+  }
+  $('igen').addEventListener('click', function () { visa(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('tillVeckansLank').addEventListener('click', function (e) { e.preventDefault(); visa(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  window.addEventListener('resize', anpassaStorlek);
+  if (window.ResizeObserver) new ResizeObserver(anpassaStorlek).observe(bana);
+  // För testerna: läget i spelet just nu.
+  window.TegelkrossenSida = { runda: function () { return runda; }, ovning: function () { return ovning; } };
+  visa(prov || /[?&]ovning=1/.test(location.search));
+  anpassaStorlek();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ritaOm);
+})();
+</script>
+</body>
+</html>
