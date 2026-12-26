@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Higher or Lower</title>
+<meta name="theme-color" content="#14233F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  /* Valet av kategori (sidan utan ?kategori=). */
+  .intro { margin: 0 0 16px; line-height: 1.45; }
+  .val { display: grid; gap: 10px; margin: 0 0 16px; }
+  .val a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--himmel-text); text-decoration: none; }
+  .val a:hover { background: rgba(255,255,255,.13); color: var(--himmel-text); }
+  .val .ikon { font-size: 32px; line-height: 1; }
+  .val b { display: block; font-size: 18px; }
+  .val span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+
+  .matare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  .fragan { margin: 0 0 10px; text-align: center; font-weight: 600; font-size: 18px; }
+
+  /* Två kort ovanpå varandra: det kända överst, det som ska gissas under. */
+  .bord { display: grid; gap: 0; margin-bottom: 16px; }
+  .sak { position: relative; padding: 16px 14px; border-radius: 18px; background: rgba(255,255,255,.08); text-align: center; transition: background .25s, box-shadow .25s; }
+  .sak .ikon { font-size: 44px; line-height: 1.1; }
+  .sak .namn { margin: 6px 0 0; font: 700 24px/1.15 var(--rubrik-typsnitt); }
+  .sak .plats { margin: 2px 0 0; font-size: 14px; color: var(--himmel-dampad); min-height: 1.2em; }
+  .sak .varde { margin: 10px 0 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; min-height: 1.25em; }
+  .sak .varde.dold { color: var(--himmel-dampad); }
+  .sak.ratt { background: rgba(95,175,126,.28); box-shadow: inset 0 0 0 2px var(--gran-1); }
+  .sak.fel { background: rgba(224,103,90,.25); box-shadow: inset 0 0 0 2px #E0675A; }
+  .mot { justify-self: center; margin: -10px 0; z-index: 1; width: 40px; height: 40px; border-radius: 50%; background: var(--himmel); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); display: grid; place-items: center; font-size: 14px; color: var(--himmel-dampad); }
+  .gissa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .gissa .knapp { padding: 13px 10px; }
+
+  .in-ny { animation: in-ny .35s ease-out; }
+  @keyframes in-ny { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .upp { animation: upp .35s ease-out; }
+  @keyframes upp { from { transform: translateY(40px); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .in-ny, .upp { animation: none; } }
+
+  .slut { text-align: center; margin-bottom: 8px; }
+  .slut h2 { margin: 0 0 6px; }
+  .slut .poang { margin: 4px 0; font: 600 24px var(--text-typsnitt); }
+  .slut p { margin: 6px 0; line-height: 1.4; }
+  .slut .knapp { margin-top: 14px; }
+
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .regler p.liten { text-align: left; }
+  .knappar { display: grid; gap: 8px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <a class="tillbaka" id="tillbaka" href="./" hidden>← All categories</a>
+  <h1>Higher or Lower <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <!-- Utan ?kategori=: välj kategori. -->
+  <section id="valsida" hidden>
+    <p class="intro">Two things side by side. Guess if the second one is higher or lower than the first, and keep going until you guess wrong. The longest streak wins.</p>
+    <div class="val" id="val"></div>
+    <p class="liten">Test page for the friends’ weekly calendar 2027. One category a quarter.</p>
+  </section>
+
+  <!-- Spelet. -->
+  <section id="spelsida" hidden>
+    <div class="matare">
+      <div><span>Streak</span><b id="serie">0</b></div>
+      <div><span>Best ever</span><b id="basta">–</b></div>
+    </div>
+    <p class="fragan" id="fragan"></p>
+    <div class="bord" id="bord">
+      <div class="sak" id="sakA">
+        <div class="ikon" id="aIkon"></div>
+        <p class="namn" id="aNamn"></p>
+        <p class="plats" id="aPlats"></p>
+        <p class="varde" id="aVarde"></p>
+      </div>
+      <div class="mot" aria-hidden="true">vs</div>
+      <div class="sak" id="sakB">
+        <div class="ikon" id="bIkon"></div>
+        <p class="namn" id="bNamn"></p>
+        <p class="plats" id="bPlats"></p>
+        <p class="varde dold" id="bVarde" aria-live="polite">?</p>
+        <div class="gissa" id="gissa">
+          <button class="knapp" id="hogre" type="button"></button>
+          <button class="knapp" id="lagre" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="slut kort" id="slut" hidden>
+      <h2 id="slutRubrik"></h2>
+      <p class="poang" id="slutPoang"></p>
+      <p id="slutText"></p>
+      <button class="knapp" id="ovaKnapp" type="button">Practice</button>
+    </div>
+
+    <details class="regler kort">
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>The top card shows its number. Guess if the bottom card is higher or lower.</li>
+        <li>Right, and the bottom card moves up and a new one appears. Wrong, and the round is over.</li>
+        <li>It starts easy and gets closer as your streak grows. There is no time limit.</li>
+        <li>Everyone gets the same cards today. The longest streak wins.</li>
+      </ol>
+      <p class="liten">Only your first round of the day counts. Practice as much as you like afterwards.</p>
+      <p class="liten" id="kalla"></p>
+    </details>
+
+    <div class="knappar">
+      <button class="knapp diskret" id="igen" type="button" hidden>Practice again</button>
+      <button class="knapp diskret" id="tillDagens" type="button" hidden>Back to today’s round</button>
+    </div>
+  </section>
+</main>
+
+<script src="../../../js/gemensam.js?v=6"></script>
+<script>
+// Högre eller lägre: motorn. Varje kategori ligger i kort/<id>.js och anmäler sig med HogreLagre.kategori({...}).
+window.HogreLagre = (function () {
+  var registrerad = null;
+  var talFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+  function tal(v) { return talFormat.format(v); }
+  // Vikt i kg som tonnes, kg, g eller mg.
+  function vikt(v) {
+    if (v >= 1000) return tal(Math.round(v / 100) / 10) + ' tonnes';
+    if (v >= 1) return tal(v) + ' kg';
+    if (v >= 0.001) return tal(Math.round(v * 10000) / 10) + ' g';
+    return tal(Math.round(v * 1e7) / 10) + ' mg';
+  }
+  return {
+    tal: tal,
+    vikt: vikt,
+    kategori: function (k) { registrerad = k; },
+    hamta: function () { return registrerad; }
+  };
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KATEGORIER = [
+    { id: 'cities', namn: 'Cities', ikon: '🏙️', text: 'Which city has more people?', kvartal: 'Q1' },
+    { id: 'animals', namn: 'Animals', ikon: '🐾', text: 'Which animal is heavier?', kvartal: 'Q2' },
+    { id: 'heights', namn: 'Heights', ikon: '🏔️', text: 'Mountains, buildings and waterfalls', kvartal: 'Q3' },
+    { id: 'countries', namn: 'Countries', ikon: '🗺️', text: 'Which country is bigger?', kvartal: 'Q4' }
+  ];
+  var katId = new URLSearchParams(location.search).get('kategori');
+  var valdKat = KATEGORIER.filter(function (k) { return k.id === katId; })[0];
+
+  if (!valdKat) { visaVal(); return; }
+
+  var s = document.createElement('script');
+  s.src = 'kort/' + valdKat.id + '.js?v=1';
+  s.onload = function () { starta(HogreLagre.hamta()); };
+  document.body.appendChild(s);
+
+  function visaVal() {
+    $('valsida').hidden = false;
+    $('under').textContent = 'Pick a category';
+    KATEGORIER.forEach(function (k) {
+      var a = document.createElement('a');
+      a.href = '?kategori=' + k.id;
+      a.innerHTML = '<span class="ikon" aria-hidden="true"></span><div><b></b><span></span></div>';
+      a.querySelector('.ikon').textContent = k.ikon;
+      a.querySelector('b').textContent = k.namn + ' (' + k.kvartal + ')';
+      a.querySelector('div span').textContent = k.text;
+      $('val').appendChild(a);
+    });
+  }
+
+  // Dagens datum i telefonens tid, t.ex. 2026-12-26.
+  function idag() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // Hur stor skillnad två kort i rad ska ha: stor i början, mindre ju längre serien är.
+  function fonster(n, minKvot) {
+    var lo, hi;
+    if (n < 3) { lo = 3; hi = Infinity; }
+    else if (n < 7) { lo = 1.8; hi = 8; }
+    else if (n < 12) { lo = 1.35; hi = 4; }
+    else { lo = minKvot; hi = 2; }
+    return [Math.max(lo, minKvot), Math.max(hi, minKvot * 1.2)];
+  }
+
+  // Hela rundans kortföljd, bestämd av slumpen. Samma slump ger samma följd för alla.
+  function byggFoljd(kat, slump) {
+    var kvar = kat.kort.map(function (_, i) { return i; });
+    var foljd = [kvar.splice(Math.floor(slump() * kvar.length), 1)[0]];
+    while (kvar.length) {
+      var forra = kat.kort[foljd[foljd.length - 1]].v;
+      var f = fonster(foljd.length - 1, kat.minKvot);
+      var kvot = function (i) { var v = kat.kort[i].v; return Math.max(v, forra) / Math.min(v, forra); };
+      var tillatna = kvar.filter(function (i) { return kvot(i) >= kat.minKvot; });
+      if (!tillatna.length) break;
+      var kand = tillatna.filter(function (i) { var k = kvot(i); return k >= f[0] && k <= f[1]; });
+      if (!kand.length) kand = tillatna.filter(function (i) { return kvot(i) >= f[0]; });
+      if (!kand.length) kand = tillatna;
+      var valt = kand[Math.floor(slump() * kand.length)];
+      kvar.splice(kvar.indexOf(valt), 1);
+      foljd.push(valt);
+    }
+    return foljd;
+  }
+
+  function starta(kat) {
+    $('spelsida').hidden = false;
+    $('tillbaka').hidden = false;
+    document.title = 'Higher or Lower: ' + kat.namn;
+    $('fragan').textContent = kat.fraga;
+    $('hogre').textContent = '▲ ' + kat.hogre;
+    $('lagre').textContent = '▼ ' + kat.lagre;
+    $('kalla').textContent = kat.kalla;
+
+    var datum = idag();
+    var sparNyckel = 'hogre:' + kat.id + ':' + datum;
+    var bastaNyckel = 'hogre:' + kat.id + ':basta';   // bästa serien någonsin, dagens runda och övning
+    var ovning = false;
+    var st = null;      // { foljd, pos, serie, slut }
+    var lagst = false;  // knapparna låsta under animationen
+
+    function sparaDagens() { if (!ovning) Advent.spara(sparNyckel, st); }
+
+    function dagensLage() {
+      var sparad = Advent.lasa(sparNyckel, null);
+      if (sparad && sparad.foljd) return sparad;
+      return { foljd: byggFoljd(kat, Advent.skapaSlump('hogre-eller-lagre-' + kat.id + '-' + datum)), pos: 0, serie: 0, slut: false };
+    }
+
+    function visaKort(pref, kort) {
+      $(pref + 'Ikon').textContent = kort.ikon;
+      $(pref + 'Namn').textContent = kort.namn;
+      $(pref + 'Plats').textContent = kort.under || '';
+    }
+    function vardeText(kort) { return kat.enhet(kort.v); }
+
+    function rita(nytt) {
+      var a = kat.kort[st.foljd[st.pos]], b = kat.kort[st.foljd[st.pos + 1]];
+      visaKort('a', a);
+      $('aVarde').textContent = vardeText(a);
+      $('sakA').className = 'sak' + (nytt ? ' upp' : '');
+      $('sakB').hidden = !b;
+      document.querySelector('.mot').hidden = !b;
+      if (b) {
+        visaKort('b', b);
+        $('bVarde').textContent = '?';
+        $('bVarde').className = 'varde dold';
+        $('sakB').className = 'sak' + (nytt ? ' in-ny' : '');
+        $('gissa').hidden = st.slut;
+      }
+      $('serie').textContent = st.serie;
+      var bast = Advent.lasa(bastaNyckel, 0);
+      $('basta').textContent = bast ? bast : '–';
+      $('under').textContent = kat.namn + ' · ' + (ovning ? 'practice round' : 'today’s round');
+      $('ovningsmarke').hidden = !ovning;
+      $('igen').hidden = !ovning || !st.slut;
+      $('tillDagens').hidden = !ovning;
+    }
+
+    // Räknar upp talet på det undre kortet och visar sedan om gissningen var rätt.
+    function raknaUpp(kort, klar) {
+      var el = $('bVarde');
+      el.className = 'varde';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = vardeText(kort); klar(); return; }
+      var t0 = performance.now(), langd = 700;
+      (function steg(t) {
+        var p = Math.min(1, (t - t0) / langd), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = p < 1 ? kat.enhet(avrunda(kort.v * e, kort.v)) : vardeText(kort);
+        if (p < 1) requestAnimationFrame(steg); else klar();
+      })(t0);
+    }
+    function avrunda(x, mal) { return mal >= 10 ? Math.round(x) : Math.round(x * 1e7) / 1e7; }
+
+    function gissa(hogre) {
+      if (lagst || st.slut) return;
+      lagst = true;
+      var a = kat.kort[st.foljd[st.pos]], b = kat.kort[st.foljd[st.pos + 1]];
+      var ratt = hogre ? b.v >= a.v : b.v <= a.v;
+      $('gissa').hidden = true;
+      raknaUpp(b, function () {
+        $('sakB').classList.add(ratt ? 'ratt' : 'fel');
+        if (ratt) {
+          st.serie++;
+          st.pos++;
+          var slutPaKort = st.pos + 1 >= st.foljd.length;
+          if (slutPaKort) st.slut = true;
+          sparaDagens();
+          $('serie').textContent = st.serie;
+          setTimeout(function () {
+            lagst = false;
+            if (slutPaKort) { rita(true); avsluta(true); } else rita(true);
+          }, 650);
+        } else {
+          st.slut = true;
+          sparaDagens();
+          lagst = false;
+          avsluta(false);
+        }
+      });
+    }
+
+    function avsluta(allaKort) {
+      var a = kat.kort[st.foljd[st.pos]], b = kat.kort[st.foljd[st.pos + 1]];
+      if (st.serie > Advent.lasa(bastaNyckel, 0)) Advent.spara(bastaNyckel, st.serie);
+      $('slut').hidden = false;
+      $('slutRubrik').textContent = allaKort ? 'You got through every card!' : 'Wrong!';
+      $('slutPoang').textContent = 'Streak: ' + st.serie;
+      $('slutText').textContent = allaKort || !b ? '' : b.namn + ' ' + kat.har + ' ' + vardeText(b) + (kat.efter || '') + ' and ' + a.namn + ' ' + kat.har + ' ' + vardeText(a) + (kat.efter || '') + '.';
+      $('ovaKnapp').textContent = ovning ? 'Practice again' : 'Practice';
+      $('ovaKnapp').hidden = false;
+      rita(false);
+      if (b && !allaKort) { $('sakB').classList.add('fel'); $('bVarde').textContent = vardeText(b); $('bVarde').className = 'varde'; }
+      $('gissa').hidden = true;
+      $('igen').hidden = true;
+    }
+
+    function nyOvning() {
+      ovning = true;
+      st = { foljd: byggFoljd(kat, Advent.nySlump()), pos: 0, serie: 0, slut: false };
+      $('slut').hidden = true;
+      rita(false);
+      window.scrollTo(0, 0);
+    }
+
+    function tillDagens() {
+      ovning = false;
+      st = dagensLage();
+      $('slut').hidden = true;
+      rita(false);
+      if (st.slut) visaDagensSlut();
+      window.scrollTo(0, 0);
+    }
+
+    // Dagens runda är redan spelad: visa resultatet och erbjud övning.
+    function visaDagensSlut() {
+      avsluta(st.pos + 1 >= st.foljd.length);
+      $('slutRubrik').textContent = 'Today’s round is done';
+    }
+
+    $('hogre').addEventListener('click', function () { gissa(true); });
+    $('lagre').addEventListener('click', function () { gissa(false); });
+    $('ovaKnapp').addEventListener('click', nyOvning);
+    $('igen').addEventListener('click', nyOvning);
+    $('tillDagens').addEventListener('click', tillDagens);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp') { e.preventDefault(); gissa(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); gissa(false); }
+    });
+
+    tillDagens();
+  }
+})();
+</script>
+</body>
+</html>
