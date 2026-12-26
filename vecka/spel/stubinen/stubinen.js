@@ -1,8 +1,8 @@
 // Fuse (Stubinen): gåtorna och logiken, utan något som ritar. Laddas av index.html och av testerna (node).
 // En gåta är ledtrådar i ledtrådar: [ledtråd|svar]. En ledtråd går att lösa när alla ledtrådar i den är klara.
-// Varje lösbar ledtråd får en egen brinnande stubin, högst TANDA_MAX åt gången. Poängen är hur mycket stubin
-// som var kvar när man löste den. Brinner stubinen ut visas svaret och ledtråden ger 0.
-// All tid är spelets tid i millisekunder (klockan står still under pausen), så läget går att spara och fortsätta.
+// En enda stubin brinner för hela gåtan (STUBIN ms). Fel gissning bränner FEL_STRAFF, Reveal (visa ett svar)
+// bränner VISA_STRAFF. Poängen 0–100 är hur stor del av stubinen som är kvar när slutsvaret är löst.
+// Brinner stubinen ut är det slut och poängen 0. Tiden är spelets tid i ms (står still under pausen).
 (function (rot) {
   var nod = typeof module !== 'undefined' && module.exports;
   var g = typeof window !== 'undefined' ? window : globalThis;
@@ -16,10 +16,9 @@
     // VECKANS-SLUT
   );
 
-  // Stubinens längd: slutsvaret, ledtrådar med ledtrådar i, och de innersta.
-  var LANGD = { rot: 120000, mitt: 70000, blad: 40000 };
-  var TANDA_MAX = 3;     // så många stubiner brinner samtidigt
-  var FEL_STRAFF = 5000; // en fel gissning bränner så här mycket stubin
+  var STUBIN = 360000;      // 6 minuter
+  var FEL_STRAFF = 10000;   // fel gissning
+  var VISA_STRAFF = 30000;  // Reveal
 
   // Gör om texten till ledtrådar: { id, delar: [text eller id], barn: [id], svar, niva, langd, mor }.
   // id = ordningen där ledtrådens [ står i texten, så rot är 0.
@@ -53,86 +52,72 @@
       n.svar = n.svar.trim().toLowerCase();
       if (!/^[a-z]+$/.test(n.svar)) throw new Error('Svaret "' + n.svar + '" ska vara ett ord med a–z');
       n.niva = n.id === 0 ? 'rot' : n.barn.length ? 'mitt' : 'blad';
-      n.langd = LANGD[n.niva];
     });
     return noder;
   }
 
-  // Läget: per ledtråd { tand: tidpunkt eller null, straff: ms, klar: null | 'lost' | 'brann', andel: 0–1 }.
-  function nytt(noder) {
-    return noder.map(function () { return { tand: null, straff: 0, klar: null, andel: 0 }; });
-  }
+  // Läget: klar per ledtråd (null | 'lost' | 'visad' | 'brann'), bränd stubin av straff, och när det tog slut.
+  function nytt(noder) { return { klar: noder.map(function () { return null; }), straff: 0, slut: null }; }
 
-  function brinner(l, i) { return l[i].tand !== null && !l[i].klar; }
-  function slutTid(noder, l, i) { return l[i].tand + noder[i].langd - l[i].straff; }
-  function kvar(noder, l, i, nu) {
-    if (!brinner(l, i)) return 0;
-    return Math.max(0, Math.min(noder[i].langd, slutTid(noder, l, i) - nu));
-  }
+  function kvar(l, nu) { return Math.max(0, STUBIN - (l.slut !== null ? l.slut : nu) - l.straff); }
   function losbar(noder, l, i) {
-    return !l[i].klar && noder[i].barn.every(function (b) { return l[b].klar; });
+    return !l.klar[i] && !l.slut && noder[i].barn.every(function (b) { return l.klar[b]; });
   }
 
-  // Tänder lösbara ledtrådar (i läsordning) tills TANDA_MAX brinner. Ger de tända.
-  function tand(noder, l, nu) {
-    var antal = l.filter(function (x, i) { return brinner(l, i); }).length, kandidater = [], tanda = [];
-    noder.forEach(function (n, i) { if (l[i].tand === null && losbar(noder, l, i)) kandidater.push(i); });
-    kandidater.sort(function (a, b) { return textOrdning(noder, a) - textOrdning(noder, b); });
-    for (var k = 0; k < kandidater.length && antal < TANDA_MAX; k++) { l[kandidater[k]].tand = nu; antal++; tanda.push(kandidater[k]); }
-    return tanda;
-  }
-
-  // Var ledtråden slutar i texten (inre ledtrådar före den yttre), så att de tänds i läsordning.
-  function textOrdning(noder, i) {
-    if (noder._ordning) return noder._ordning[i];
-    var ord = [], pos = 0;
-    (function gå(j) { noder[j].delar.forEach(function (d) { if (typeof d === 'number') gå(d); }); ord[j] = pos++; })(0);
-    Object.defineProperty(noder, '_ordning', { value: ord });
-    return ord[i];
-  }
-
-  // För fram läget till tiden nu: stubiner som brunnit ut i tur och ordning, och nya som tänds.
-  // Ger händelser: [{ typ: 'brann' | 'tand', id, tid }].
+  // Har stubinen brunnit ut vid tiden nu? Då visas resten i rött och rundan är slut.
   function uppdatera(noder, l, nu) {
-    var h = [];
-    for (;;) {
-      var forst = null;
-      noder.forEach(function (n, i) { if (brinner(l, i) && slutTid(noder, l, i) <= nu && (forst === null || slutTid(noder, l, i) < slutTid(noder, l, forst))) forst = i; });
-      if (forst === null) break;
-      var t = slutTid(noder, l, forst);
-      l[forst].klar = 'brann'; l[forst].andel = 0;
-      h.push({ typ: 'brann', id: forst, tid: t });
-      if (forst === 0) break;
-      tand(noder, l, t).forEach(function (i) { h.push({ typ: 'tand', id: i, tid: t }); });
-    }
-    return h;
+    if (l.slut !== null || STUBIN - nu - l.straff > 0) return false;
+    l.slut = Math.max(0, STUBIN - l.straff);
+    l.klar = l.klar.map(function (k) { return k || 'brann'; });
+    return true;
   }
+
   function normalisera(text) { return String(text).toLowerCase().replace(/[^a-z]/g, ''); }
 
-  // Gissning på ledtråd i vid tiden nu. Ger 'ratt', 'fel' eller null (ledtråden brinner inte).
+  // Gissning på ledtråd i vid tiden nu. Ger 'ratt', 'fel' eller null (går inte att lösa just nu).
   function gissa(noder, l, i, text, nu) {
     uppdatera(noder, l, nu);
-    if (!brinner(l, i)) return null;
+    if (!losbar(noder, l, i)) return null;
     if (normalisera(text) === noder[i].svar) {
-      l[i].andel = kvar(noder, l, i, nu) / noder[i].langd;
-      l[i].klar = 'lost';
-      if (i !== 0) tand(noder, l, nu);
+      l.klar[i] = 'lost';
+      if (i === 0) l.slut = nu;
       return 'ratt';
     }
-    l[i].straff += FEL_STRAFF;
+    l.straff += FEL_STRAFF;
     uppdatera(noder, l, nu);
     return 'fel';
   }
 
-  function arSlut(l) { return !!l[0].klar; }
-  // 0–100: medelvärdet av hur mycket stubin som var kvar.
-  function poang(l) {
-    var s = 0; l.forEach(function (x) { s += x.andel; });
-    return Math.round(100 * s / l.length);
+  // Reveal: visar svaret på ledtråd i och bränner VISA_STRAFF. Slutsvaret går inte att visa.
+  function visa(noder, l, i, nu) {
+    uppdatera(noder, l, nu);
+    if (i === 0 || !losbar(noder, l, i)) return false;
+    l.klar[i] = 'visad';
+    l.straff += VISA_STRAFF;
+    uppdatera(noder, l, nu);
+    return true;
   }
-  // Hela svaret på ledtråd i som text, med inre svar ifyllda (för att visa en löst ledtråd i sin helhet).
+
+  function arSlut(l) { return l.slut !== null; }
+  function poang(l) { return l.klar[0] === 'lost' ? Math.round(100 * kvar(l) / STUBIN) : 0; }
+
+  // Nästa ledtråd att välja efter i: den yttre om den gick att lösa nu, annars nästa lösbara i läsordning.
+  function nasta(noder, l, i) {
+    var m = i == null ? null : noder[i].mor;
+    if (m !== null && m !== undefined && losbar(noder, l, m)) return m;
+    var lista = losbara(noder, l);
+    return lista.length ? lista[0] : null;
+  }
+  // Alla lösbara ledtrådar i läsordning (där ledtrådens [ står).
+  function losbara(noder, l) {
+    var ut = [];
+    noder.forEach(function (n, i) { if (losbar(noder, l, i)) ut.push(i); });
+    return ut;
+  }
+
+  // Ledtrådens text med inre svar ifyllda (versaler), eller […] för olösta.
   function text(noder, l, i) {
-    return noder[i].delar.map(function (d) { return typeof d === 'number' ? (l && l[d].klar ? noder[d].svar.toUpperCase() : '[…]') : d; }).join('');
+    return noder[i].delar.map(function (d) { return typeof d === 'number' ? (l && l.klar[d] ? noder[d].svar.toUpperCase() : '[…]') : d; }).join('');
   }
 
   // Fel i en gåta (tom lista = godkänd): går att tolka, 5–12 ledtrådar, minst tre nivåer, och ingen ledtråd
@@ -153,17 +138,17 @@
   var S = {
     kontrollera: kontrollera,
     OVNING: OVNING,
-    LANGD: LANGD, TANDA_MAX: TANDA_MAX, FEL_STRAFF: FEL_STRAFF,
+    STUBIN: STUBIN, FEL_STRAFF: FEL_STRAFF, VISA_STRAFF: VISA_STRAFF,
     veckans: function () { return VECKANS; },
     tolka: tolka,
     nytt: nytt,
-    // Rundan börjar: de första stubinerna tänds vid tiden t (oftast 0).
-    borja: function (noder, l, t) { return tand(noder, l, t || 0); },
     uppdatera: uppdatera,
     gissa: gissa,
-    brinner: brinner,
+    visa: visa,
     kvar: kvar,
     losbar: losbar,
+    losbara: losbara,
+    nasta: nasta,
     arSlut: arSlut,
     poang: poang,
     text: text,
