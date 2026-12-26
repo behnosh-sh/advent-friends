@@ -1,0 +1,4 @@
+Emoji graphics: Twemoji 15.0 (https://github.com/jdecked/twemoji), npm-paketet @twemoji/svg 15.0.0.
+Copyright 2020 Twitter, Inc and other contributors. Graphics licensed under CC-BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+Filerna är oförändrade. Källan står också längst ner på spelsidan.
