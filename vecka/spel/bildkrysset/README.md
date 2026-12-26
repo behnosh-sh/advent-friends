@@ -1,0 +1,23 @@
+# Picture Cross / Bildkrysset (vännernas veckokalender 2027, Q1 vecka 10)
+
+Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
+
+- Nonogram: siffrorna vid varje rad och kolumn säger hur långa de fyllda följderna är, i ordning. När alla
+  rader och kolumner stämmer visas bilden i färg, med originalet från Wikimedia Commons och upphovsperson.
+- Två bilder i rad: 10×10 och 15×15. Sammanlagd tid vinner. Klockan står still mellan bilderna och pausas när
+  man lämnar sidan (`Advent.pausKlocka`). Ge upp via `Advent.fraga`, "Show the picture" i övningsläget.
+- Tryck fyller (eller kryssar, med knappen Cross out eller tangenten X). Dra längs en rad eller kolumn för att
+  fylla eller kryssa flera; draget låses till den riktning man först rör sig. Börjar draget på en ruta som redan
+  har verktygets läge suddas rutorna i stället. Undo/Redo (även Ctrl/Cmd+Z, Shift för Redo) och Clear all.
+- Ingen rättning under spelet. Siffror blir bleka när raden eller kolumnen stämmer. Bilden räknas som löst när
+  alla siffror stämmer (`Bildkrysset.stammer`).
+- "First time? Try a tiny one": en 5×5-bild (ett hjärta) utan klocka.
+- Medaljer (gissade): guld ≤ 6:00, silver ≤ 10:00, brons ≤ 15:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
+- Bilderna står i `bilder.js`: veckans två (samma för alla), övningsbilder och förklaringsbilden.
+  De är gjorda av siluetter från Wikimedia Commons som ett skript har krympt till rutnätet och gjort svartvita.
+  Originalen ligger i `original/` och visas när bilden är löst, med länk, upphovsperson och licens.
+- `node vecka/spel/bildkrysset/kontrollera.js` kontrollerar alla bilder: rätt form, och att de löses med bara
+  radlogik (`Bildkrysset.los`). Då har bilden exakt en lösning och man behöver aldrig gissa.
+- Sparas i telefonen med prefixet `friends:` (`bildkrysset:<lördagens datum>`) efter varje drag.
+- Kvartalets tema som i Crowns (`?kvartal=1–4`). Rutorna är vita och mörka, allt annat följer `--himmel`/`--accent`.
+- Logiken ligger i `bildkrysset.js` (`window.Bildkrysset`, eller `require` i node).

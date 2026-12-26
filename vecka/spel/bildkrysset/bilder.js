@@ -15,7 +15,7 @@
       '..#..'
       ]
     },
-    // Veckans två bilder, samma för alla: först 10×10, sedan 10×15.
+    // Veckans två bilder, samma för alla: först 10×10, sedan 15×15.
     veckans: [
     {
       id: 'katt', titel: "a cat", farg: '#22303A',
