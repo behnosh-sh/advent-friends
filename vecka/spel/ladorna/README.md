@@ -24,6 +24,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   rapporteras när tredje rummet är klart (lägre är bättre).
 - Kvartalets tema (`?kvartal=1–4`). Lådorna är av trä i alla kvartal, allt annat följer `--himmel`/`--accent`.
 - Ge upp via `Advent.fraga`. Då, och med "Show the solution" i övningen, går figuren den kortaste vägen från början.
+  I övningen kan man sedan se lösningen igen ("Watch the solution again") eller prova samma rum själv ("Try this room yourself").
 - `?bara-logik=1` laddar bara logiken (`window.Ladorna`). Testerna ligger i projektmappen
   `vanner/vecka/ladorna/tester/` (`node e2e.js` från repots rot).
 - Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
