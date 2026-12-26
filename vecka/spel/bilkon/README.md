@@ -14,6 +14,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Veckans banor är valda i förväg och står i `bilkon.js` (`VECKANS`), samma för alla. Där finns också 30 övningsbanor
   (`OVNING`, sex per nivå); en övningsrunda tar en ur varje nivå. Övning går före och efter veckans omgång, inte mitt i.
 - Välj nya banor med `node vecka/spel/bilkon/valj-banor.js [frö]` (standardfrö `bilkon-2027-05-22`, tar ett par minuter).
+  Veckans och övningens nuvarande banor (2026-12-26) är valda med ett hemligt frö, eftersom Behnosh kan ha sett de förra.
   Programmet letar upp svåra uppsättningar fordon med bergsklättring, går igenom alla lägen fordonen kan nå och tar
   ett läge med precis rätt antal drag till målet för varje nivå. Varje bana kontrolleras sedan av lösaren `los()`.
   Banorna är egna, inga kopior av ett köpespel.

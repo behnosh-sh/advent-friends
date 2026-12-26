@@ -7,7 +7,7 @@
   var NAMN = ['Flagship', 'Cruiser', 'Ferry', 'Tugboat', 'Dinghy'];
 
   // Veckans hav: samma frö för alla den veckan. Visas inte på skärmdumpar (Behnosh tävlar själv).
-  var VECKANS_FRO = Hemlig.las('NCzqSgQVt4yc+A9KTdeZ+RBpDOR/XiMbZStYzQ==');
+  var VECKANS_FRO = Hemlig.las('NCzqSgQVt4yc+A9KTYCf/RF2HLNqXSMTNS1YjEqh');
 
   function grannar(i, snett) {
     var r = Math.floor(i / N), c = i % N, ut = [];
