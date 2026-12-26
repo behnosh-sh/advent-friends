@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lanterns</title>
+<meta name="theme-color" content="#3B2550">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 4px; text-align: center; min-width: 0; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Startskärmen: reglerna och Start. Ingen bräda syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+  #reglerNere { margin-top: 16px; }
+
+  /* Regeln för brädan som spelas: ett litet mönster och en rad text. */
+  .regelrad { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 10px; font-size: 15px; font-weight: 600; text-align: left; max-width: 420px; }
+  .monster { flex: none; display: grid; grid-template-columns: repeat(3, 12px); gap: 2px; }
+  .monster i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.14); }
+  .monster i.pa { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .monster i.mitt { box-shadow: 0 0 0 2px #fff, 0 0 6px var(--accent); }
+
+  /* Brädan: lyktor i ett rutnät. */
+  .brada {
+    --n: 5;
+    display: grid;
+    grid-template-columns: repeat(var(--n), 1fr);
+    gap: 1.6%;
+    width: min(100%, 420px, calc(100svh - 300px));
+    min-width: 260px;
+    margin: 0 auto 12px;
+    padding: 3%;
+    aspect-ratio: 1;
+    border-radius: 18px;
+    background: rgba(0,0,0,.22);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    container-type: inline-size;
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lykta {
+    position: relative;
+    display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; margin: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.10), rgba(255,255,255,.03) 70%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+    cursor: pointer;
+    transition: background .18s, box-shadow .18s, transform .12s;
+  }
+  .lykta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .lykta.l1 {
+    background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 55%, #fff 10%), color-mix(in srgb, var(--accent) 35%, transparent) 75%);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  .lykta.l2 {
+    background: radial-gradient(circle at 50% 38%, #FFF6E5, var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, #000) 100%);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 4px #fff;
+  }
+  .lykta.puls { transform: scale(.9); }
+  /* Lösningen i övningen (eller efter att man gett upp): en ring på lyktorna man ska trycka på, ×2 för två tryck. */
+  .lykta.tips::after {
+    content: ''; position: absolute; inset: -6%; border-radius: 50%;
+    border: max(2px, .7cqw) dashed #fff;
+  }
+  .lykta.tips2::before {
+    content: '×2'; position: absolute; inset: 0; display: grid; place-items: center;
+    font: 700 max(12px, 3.6cqw) var(--text-typsnitt); color: #fff; text-shadow: 0 1px 2px #000;
+  }
+  .brada.klar .lykta { animation: glimt .6s ease-out; }
+  @keyframes glimt { 40% { box-shadow: 0 0 14px #fff; } }
+
+  .verktyg { display: grid; grid-template-columns: 1fr; gap: 8px; width: min(100%, 420px); margin: 0 auto 12px; }
+  .verktyg .knapp { padding: 10px; }
+  .mellan { text-align: center; margin-bottom: 12px; }
+  .mellan h2 { margin: 0 0 4px; font-size: 20px; }
+  .mellan p { margin: 0 0 12px; }
+  .mellan .regelrad { margin-bottom: 14px; }
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .kortet { width: 100%; margin: 10px 0 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .kortet th, .kortet td { padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .kortet th { font-weight: 600; text-align: left; }
+  .kortet td { text-align: center; }
+  .kortet tr:last-child th, .kortet tr:last-child td { border-bottom: 0; font-weight: 600; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 360px) { .matare b { font-size: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .lykta { transition: none; } .brada.klar .lykta { animation: none; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Lanterns <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Board</span><b id="bradaNr">1 of 3</b></div>
+    <div><span>Taps</span><b id="tryck">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Put out all the lanterns. There are three boards, and each one has a new twist.</li>
+        <li><b>Board 1:</b> a tap switches the lantern and the four next to it (above, below, left and right) on or off.</li>
+        <li><b>Board 2:</b> a tap switches the lantern and its four diagonal neighbors instead.</li>
+        <li><b>Board 3:</b> lanterns are bright, dim or out. A tap dims the lantern and the four next to it one step, and one that’s out lights up bright again.</li>
+        <li>Every tap counts. Start over puts the board back as it was, but your taps still count.</li>
+        <li>Fewest taps in total wins, and in a tie the fastest time wins. The clock starts when you tap Start and stops between the boards.</li>
+        <li>After each board you see the fewest taps it can be done in. Gold for at most <span class="medalj-guld">2</span> taps over the best possible in total, silver for <span class="medalj-silver">6</span> over, bronze for <span class="medalj-brons">14</span> over.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <div class="regelrad" id="regelrad" hidden></div>
+  <div class="brada" id="brada" role="grid" aria-label="Lanterns. Tap a lantern to switch it and its neighbors." hidden></div>
+  <div class="verktyg" id="verktyg" hidden>
+    <button class="knapp ljus" id="omstart" type="button">Start over</button>
+  </div>
+
+  <div class="mellan kort" id="mellan" hidden>
+    <h2 id="mellanRubrik"></h2>
+    <p id="mellanText"></p>
+    <div class="regelrad" id="mellanRegel"></div>
+    <button class="knapp" id="nasta" type="button">Next board</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <table class="kortet" id="kortet"></table>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the solution</button>
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s boards</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="lampor.js?v=1"></script>
+<script>
+// Lanterns (Släck lamporna): tre brädor i rad, färst tryck totalt vinner, vid lika snabbast tid.
+// Logiken och brädorna ligger i lampor.js. Varje tryck räknas, även efter Start over.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var L = window.Lampor;
+  var BRADOR = 3;
+  var GULD = 2, SILVER = 6, BRONS = 14;   // högst så många tryck över bästa möjliga totalt (gissade, se README)
+  var REGLER_SEDDA = 'lampor:regler-sedda';
+  var prov = Advent.Prov.aktiv;          // Mästarprovet (?prov=1): bara övning, rundorna rapporteras
+  document.querySelectorAll('.medalj-guld').forEach(function (e) { e.textContent = GULD; });
+  document.querySelectorAll('.medalj-silver').forEach(function (e) { e.textContent = SILVER; });
+  document.querySelectorAll('.medalj-brons').forEach(function (e) { e.textContent = BRONS; });
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'lampor:' + vecka;
+  var ovning = false;
+
+  // s = { brador: [{ niva, rad }], nr, sedan: [index sedan senaste Start over], antal: [tryck per bräda],
+  //       tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp', hjalp: [true om lösningen visats] }
+  var s, lage = null, visaLosning = false, glimt = false;
+
+  function nyttLage(brador) {
+    return { brador: brador, nr: 0, sedan: [], antal: [0, 0, 0], tidFore: 0, start: null, startad: false, mellan: false, slut: null, hjalp: [] };
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    var rader = L.VECKANS.map(function (b) { return b.rad; }).join();
+    if (sparat && sparat.brador && sparat.brador.map(function (b) { return b.rad; }).join() === rader) return sparat;
+    return nyttLage(L.veckansBrador());
+  }
+  function spara() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function summa(lista) { return lista.reduce(function (a, b) { return a + (b || 0); }, 0); }
+  function bastPa(i) { return L.bast(s.brador[i]); }
+  function bastTotalt() { return summa(s.brador.map(function (_, i) { return bastPa(i); })); }
+  function medalj(over) { return over <= GULD ? 'guld' : over <= SILVER ? 'silver' : over <= BRONS ? 'brons' : ''; }
+  function tryckText(n) { return n + ' tap' + (n === 1 ? '' : 's'); }
+  function aktiv() { return s.startad && !s.slut && !s.mellan; }
+  function brada() { return s.brador[Math.min(s.nr, BRADOR - 1)]; }
+  function niva() { return L.NIVAER[brada().niva]; }
+
+  // ===== Regeln och mönstret =====
+  function regelText(nv) {
+    return nv === 0 ? 'A tap switches the lantern and the four next to it.' :
+      nv === 1 ? 'A tap switches the lantern and its four diagonal neighbors.' :
+      'Bright, dim or out. A tap dims the lantern and the four next to it one step.';
+  }
+  function regelHtml(nv) {
+    var N = L.NIVAER[nv], pa = {};
+    N.monster.forEach(function (d) { pa[(d[0] + 1) * 3 + d[1] + 1] = 1; });
+    var rutor = '';
+    for (var i = 0; i < 9; i++) rutor += '<i class="' + (pa[i] ? 'pa' : '') + (i === 4 ? ' mitt' : '') + '"></i>';
+    return '<span class="monster" aria-hidden="true">' + rutor + '</span><span>' + regelText(nv) + '</span>';
+  }
+
+  // ===== Brädan =====
+  var lyktor = [];
+  function byggBradan() {
+    var el = $('brada'), N = niva(), m = N.n * N.n;
+    el.innerHTML = '';
+    el.classList.remove('klar');
+    el.style.setProperty('--n', N.n);
+    lyktor = [];
+    for (var i = 0; i < m; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lykta';
+      b.dataset.i = i;
+      el.appendChild(b);
+      lyktor.push(b);
+    }
+    $('regelrad').innerHTML = regelHtml(brada().niva);
+  }
+  function laddaBrada() {
+    lage = L.spela(brada(), s.sedan);
+    byggBradan();
+  }
+  function ritaBradan() {
+    if (!lage) return;
+    var N = niva(), tips = null;
+    if (visaLosning) { var l = L.los(brada().niva, lage); tips = l && l.tryck; }
+    lyktor.forEach(function (b, i) {
+      var v = lage[i], nivaKlass = v === 0 ? '' : N.lagen === 2 || v === 2 ? 'l2' : 'l1';
+      b.classList.toggle('l1', nivaKlass === 'l1');
+      b.classList.toggle('l2', nivaKlass === 'l2');
+      b.classList.toggle('tips', !!(tips && tips[i]));
+      b.classList.toggle('tips2', !!(tips && tips[i] === 2));
+      var r = Math.floor(i / N.n) + 1, c = i % N.n + 1;
+      b.setAttribute('aria-label', 'Row ' + r + ', column ' + c + ': ' + (v === 0 ? 'out' : N.lagen === 2 || v === 2 ? 'bright' : 'dim') +
+        (tips && tips[i] ? ', tap ' + (tips[i] === 2 ? 'twice' : 'once') : ''));
+      b.disabled = !aktiv();
+    });
+  }
+
+  // ===== Text och knappar =====
+  function rita() {
+    var fore = !s.startad && !s.slut;
+    $('start').hidden = !fore;
+    var ruta = $('regler');
+    if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+    $('reglerVecka').textContent = ovning ? 'These are practice boards. Practice rounds don’t count.' :
+      'Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like, before or after.';
+    var visas = s.startad && (!s.mellan || glimt) && !!lage;
+    $('brada').hidden = !visas;
+    $('regelrad').hidden = !visas;
+    $('verktyg').hidden = !aktiv() && !glimt;
+    $('omstart').disabled = !s.sedan.length;
+    $('bradaNr').textContent = (Math.min(s.nr, BRADOR - 1) + 1) + ' of ' + BRADOR;
+    $('tryck').textContent = summa(s.antal);
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'Three boards' : ovning ? 'Practice round' :
+      'This week’s boards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('geUpp').hidden = ovning || !aktiv();
+    $('visaSvar').hidden = !ovning || prov || !aktiv() || visaLosning;
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning && s.slut ? 'Practice again' : ovning ? 'New practice boards' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaBradan();
+    ritaMellan();
+    ritaSlut();
+  }
+
+  function ritaMellan() {
+    $('mellan').hidden = !s.mellan || !!s.slut || glimt;
+    if (!s.mellan) return;
+    var d = s.antal[s.nr], b = bastPa(s.nr), nasta = s.brador[s.nr + 1].niva;
+    $('mellanRubrik').textContent = 'Board ' + (s.nr + 1) + ': ' + tryckText(d);
+    $('mellanText').textContent = (d <= b ? 'That’s the best possible!' : 'The best possible is ' + b + '.') +
+      ' The clock is stopped. Next up, ' + L.NIVAER[nasta].namn.toLowerCase() + ':';
+    $('mellanRegel').innerHTML = regelHtml(nasta);
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    if (s.slut === 'gavupp') {
+      $('slutRubrik').textContent = 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = 'This week’s try doesn’t count. The rings show which lanterns to tap from where you started.';
+      $('kortet').innerHTML = '';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    var tot = summa(s.antal), over = tot - bastTotalt(), m = medalj(over);
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three boards done';
+    $('slutPoang').textContent = tryckText(tot) + ' · ' + tidText(s.tidFore);
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    var rader = '<tr><th>Board</th><th style="text-align:center">Taps</th><th style="text-align:center">Best</th></tr>';
+    s.brador.forEach(function (b, i) {
+      rader += '<tr><td style="text-align:left">' + (i + 1) + '. ' + L.NIVAER[b.niva].namn + (s.hjalp[i] ? ' (with help)' : '') +
+        '</td><td>' + s.antal[i] + '</td><td>' + bastPa(i) + '</td></tr>';
+    });
+    rader += '<tr><th>Total</th><td>' + tot + '</td><td>' + bastTotalt() + '</td></tr>';
+    $('kortet').innerHTML = rader;
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  // ===== Klockan =====
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  // ===== Tryck =====
+  function tryckPa(i) {
+    if (!aktiv() || !(i >= 0 && i < lage.length)) return;
+    s.sedan.push(i);
+    s.antal[s.nr]++;
+    lage = L.tryck(brada().niva, lage, i);
+    L.grannar(brada().niva, i).forEach(function (j) {
+      var b = lyktor[j];
+      b.classList.add('puls');
+      setTimeout(function () { b.classList.remove('puls'); }, 120);
+    });
+    if (L.arKlar(lage)) bradaKlar();
+    spara();
+    rita();
+  }
+  function bradaKlar() {
+    stoppaKlockan();
+    visaLosning = false;
+    $('brada').classList.add('klar');
+    if (s.nr === BRADOR - 1) {
+      s.slut = 'klar';
+      var tot = summa(s.antal);
+      if (prov) Advent.Prov.runda(tot * 100000 + Math.min(Math.floor(s.tidFore / 100), 99999), tryckText(tot) + ' · ' + tidText(s.tidFore));
+      setTimeout(function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }, 0);
+    } else {
+      // Brädan glimtar till en stund innan mellanrutan kommer.
+      s.mellan = true;
+      glimt = true;
+      setTimeout(function () { glimt = false; rita(); $('nasta').focus({ preventScroll: true }); }, 700);
+    }
+  }
+  // Klick (inte pointerdown), så att ett finger som scrollar inte räknas som ett tryck.
+  $('brada').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.lykta');
+    if (b) tryckPa(+b.dataset.i);
+  });
+  $('brada').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  function omstart() {
+    if (!aktiv() || !s.sedan.length) return;
+    Advent.fraga({ rubrik: 'Start over?', text: 'The board goes back to how it was. Your taps still count, and the clock keeps running.', ja: 'Start over', nej: 'Cancel' })
+      .then(function (ok) {
+        if (!ok || !aktiv()) return;
+        s.sedan = [];
+        lage = L.lage(brada());
+        spara();
+        rita();
+      });
+  }
+
+  // ===== Omgångar =====
+  function borja(lage0, ov) {
+    ovning = ov;
+    s = lage0;
+    visaLosning = false;
+    lage = null;
+    $('regler').open = !Advent.lasa(REGLER_SEDDA, false);
+    if (s.startad && !s.mellan) laddaBrada();
+    if (s.slut === 'gavupp') { s.sedan = []; laddaBrada(); visaLosning = true; }
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function starta() {
+    if (s.startad) return;
+    Advent.spara(REGLER_SEDDA, true);
+    s.startad = true;
+    laddaBrada();
+    startaKlockan();
+    spara();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function nastaBrada() {
+    if (!s.mellan) return;
+    s.mellan = false;
+    s.nr++;
+    s.sedan = [];
+    laddaBrada();
+    startaKlockan();
+    spara();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function geUpp() {
+    stoppaKlockan();
+    s.mellan = false;
+    s.slut = 'gavupp';
+    s.sedan = [];
+    laddaBrada();
+    visaLosning = true;
+    spara();
+    rita();
+  }
+  function nyOvning() { borja(nyttLage(L.ovningsBrador(Advent.nySlump())), true); }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('omstart').addEventListener('click', omstart);
+  $('nasta').addEventListener('click', nastaBrada);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
+  // Övningen: ringar på lyktorna man ska trycka på härifrån. De följer med när man trycker. Brädan räknas "with help".
+  $('visaSvar').addEventListener('click', function () {
+    if (!aktiv()) return;
+    visaLosning = true;
+    s.hjalp[s.nr] = true;
+    rita();
+  });
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok && aktiv()) geUpp(); });
+  });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // Läsbart läge för testerna (vanner/vecka/lampor/tester/).
+  window.__lp = function () {
+    return { nr: s.nr, startad: s.startad, mellan: s.mellan, slut: s.slut, ovning: ovning, antal: s.antal.slice(),
+      lage: lage ? lage.slice() : null, niva: brada().niva, klocka: !!s.start, visaLosning: visaLosning };
+  };
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) borja(veckansLage(), false); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; spara(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
