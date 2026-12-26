@@ -4,6 +4,7 @@
 // Banorna skapas från ett frö: samma frö ger alltid samma bana. En bana godkänns bara om den går att lösa
 // helt med logik (då har den också exakt en lösning), och svårigheten mäts med vilka steg som behövs.
 (function (rot) {
+  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   // Nivåerna i lösaren, lättast först. Svårigheten är den svåraste nivån som behövdes.
   // 1 = bara en plats kvar i en rad, kolumn eller ett fält.
   // 2 = ett fält ligger helt i en rad eller kolumn (eller tvärtom), så resten av den raden är tom.
@@ -22,16 +23,11 @@
 
   // Veckans tre banor, valda i förväg med valj-banor.js (samma för alla). En rad per rad i rutnätet,
   // en bokstav per ruta: A = fält 0, B = fält 1 osv.
-  var VECKANS = [
+  var VECKANS = Hemlig.las(
     // VECKANS-START
-    // Bana 1: 6×6, nivå 2, steg 6/5/0/0 (frö kronorna-2027-04-10)
-    ['BEEEDD', 'BEEEDD', 'FFEEAD', 'FFCAAD', 'FCCAAD', 'FCAADD'],
-    // Bana 2: 7×7, nivå 3, steg 7/3/7/0 (frö kronorna-2027-04-10)
-    ['EEECCCC', 'EEECCCD', 'EEEGGCD', 'EEEEGDD', 'EBBBGGD', 'AAFFGGD', 'FFFGGGD'],
-    // Bana 3: 8×8, nivå 4, steg 8/4/12/3 (frö kronorna-2027-04-10)
-    ['FFHHHHHB', 'FHHHDDBB', 'FFFHHDDD', 'FFFFGGDD', 'FCCFFGDD', 'CCCGGGGA', 'CCCEEEAA', 'CCEEEEAA']
+    'TQSpZywx37qyv1MYI6bsjmIBX/twf19sRVl7zQWhnIy612ZRFB670jj6UInpp5JBTG1P59vVXTENkYARD82ndHLHGWzkgqGE2kBj2hPOEqU3HCDSpuImWhL/ssz25KN63GfnNSPMfeVAc5UGOV4yPhgyGL8FS6xfz/iqMVNjs5Y10xRbZeCqY/hRgFNSyr6Uam6O2DV0VJ8F6i5bhKMNWgcyw/88BYf8V5w6vq1LUDzcqYTjcry3me4KCTeu4PYtdsBXsUk9Qf4RR3nKkQn3TXp1XspwegTmxIe5'
     // VECKANS-SLUT
-  ];
+  );
 
   function blanda(lista, slump) {
     for (var a = lista.length - 1; a > 0; a--) { var b = Math.floor(slump() * (a + 1)); var t = lista[a]; lista[a] = lista[b]; lista[b] = t; }

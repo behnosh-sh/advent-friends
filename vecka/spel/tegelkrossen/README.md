@@ -24,3 +24,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Kvartalets tema (`?kvartal=1–4`). Isblocken är blå i alla kvartal, racket följer `--accent`. `?ovning=1` öppnar
   direkt i övningsläge (för skärmdumpar utan veckans banor).
 - Testerna ligger i projektmappen `vanner/vecka/tegelkrossen/tester/` (`node e2e.js` från repots rot).
+- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
+  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
+  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.

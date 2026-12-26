@@ -17,7 +17,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Medaljer (gissade): guld ≤ 6:00, silver ≤ 10:00, brons ≤ 15:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
 - Bilderna står i `bilder.js`: veckans två (samma för alla), övningsbilder och förklaringsbilden.
   De är gjorda av emojier från Twemoji (CC BY 4.0) och siluetter från Wikimedia Commons: ett skript har krympt
-  formen till rutnätet och gjort den svartvit. Originalen ligger i `original/` och visas när bilden är löst,
+  formen till rutnätet och gjort den svartvit. Originalen ligger i `original/` med neutrala namn (`bild-xxxxxx.png`), så att filnamnen inte avslöjar veckans bilder och visas när bilden är löst,
   med länk, upphovsperson och licens. Behnosh tävlar själv och har inte sett veckans bilder, så titta inte i
   `bilder.js` eller `original/` för hennes räkning.
 - `node vecka/spel/bildkrysset/kontrollera.js` kontrollerar alla bilder: rätt form, och att de löses med bara
@@ -25,3 +25,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Sparas i telefonen med prefixet `friends:` (`bildkrysset:<lördagens datum>`) efter varje drag.
 - Kvartalets tema som i Crowns (`?kvartal=1–4`). Rutorna är vita och mörka, allt annat följer `--himmel`/`--accent`.
 - Logiken ligger i `bildkrysset.js` (`window.Bildkrysset`, eller `require` i node).
+- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
+  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
+  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.

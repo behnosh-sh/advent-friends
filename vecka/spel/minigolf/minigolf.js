@@ -2,6 +2,7 @@
 // Banan är BREDD × HOJD enheter, x åt höger och y nedåt (som på skärmen). Bollen slas från hålets utslag.
 // Fysiken går i fasta steg (STEG sekunder), så att samma slag alltid ger samma resultat.
 (function (rot) {
+  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   var BREDD = 10, HOJD = 16;
   var R = 0.2;                // bollens radie
   var KOPP = 0.32;            // hålets radie: bollens mitt innanför och tillräckligt långsam = i
@@ -22,21 +23,7 @@
   // Ett hål: par, utslag (boll), kopp, kant (yttre polygonen), block (inre väggar), stolpar [x, y, r],
   // sand och vatten [x, y, bredd, höjd], snurr { x, y, l (armens längd), w (rad/s), fas }.
   // Veckans hål: samma för alla den veckan. Visas inte på skärmdumpar (Behnosh tävlar själv).
-  var VECKANS = [
-    { id: 'v1', namn: 'The Bend', par: 2, boll: [2.5, 13.8], kopp: [7.6, 2.9],
-      kant: [[0.6, 15.4], [4.4, 15.4], [4.4, 5.2], [9.4, 5.2], [9.4, 0.6], [0.6, 0.6]],
-      stolpar: [[2.5, 8.6, 0.35]] },
-    { id: 'v2', namn: 'Sand Trap', par: 3, boll: [2, 13.8], kopp: [2.2, 2.6],
-      kant: rekt(0.6, 0.6, 8.8, 14.8),
-      block: [rekt(0.6, 10.2, 5.8, 0.6), rekt(3.6, 5.2, 5.8, 0.6)],
-      stolpar: [[7.9, 7.9, 0.35], [8.2, 13.2, 0.3]],
-      sand: [[0.6, 7.4, 2.6, 2]] },
-    { id: 'v3', namn: 'Windmill Pond', par: 3, boll: [5, 14], kopp: [5, 1.8],
-      kant: rekt(1, 0.6, 8, 14.8),
-      vatten: [[1, 7.2, 3.1, 2.6], [5.9, 7.2, 3.1, 2.6]],
-      stolpar: [[2.4, 11.6, 0.35], [7.6, 11.6, 0.35]],
-      snurr: { x: 5, y: 4.6, l: 1.7, w: 1.3, fas: 0 } }
-  ];
+  var VECKANS = Hemlig.las('TSSpTQtWoN2BrF0WQovIpklmR/UGVH4KQXpTiwuv/bif4QItBB678RXUeO+V3oxNOAM8kLGrIkADoc0kOqrebAaqDWz07d2ctSFL+F+WEt4vBFO/1Io1Qx6KrqbrlMkK0nrwWlbXF/owH4MGLjZGJXIvZtMTS7s3u+PALC0KpecppgBFCvzdCok6919ItaX+Dlq98B5DF8EFljNG8Mp/MX4+2fFEbfaPSIAG0/RFGxC40eDXAtramaxJLBHOnJY8U+8RvT8HaMxxKR/+tFn5VQERNOpdUi2B3IHWrdhoaY7pLCOW0GXQmhBejAxRgkJmdmFwtTH4ElFEJW91KTumWM7LKtmWbBb/SI/wBA8quH1CkK53GhPeXalTQYQP/DZ6sRTSXcvOXK6V/MPLFvKS6EPu0ik1VLWExNL9Xj0mQxy5PZKamiUSQqfSkJakpf5xr8UJ1B/TfY6vR5Vye6QBrw52DeDRTbDfnPU1kpQy6ZYgQ0re5VOCESiWxjPJa5p4d9ixZpNbwAyXdWDGfxNagEsvAzYK5bsn3Z9gAJKVgtgxyqfLgvKhDVj0QlfoE4TCw45tWBOBHPTLy5HlxDljd7TvYZQl9aXYNbK37Z0WsqJVi0MPzhb4elLHqYESMBuZn/wLy9vZzrtK0VYH9xdhtEY9E7lrwdrEL3dIqnYfArKvuL62BRJHjMVK+pOf4V3go11vxOKSbXrqmT3JBzypcY4c8sgdbnB6cgwtVujZOiLJagG+np5FMMfcvZvK1ZrkSpz2kkNmbBW5NKxSgE4cRiMfkO8hb7ThlifLViFk7FgpsRRd+/v2CgAGAVa80RyF+e2QaEHLoeS2XUvikstntpDNIMR1jlDJ/AnqQj31UxKv80oHqxZO97krbNm2XxbtTZ/pChXdDPgcCcFqVT4ZSandJPNxFp9ydExsIs1XWvwES5RkqTvk9l47vzL4MsscOmNb7Lts/16AP1aZgo5w4AfaUvMId3YX93uHmW7yDG2xzKhWxLprwg+2fRDzb+M7aSs=');
 
   // Övningshål, två per nivå. En övningsrunda tar ett ur varje nivå.
   var OVNING = [

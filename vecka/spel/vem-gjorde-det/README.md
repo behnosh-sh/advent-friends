@@ -24,3 +24,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   `forvrang.js fall.json` och klistra in raden som `VECKANS` i `fall.js`.
 - Sparas i telefonen med prefixet `friends:` (`vemgjordedet:<lördagens datum>`). Övningsfallen sparas inte.
 - Kvartalets tema som i Crowns (`?kvartal=1–4`). Allt följer `--himmel`/`--accent`.
+- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
+  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
+  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.

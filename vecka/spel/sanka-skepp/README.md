@@ -19,3 +19,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Testerna ligger i projektmappen `vanner/vecka/sanka-skepp/tester/` (kör från repots rot):
   `robot.js` (datorspelare, för medaljerna) och `e2e.js` (övningsrunda med riktiga tryck, sparad veckorunda,
   dator, fyra teman, minsta telefonen, skärmdumpar).
+- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
+  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
+  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.

@@ -199,7 +199,8 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
-<script src="bilder.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="bilder.js?v=2"></script>
 <script src="bildkrysset.js?v=2"></script>
 <script>
 // Picture Cross: två bilder (10×10 och 15×15), sammanlagd tid. Logiken i bildkrysset.js, bilderna i bilder.js.
@@ -369,7 +370,7 @@
     // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = lage === 'vecka' && s.startad && !s.slut;
     $('igen').textContent = lage === 'ovning' ? 'Practice again' : 'Practice';
-    $('tillVeckans').hidden = lage === 'vecka';
+    $('tillVeckans').hidden = lage === 'vecka' || !Hemlig.vecka;
     ritaAvslojad();
     ritaSlut();
   }
@@ -624,7 +625,8 @@
 
   setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
 
-  tillVeckans();
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (Hemlig.vecka) tillVeckans(); else nyOvning();
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
     flytta: function (ms) { s.start += ms; sparaVeckans(); },

@@ -11,6 +11,10 @@ var rot = path.join(__dirname, '..', '..', '..');
 var g = { console: console };
 vm.createContext(g);
 g.globalThis = g;
+var Hemlig = require(path.join(rot, 'js', 'hemlig.js'));
+g.Hemlig = Hemlig;
+// Veckans banor skrivs förvrängda (js/hemlig.js) och skrivs inte ut, eftersom Behnosh tävlar själv.
+function gomt(text) { return "    '" + Hemlig.gom(new Function('return [' + text + '];')()) + "'"; }
 var gem = fs.readFileSync(path.join(rot, 'js', 'gemensam.js'), 'utf8');
 vm.runInContext(gem.slice(gem.indexOf('function hashStrang'), gem.indexOf('function nySlump')) + ';globalThis.skapaSlump = skapaSlump;', g);
 var fil = path.join(__dirname, 'bilkon.js');
@@ -160,7 +164,7 @@ var ovningsText = ovning.map(function (lista, nr) {
 }).join('\n');
 
 var ny = kod
-  .replace(/( *\/\/ VECKANS-START\n)[\s\S]*?( *\/\/ VECKANS-SLUT)/, function (_, a, b) { return a + veckoText + '\n' + b; })
+  .replace(/( *\/\/ VECKANS-START\n)[\s\S]*?( *\/\/ VECKANS-SLUT)/, function (_, a, b) { return a + gomt(veckoText) + '\n' + b; })
   .replace(/( *\/\/ OVNING-START\n)[\s\S]*?( *\/\/ OVNING-SLUT)/, function (_, a, b) { return a + ovningsText + '\n' + b; });
 fs.writeFileSync(fil, ny);
 console.log('Veckans banor: ' + veckans.map(function (b) { return b.bast; }).join(', ') + ' drag');

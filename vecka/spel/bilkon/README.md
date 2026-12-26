@@ -24,3 +24,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Ge upp via `Advent.fraga`. Då, och med "Show the solution" i övningen, kör bilarna den kortaste vägen ut.
 - `?bara-logik=1` laddar bara logiken (`window.Bilkon`) för tester. Testerna ligger i projektmappen
   `vanner/vecka/bilkon/tester/` (`node e2e.js` från repots rot).
+- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
+  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
+  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.
