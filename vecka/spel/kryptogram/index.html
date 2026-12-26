@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cryptogram</title>
+<meta name="theme-color" content="#3B2550">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Citatet: ett ord i taget, ord bryts aldrig mitt i. Överst den gissade bokstaven, under den krypterade. */
+  .citat { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; row-gap: 6px; margin: 0 0 12px; user-select: none; -webkit-user-select: none; }
+  .ord { display: flex; gap: 2px; white-space: nowrap; }
+  .ruta { width: 24px; display: grid; grid-template-rows: 30px 16px; justify-items: center; align-items: end; }
+  .ruta .g { width: 100%; height: 30px; display: flex; align-items: end; justify-content: center; border-bottom: 2px solid rgba(255,255,255,.4); font: 600 22px/1 var(--text-typsnitt); padding-bottom: 2px; }
+  .ruta .k { font: 500 12px/1 var(--text-typsnitt); color: var(--himmel-dampad); letter-spacing: .5px; padding-top: 3px; }
+  .ruta.b { cursor: pointer; }
+  .ruta.tecken { width: auto; min-width: 6px; }
+  .ruta.tecken .g { border-bottom: 0; }
+  .ruta.samma .g { background: rgba(255,255,255,.10); border-radius: 6px 6px 0 0; }
+  .ruta.vald .g { background: color-mix(in srgb, var(--accent) 35%, transparent); border-bottom-color: var(--accent); border-radius: 6px 6px 0 0; }
+  .ruta.last .g { color: var(--accent); }
+  .ruta.fel .g { color: #FFB4A6; }
+  .ruta.facit .g { color: var(--glod); }
+  .citat.lost .ruta .g { border-bottom-color: var(--accent); }
+  .vem { text-align: right; margin: -4px 0 12px; font-style: italic; color: var(--himmel-dampad); }
+
+  .vantar { text-align: center; color: var(--himmel-dampad); margin: 24px 0; }
+  .startruta { text-align: center; margin: 0 0 12px; }
+
+  .meddelande { margin: 0 0 10px; min-height: 1.4em; text-align: center; font-size: 15px; }
+  .meddelande.varning { color: var(--glod); }
+
+  /* Tangentbordet sitter fast längst ner på skärmen. */
+  .knappsats {
+    position: sticky; bottom: 0; z-index: 2;
+    display: grid; gap: 6px;
+    margin: 0 -16px 10px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    background: var(--himmel);
+    touch-action: manipulation;
+  }
+  .tangentrad { display: flex; justify-content: center; gap: 4px; }
+  .tangent { flex: 0 1 34px; height: 46px; border: 0; border-radius: 8px; padding: 0; background: rgba(255,255,255,.18); color: var(--himmel-text); font: 600 18px var(--text-typsnitt); cursor: pointer; }
+  .tangent.anvand { background: rgba(255,255,255,.06); color: var(--himmel-dampad); }
+  .tangent:active { transform: scale(.94); }
+  .tangent:focus-visible { outline: 3px solid var(--glod); outline-offset: 1px; }
+  .knapprad { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 360px; width: 100%; margin: 2px auto 0; }
+  .knapprad .knapp { padding: 10px; }
+  .knapp:disabled { opacity: .45; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 360px) { .ruta { width: 21px; } .ruta .g { font-size: 19px; } .tangent { height: 42px; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Cryptogram <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Hints</span><b id="antalLedtradar">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startruta" id="start" hidden>
+    <p>The quote appears when you tap Start, and so does the clock.</p>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+  <div class="citat" id="citat" aria-label="The quote"></div>
+  <p class="vem" id="vem" hidden></p>
+  <p class="meddelande" id="meddelande" aria-live="polite"></p>
+
+  <div class="knappsats" id="knappsats">
+    <div class="tangentrad" id="rad0"></div>
+    <div class="tangentrad" id="rad1"></div>
+    <div class="tangentrad" id="rad2"></div>
+    <div class="knapprad">
+      <button class="knapp ljus" id="sudda" type="button">Delete</button>
+      <button class="knapp ljus" id="ledtrad" type="button">Hint +30 s</button>
+    </div>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>This is a well-known quote. Every letter has been swapped for another letter, and no letter stands for itself.</li>
+      <li>The same coded letter always means the same real letter. Spaces and punctuation are real.</li>
+      <li>Tap a letter in the quote, then tap the letter you think it is. It fills in everywhere that coded letter appears.</li>
+      <li>Two letters are filled in from the start.</li>
+      <li>Wrong letters aren’t marked. When everything is filled in, you’re told if something is still wrong.</li>
+      <li>Hint fills in one right letter (the one you picked, if it’s wrong or empty) and adds 30 seconds.</li>
+      <li>Fastest time wins, hints included.</li>
+      <li>Gold for 3:00 or less, silver for 5:00, bronze for 8:00.</li>
+    </ol>
+    <p class="liten">Everyone gets the same quote this week. Only your first try counts. Practice as much as you like, before or after.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show the quote</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the quote</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s quote</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="kryptogram.js?v=1"></script>
+<script>
+// Cryptogram: ett känt citat med utbytta bokstäver. Logiken och citaten ligger i kryptogram.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var K = window.Kryptogram;
+  var STRAFF = 30000;                          // ms per ledtråd
+  var GULD = 180, SILVER = 300, BRONS = 480;   // sekunder inklusive ledtrådar (gissade, se README)
+  var RADER = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-09-18. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'kryptogram:' + vecka;
+  var ovning = false, ovningsNr = -1;
+  // s = { ovning: index i OVNING eller -1, fro, gissat: { krypterad: klar }, last: { krypterad: true }, ledtradar,
+  //       tidFore, start, startad, slut: null | 'klar' | 'gavupp' }
+  var s, omg, vald = null;
+
+  function nyttLage(nr, fro) {
+    return { ovning: nr, fro: fro, gissat: {}, last: {}, ledtradar: 0, tidFore: 0, start: null, startad: false, slut: null };
+  }
+  function byggOmgang() {
+    omg = K.skapa(s.ovning >= 0 ? K.OVNING[s.ovning] : K.veckans(), Advent.skapaSlump(s.fro));
+    omg.givna.forEach(function (k) { s.gissat[k] = omg.fran[k]; s.last[k] = true; });
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.gissat) return sparat;
+    return nyttLage(-1, 'kryptogram-' + vecka);
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function totalt() { return forflutet() + s.ledtradar * STRAFF; }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(sek) { return sek <= GULD ? 'guld' : sek <= SILVER ? 'silver' : sek <= BRONS ? 'brons' : ''; }
+  function aktiv() { return s.startad && !s.slut; }
+
+  // Tangenterna byggs en gång.
+  RADER.forEach(function (rad, i) {
+    rad.split('').forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tangent';
+      b.textContent = t;
+      b.dataset.t = t;
+      b.addEventListener('click', function () { skriv(t); });
+      $('rad' + i).appendChild(b);
+    });
+  });
+
+  function ritaCitat() {
+    var c = $('citat');
+    c.innerHTML = '';
+    if (!s.startad && !s.slut) return;
+    var visaFacit = s.slut === 'gavupp', lost = s.slut === 'klar';
+    var valdK = vald != null && omg.rutor[vald] ? omg.rutor[vald].k : null;
+    var ordEl = null, ordNr = -1;
+    omg.rutor.forEach(function (r, i) {
+      if (r.ord !== ordNr) { ordNr = r.ord; ordEl = document.createElement('div'); ordEl.className = 'ord'; c.appendChild(ordEl); }
+      var el = document.createElement('div'), g = document.createElement('span'), k = document.createElement('span');
+      g.className = 'g'; k.className = 'k';
+      if (!r.k) {
+        el.className = 'ruta tecken';
+        g.textContent = r.t;
+      } else {
+        var gis = s.gissat[r.k];
+        el.className = 'ruta b' + (s.last[r.k] ? ' last' : '') +
+          (aktiv() && r.k === valdK ? (i === vald ? ' vald' : ' samma') : '');
+        el.dataset.i = i;
+        k.textContent = r.k;
+        if (visaFacit) {
+          g.textContent = r.t;
+          if (gis !== r.t) el.classList.add(gis ? 'fel' : 'facit');
+        } else g.textContent = gis || '';
+        el.setAttribute('aria-label', 'Coded ' + r.k + (gis ? ', you wrote ' + gis : ', empty'));
+      }
+      el.appendChild(g); el.appendChild(k);
+      ordEl.appendChild(el);
+    });
+    c.classList.toggle('lost', lost);
+  }
+
+  function ritaTangenter() {
+    var anvanda = {};
+    Object.keys(s.gissat).forEach(function (k) { if (s.gissat[k]) anvanda[s.gissat[k]] = true; });
+    document.querySelectorAll('.tangent').forEach(function (b) { b.classList.toggle('anvand', !!anvanda[b.dataset.t]); });
+  }
+
+  function rita() {
+    $('start').hidden = s.startad || !!s.slut;
+    ritaCitat();
+    ritaTangenter();
+    $('vem').hidden = !s.slut;
+    $('vem').textContent = '— ' + omg.vem;
+    $('antalLedtradar').textContent = s.ledtradar;
+    $('tid').textContent = tidText(totalt());
+    $('under').textContent = prov ? 'One quote' : ovning ? 'Practice round' : 'This week’s quote · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('knappsats').hidden = !aktiv();
+    var valdRuta = vald != null ? omg.rutor[vald] : null;
+    $('sudda').disabled = !valdRuta || !valdRuta.k || s.last[valdRuta.k] || !s.gissat[valdRuta.k];
+    $('geUpp').hidden = ovning || !!s.slut || !s.startad;
+    $('visaSvar').hidden = !ovning || prov || !aktiv();
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaSlut();
+    synligVald();
+  }
+
+  // Den valda bokstaven ska synas ovanför tangentbordet (långa citat på små skärmar).
+  function synligVald() {
+    var el = document.querySelector('.ruta.vald');
+    if (!el) return;
+    var r = el.getBoundingClientRect(), tak = $('knappsats').getBoundingClientRect().top;
+    if (r.bottom > tak - 8) window.scrollBy(0, r.bottom - tak + 40);
+    else if (r.top < 8) window.scrollBy(0, r.top - 40);
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    if (s.slut === 'gavupp') {
+      $('slutRubrik').textContent = ovning ? 'Here’s the quote' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = ovning ? 'Letters you had wrong are red, empty ones are yellow.' : 'This week’s try doesn’t count.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    var ms = totalt(), m = medalj(Math.floor(ms / 1000));
+    $('slutRubrik').textContent = 'Solved!';
+    $('slutPoang').textContent = tidText(ms);
+    $('slutText').textContent = (s.ledtradar ? s.ledtradar + ' hint' + (s.ledtradar === 1 ? '' : 's') + ' (+' + tidText(s.ledtradar * STRAFF) + ' included). ' : 'No hints. ') +
+      (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function meddela(text, varning) {
+    $('meddelande').textContent = text || '';
+    $('meddelande').className = 'meddelande' + (varning ? ' varning' : '');
+  }
+
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  function behover(i) { var r = omg.rutor[i]; return r && r.k && !s.last[r.k] && !s.gissat[r.k]; }
+  function forstaTomma(fran) {
+    var n = omg.rutor.length;
+    for (var d = 1; d <= n; d++) { var i = (fran + d) % n; if (behover(i)) return i; }
+    return null;
+  }
+  function forstaBokstav() {
+    for (var i = 0; i < omg.rutor.length; i++) if (omg.rutor[i].k && !s.last[omg.rutor[i].k]) return i;
+    return null;
+  }
+
+  // Efter varje ändring: löst, eller fylld men fel?
+  function kontrollera() {
+    if (K.arLost(omg, s.gissat)) {
+      stoppaKlockan();
+      s.slut = 'klar';
+      vald = null;
+      meddela('');
+      if (prov) Advent.Prov.runda(Math.floor(totalt() / 100), tidText(totalt()));
+      return;
+    }
+    if (K.arFylld(omg, s.gissat)) meddela('Not quite. At least one letter is wrong.', true);
+    else meddela('');
+  }
+
+  // Skriver bokstaven t på den valda krypterade bokstaven. Står t redan på en annan, flyttas den hit.
+  function skriv(t) {
+    if (!aktiv() || vald == null) return;
+    var k = omg.rutor[vald].k;
+    if (!k) return;
+    if (s.last[k]) { meddela('That letter is already given.', true); return; }
+    var annan = Object.keys(s.gissat).filter(function (x) { return x !== k && s.gissat[x] === t; })[0];
+    if (annan && s.last[annan]) { meddela(t + ' is already given.', true); return; }
+    if (annan) delete s.gissat[annan];
+    s.gissat[k] = t;
+    var nasta = forstaTomma(vald);
+    if (nasta != null) vald = nasta;
+    kontrollera();
+    sparaVeckans();
+    rita();
+  }
+
+  function sudda() {
+    if (!aktiv() || vald == null) return;
+    var k = omg.rutor[vald].k;
+    if (!k || s.last[k] || !s.gissat[k]) return;
+    delete s.gissat[k];
+    meddela('');
+    sparaVeckans();
+    rita();
+  }
+
+  function geLedtrad() {
+    if (!aktiv()) return;
+    var k = K.ledtrad(omg, s.gissat, s.last, vald);
+    if (!k) return;
+    var t = omg.fran[k];
+    Object.keys(s.gissat).forEach(function (x) { if (x !== k && s.gissat[x] === t) delete s.gissat[x]; });
+    s.gissat[k] = t;
+    s.last[k] = true;
+    s.ledtradar++;
+    if (vald != null && omg.rutor[vald].k === k) { var n = forstaTomma(vald); vald = n != null ? n : vald; }
+    kontrollera();
+    sparaVeckans();
+    rita();
+  }
+
+  // Flyttar markeringen bakåt eller framåt till nästa bokstav som går att ändra.
+  function flytta(steg) {
+    if (!aktiv()) return;
+    var n = omg.rutor.length, i = vald == null ? (steg > 0 ? -1 : 0) : vald;
+    for (var d = 1; d <= n; d++) {
+      var j = ((i + steg * d) % n + n) % n, r = omg.rutor[j];
+      if (r.k && !s.last[r.k]) { vald = j; rita(); return; }
+    }
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    vald = forstaBokstav();
+    startaKlockan();
+    sparaVeckans();
+    rita();
+  }
+
+  function geUpp() {
+    stoppaKlockan();
+    s.slut = 'gavupp';
+    vald = null;
+    meddela('');
+    sparaVeckans();
+    rita();
+  }
+
+  // Övningen tar ett annat citat än förra gången, med ett nytt chiffer.
+  // ?citat=N öppnar övningscitat N (1–10) första gången, för test.
+  var valt = /[?&]citat=(\d+)/.exec(location.search);
+  function nyOvning() {
+    ovning = true;
+    var nr;
+    if (valt && +valt[1] >= 1 && +valt[1] <= K.OVNING.length) { nr = +valt[1] - 1; valt = null; }
+    else do nr = Math.floor(Math.random() * K.OVNING.length); while (K.OVNING.length > 1 && nr === ovningsNr);
+    ovningsNr = nr;
+    s = nyttLage(nr, Math.floor(Math.random() * 4294967296));
+    byggOmgang();
+    s.startad = true;
+    vald = forstaBokstav();
+    startaKlockan();
+    meddela('');
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    s = veckansLage();
+    var gissat = s.gissat;
+    byggOmgang();
+    // Sparat läge: de givna bokstäverna läggs till ovanpå det som redan står.
+    s.gissat = Object.assign(gissat, s.gissat);
+    vald = s.startad && !s.slut ? forstaTomma(-1) : null;
+    if (vald == null && s.startad && !s.slut) vald = forstaBokstav();
+    meddela('');
+    if (s.startad && !s.slut) kontrollera();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  $('citat').addEventListener('click', function (e) {
+    var r = e.target.closest('.ruta.b');
+    if (!r || !aktiv()) return;
+    var i = +r.dataset.i;
+    if (s.last[omg.rutor[i].k]) return;
+    vald = i;
+    rita();
+  });
+  $('startKnapp').addEventListener('click', starta);
+  $('sudda').addEventListener('click', sudda);
+  $('ledtrad').addEventListener('click', geLedtrad);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fragaruta-bakgrund')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !aktiv()) return;
+    var t = e.key.length === 1 ? e.key.toUpperCase() : '';
+    if (t >= 'A' && t <= 'Z') { e.preventDefault(); skriv(t); }
+    else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); sudda(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); flytta(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); flytta(1); }
+  });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(totalt()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
