@@ -26,7 +26,7 @@
   .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
   .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
 
-  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .matare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
   .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
   .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
   .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
@@ -107,7 +107,6 @@
   <p class="under" id="under"></p>
 
   <div class="matare">
-    <div><span>Code</span><b id="kodNr">1 of 3</b></div>
     <div><span>Guesses</span><b id="totalt">0</b></div>
     <div><span>Time</span><b id="tid">0:00</b></div>
   </div>
@@ -152,18 +151,18 @@
         <i class="pr ratt"></i> how many are the right color in the right spot, and
         <i class="pr fel"></i> how many more are the right color but in the wrong spot.
         You aren’t told which ones.</li>
-      <li>You have 10 guesses for each code. If you miss, it counts as 11.</li>
-      <li>Crack three codes in a row. Fewest guesses in total wins. In a tie, the fastest wins.</li>
-      <li>The clock starts when you tap your first color and stops between the codes.</li>
-      <li>Gold for 14 guesses or fewer, silver for 17, bronze for 21.</li>
+      <li>You have 10 guesses. If you miss, it counts as 11.</li>
+      <li>Fewest guesses wins. In a tie, the fastest wins.</li>
+      <li>The clock starts when you tap your first color.</li>
+      <li>Gold for 5 guesses or fewer, silver for 6–7, bronze for 8–9.</li>
     </ol>
-    <p class="liten">Everyone gets the same three codes this week. Only your first try counts. Practice as much as you like afterwards.</p>
+    <p class="liten">Everyone gets the same code this week. Only your first try counts. Practice as much as you like afterwards.</p>
   </details>
 
   <div class="knappar">
     <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show the results</button>
     <button class="knapp diskret" id="igen" type="button">Practice</button>
-    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s codes</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s code</button>
   </div>
   <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
 </main>
@@ -196,8 +195,8 @@
 // Samma koder för alla under en vecka (lördag–fredag), frö 'knack-koden-<lördagens datum>'.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var FARGER = 6, LANGD = 4, KODER = 3, MAX = 10, MISS = MAX + 1;
-  var GULD = 14, SILVER = 17, BRONS = 21;   // högsta antal gissningar sammanlagt för medaljen
+  var FARGER = 6, LANGD = 4, KODER = 1, MAX = 10, MISS = MAX + 1;
+  var GULD = 5, SILVER = 7, BRONS = 9;   // högsta antal gissningar sammanlagt för medaljen
   var NAMN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
 
   // Hur många som är rätt färg på rätt plats, och hur många till som är rätt färg på fel plats.
@@ -341,10 +340,9 @@
       b.appendChild(f);
     }
 
-    $('kodNr').textContent = (s.nr + 1) + ' of ' + KODER;
     $('totalt').textContent = summa();
     $('tid').textContent = tidText(forflutet());
-    $('under').textContent = ovning ? 'Practice round' : 'This week’s codes · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('under').textContent = ovning ? 'Practice round' : 'This week’s code · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning;
     $('knappsats').hidden = !aktiv();
     $('gissa').disabled = rad.indexOf(null) !== -1;
@@ -377,9 +375,9 @@
       return;
     }
     var n = summa(), m = medalj(n);
-    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three codes done';
+    $('slutRubrik').textContent = n === MISS ? 'Not this time' : n === 1 ? 'First try!' : 'Code cracked!';
     $('slutPoang').textContent = n + ' guesses · ' + tidText(s.tidFore);
-    $('slutText').textContent = '(' + delar() + ') ' +
+    $('slutText').textContent = (KODER > 1 ? '(' + delar() + ') ' : '') +
       (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
     $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
   }
