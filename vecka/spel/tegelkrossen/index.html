@@ -34,8 +34,10 @@
     margin: 0 auto;
     aspect-ratio: 3 / 4;
     border-radius: 20px;
-    background: var(--bakgrund, linear-gradient(180deg, #0F1B33, #1C3156));
-    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    /* Mörkare än sidan och en tydlig ram i kvartalets accentfärg, så att man ser var väggarna går. */
+    background: linear-gradient(rgba(0,0,0,.32), rgba(0,0,0,.32)), var(--bakgrund, linear-gradient(180deg, #0F1B33, #1C3156));
+    border: 3px solid color-mix(in srgb, var(--accent) 70%, transparent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent), 0 4px 0 rgba(0,0,0,.25);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -269,7 +271,7 @@
   var bana = $('bana');
   function varldX(e) {
     var r = bana.getBoundingClientRect();
-    return (e.clientX - r.left) / r.width * B;
+    return (e.clientX - r.left - bana.clientLeft) / bana.clientWidth * B;   // innanför ramen
   }
   function kanSpela() { return runda && !runda.o.slut && (ovning || !s.resultat); }
   function skjut() {
