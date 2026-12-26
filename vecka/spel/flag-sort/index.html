@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flag Sort</title>
+<meta name="theme-color" content="#0F2038">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Startskärmen: reglerna och Start. Inga flaggor syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+
+  .kategori { text-align: center; margin: 0 0 8px; }
+  .kategori h2 { margin: 0; font-size: 24px; line-height: 1.15; }
+  .kategori p { margin: 2px 0 0; color: var(--himmel-dampad); font-size: 14px; }
+  .ande { text-align: center; font-size: 13px; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); margin: 4px 0; }
+
+  /* Listan: raderna ligger absolut placerade så att de kan glida när man drar eller byter plats. */
+  .lista { position: relative; margin: 0 0 4px; user-select: none; -webkit-user-select: none; }
+  .rad {
+    position: absolute; left: 0; right: 0; height: 58px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px;
+    border-radius: 14px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16);
+    transition: top .22s ease, background .2s, box-shadow .2s; touch-action: none; cursor: grab;
+  }
+  .rad .nr { width: 20px; text-align: center; font: 600 16px var(--text-typsnitt); color: var(--himmel-dampad); font-variant-numeric: tabular-nums; }
+  .rad img { width: 56px; height: 42px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); flex: none; background: #fff; }
+  .rad .namn { flex: 1; min-width: 0; line-height: 1.15; }
+  .rad .namn b { display: block; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rad .namn small { display: block; font-size: 13px; color: var(--himmel-dampad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rad .grepp { font-size: 22px; color: var(--himmel-dampad); line-height: 1; }
+  .rad.vald { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .rad.dras { transition: background .2s, box-shadow .2s; z-index: 3; cursor: grabbing; background: color-mix(in srgb, var(--accent) 30%, var(--himmel)); box-shadow: inset 0 0 0 2px var(--accent), 0 8px 18px rgba(0,0,0,.35); }
+  .lista.last .rad { cursor: default; }
+  .rad .p { min-width: 34px; padding: 3px 8px; border-radius: 999px; text-align: center; font: 600 15px var(--text-typsnitt); }
+  .rad.p2 { box-shadow: inset 0 0 0 2px var(--accent); }
+  .rad.p2 .p { background: var(--accent); color: var(--accent-text); }
+  .rad.p1 .p { background: rgba(255,255,255,.22); color: var(--himmel-text); }
+  .rad.p0 .p { background: transparent; color: var(--himmel-dampad); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+
+  .meddelande { margin: 6px 0 8px; min-height: 1.4em; text-align: center; font-size: 15px; }
+  .rundknapp { width: 100%; font-size: 19px; padding: 13px; margin: 4px 0 8px; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .slut ul { list-style: none; padding: 0; margin: 8px 0; }
+  .slut li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.12); }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  #reglerNere { margin-top: 16px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 360px) { .rad img { width: 48px; height: 36px; } .rad .namn b { font-size: 16px; } }
+  @media (max-height: 700px) { .rad { height: 52px; } .rad img { width: 48px; height: 36px; } .kategori h2 { font-size: 21px; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Flag Sort <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Round</span><b id="rundaNr">1/3</b></div>
+    <div><span>Points</span><b id="poang">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Three rounds, each with six flags and its own category, like “North to south” or “Most people to fewest”.</li>
+        <li>Drag the flags into the right order. You can also tap two flags to swap them.</li>
+        <li>Tap <b>Lock in</b> when you’re happy. Then you see the right order and the real numbers.</li>
+        <li>A flag in exactly the right place gets 2 points, one place off gets 1 point. 36 points is perfect.</li>
+        <li>Most points wins. If that’s a tie, the fastest time wins. The clock stops while you look at the answers.</li>
+        <li>Gold for 30 points or more, silver for 24, bronze for 18.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same three rounds this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten">Population: UN estimates for 2024. Area includes lakes. Flags: flag-icons.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <section id="spel" hidden>
+    <div class="kategori"><h2 id="katTitel"></h2><p id="katUnder"></p></div>
+    <div class="ande" id="topp"></div>
+    <div class="lista" id="lista" aria-label="Flags in your order"></div>
+    <div class="ande" id="botten"></div>
+    <p class="meddelande" id="meddelande" aria-live="polite"></p>
+    <button class="knapp rundknapp" id="lasKnapp" type="button">Lock in</button>
+  </section>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <ul id="slutRundor"></ul>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s rounds</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="lander.js?v=1"></script>
+<script src="flag-sort.js?v=1"></script>
+<script>
+// Flag Sort: tre omgångar där sex flaggor ska ordnas. Logiken och länderna ligger i flag-sort.js och lander.js.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var F = window.FlagSort;
+  var GULD = 30, SILVER = 24, BRONS = 18;   // poäng (gissade, se README)
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-02-27. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'flag-sort:' + vecka;
+  var REGLER_SEDDA = 'flag-sort:regler-sedda';
+  var ovning = false;
+  // s = { rundor: [{kat, lander}], ordning: [[koder] per omgång], poang: [summa eller null], runda,
+  //       last: omgången är låst och svaret visas, tidFore, start, startad, slut }
+  var s, vald = null;
+
+  function nyttLage(rundor) {
+    return { rundor: rundor, ordning: rundor.map(function (r) { return r.lander.slice(); }), poang: rundor.map(function () { return null; }),
+      runda: 0, last: false, tidFore: 0, start: null, startad: false, slut: false };
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.rundor && sparat.ordning) return sparat;
+    return nyttLage(F.veckans());
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(n) { return n >= GULD ? 'guld' : n >= SILVER ? 'silver' : n >= BRONS ? 'brons' : ''; }
+  function summa() { return s.poang.reduce(function (a, p) { return a + (p || 0); }, 0); }
+  function aktiv() { return s.startad && !s.slut && !s.last; }
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  // ---- Listan ----
+  var radEl = {};          // landskod -> radens element (återanvänds så att raderna glider)
+  var HOJD = 58, GAP = 8;
+  function radHojd() { var r = $('lista').querySelector('.rad'); return r ? r.offsetHeight : HOJD; }
+
+  function byggLista() {
+    var c = $('lista');
+    c.innerHTML = '';
+    radEl = {};
+    var r = s.rundor[s.runda];
+    r.lander.forEach(function (kod) {
+      var l = F.LAND[kod], el = document.createElement('div');
+      el.className = 'rad';
+      el.dataset.kod = kod;
+      el.innerHTML = '<span class="nr"></span><img alt="" draggable="false"><span class="namn"><b></b><small></small></span><span class="grepp" aria-hidden="true">≡</span>';
+      el.querySelector('img').src = 'flaggor/' + kod + '.svg';
+      el.querySelector('b').textContent = l.namn;
+      el.setAttribute('role', 'button');
+      c.appendChild(el);
+      radEl[kod] = el;
+    });
+  }
+
+  function placera(ordning, utom) {
+    var h = radHojd();
+    ordning.forEach(function (kod, i) {
+      var el = radEl[kod];
+      if (kod !== utom) el.style.top = i * (h + GAP) + 'px';
+      el.querySelector('.nr').textContent = i + 1;
+    });
+    $('lista').style.height = ordning.length * (h + GAP) - GAP + 'px';
+  }
+
+  function ritaLista() {
+    var r = s.rundor[s.runda], k = F.KATEGORIER[r.kat];
+    $('katTitel').textContent = k.titel;
+    $('katUnder').textContent = k.under.charAt(0).toUpperCase() + k.under.slice(1);
+    $('topp').textContent = '▲ ' + k.topp;
+    $('botten').textContent = '▼ ' + k.botten;
+    if (Object.keys(radEl).length !== r.lander.length || !radEl[r.lander[0]] || radEl[r.lander[0]].parentNode !== $('lista')) byggLista();
+    $('lista').classList.toggle('last', s.last);
+    var p = s.last ? F.poang(r, s.ordning[s.runda]) : null;
+    var visas = s.last ? F.facit(r) : s.ordning[s.runda];
+    visas.forEach(function (kod) {
+      var el = radEl[kod], l = F.LAND[kod];
+      el.classList.toggle('vald', kod === vald && aktiv());
+      el.classList.remove('p0', 'p1', 'p2');
+      var g = el.querySelector('.grepp');
+      if (p) {
+        el.classList.add('p' + p.per[kod]);
+        el.querySelector('small').textContent = k.text(l);
+        g.className = 'p';
+        g.textContent = '+' + p.per[kod];
+        g.removeAttribute('aria-hidden');
+        el.setAttribute('aria-label', l.namn + ', ' + k.text(l) + ', you got ' + p.per[kod] + ' points');
+      } else {
+        el.querySelector('small').textContent = '';
+        g.className = 'grepp';
+        g.textContent = '≡';
+        el.setAttribute('aria-label', l.namn + (kod === vald ? ', selected' : ''));
+      }
+    });
+    placera(visas);
+  }
+
+  // ---- Allt annat ----
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.startad;
+    if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    $('start').hidden = s.startad;
+    placeraRegler();
+    $('spel').hidden = !s.startad || s.slut;
+    if (s.startad && !s.slut) ritaLista();
+    $('rundaNr').textContent = Math.min(s.runda + 1, F.ANTAL_RUNDOR) + '/' + F.ANTAL_RUNDOR;
+    $('poang').textContent = summa();
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'Three rounds' : ovning ? 'Practice round' : 'This week’s rounds · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'These are practice rounds with random flags. They don’t count.' :
+      'Everyone gets the same three rounds this week. Only your first try counts. Practice as much as you like, before or after.';
+    $('lasKnapp').textContent = !s.last ? 'Lock in' : s.runda + 1 < F.ANTAL_RUNDOR ? 'Next round' : 'See your result';
+    if (s.last && !s.slut) {
+      var p = s.poang[s.runda];
+      $('meddelande').textContent = (p === 12 ? 'Perfect! ' : '') + p + ' of 12 points this round.';
+    } else $('meddelande').textContent = aktiv() && vald ? 'Tap another flag to swap, or drag.' : '';
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : (s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var n = summa(), m = medalj(n);
+    $('slutRubrik').textContent = 'All three rounds done!';
+    $('slutPoang').textContent = n + ' of ' + F.MAX + ' points · ' + tidText(s.tidFore);
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    var ul = $('slutRundor');
+    ul.innerHTML = '';
+    s.rundor.forEach(function (r, i) {
+      var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
+      a.textContent = F.KATEGORIER[r.kat].titel;
+      b.textContent = s.poang[i] + (s.poang[i] === 1 ? ' pt' : ' pts');
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function byt(a, b) {
+    var o = s.ordning[s.runda], i = o.indexOf(a), j = o.indexOf(b);
+    o[i] = b; o[j] = a;
+  }
+
+  function lasIn() {
+    if (!s.startad || s.slut) return;
+    if (!s.last) {
+      stoppaKlockan();
+      s.last = true;
+      vald = null;
+      s.poang[s.runda] = F.poang(s.rundor[s.runda], s.ordning[s.runda]).summa;
+    } else if (s.runda + 1 < F.ANTAL_RUNDOR) {
+      s.runda++;
+      s.last = false;
+      startaKlockan();
+      window.scrollTo(0, 0);
+    } else {
+      s.slut = true;
+      if (prov) Advent.Prov.runda(summa(), summa() + ' points');
+      window.scrollTo(0, 0);
+    }
+    sparaVeckans();
+    rita();
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    vald = null;
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  function nyOvning() {
+    ovning = true;
+    s = nyttLage(F.skapa(Math.random));
+    vald = null;
+    radEl = {};
+    rita();
+    visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    s = veckansLage();
+    vald = null;
+    radEl = {};
+    rita();
+    if (!s.startad) visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  // ---- Dra och tryck ----
+  // Tryck och släpp utan att röra = välj (och byt med den valda). Rör man mer än några pixlar dras raden.
+  var drag = null;
+  $('lista').addEventListener('pointerdown', function (e) {
+    var el = e.target.closest('.rad');
+    if (!el || !aktiv() || (e.button != null && e.button > 0)) return;
+    e.preventDefault();
+    drag = { el: el, kod: el.dataset.kod, y0: e.clientY, top0: parseFloat(el.style.top) || 0, flyttad: false, id: e.pointerId };
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* äldre webbläsare */ }
+  });
+  $('lista').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dy = e.clientY - drag.y0;
+    if (!drag.flyttad && Math.abs(dy) < 6) return;
+    if (!drag.flyttad) { drag.flyttad = true; drag.el.classList.add('dras'); vald = null; ritaVal(); }
+    var h = radHojd() + GAP, o = s.ordning[s.runda], n = o.length;
+    var top = Math.max(-h / 2, Math.min((n - 1) * h + h / 2, drag.top0 + dy));
+    drag.el.style.top = top + 'px';
+    var ny = Math.max(0, Math.min(n - 1, Math.round(top / h))), gammal = o.indexOf(drag.kod);
+    if (ny !== gammal) { o.splice(gammal, 1); o.splice(ny, 0, drag.kod); placera(o, drag.kod); }
+  });
+  function slapp(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var d = drag;
+    drag = null;
+    d.el.classList.remove('dras');
+    if (d.flyttad) { sparaVeckans(); rita(); return; }
+    if (vald === d.kod) vald = null;
+    else if (vald) { byt(vald, d.kod); vald = null; sparaVeckans(); }
+    else vald = d.kod;
+    rita();
+  }
+  $('lista').addEventListener('pointerup', slapp);
+  $('lista').addEventListener('pointercancel', function (e) { if (drag) { drag.flyttad = true; slapp(e); } });
+  function ritaVal() { Object.keys(radEl).forEach(function (k) { radEl[k].classList.toggle('vald', k === vald); }); }
+
+  // Tangentbord: piltangenter flyttar den valda flaggan, Enter låser.
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fragaruta-bakgrund, button, summary')) return;
+    if (!s || !aktiv() || !vald) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    var o = s.ordning[s.runda], i = o.indexOf(vald), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= o.length) return;
+    o.splice(i, 1); o.splice(j, 0, vald);
+    sparaVeckans();
+    rita();
+  });
+
+  $('startKnapp').addEventListener('click', starta);
+  $('lasKnapp').addEventListener('click', lasIn);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  window.addEventListener('resize', function () { if (s && s.startad && !s.slut) ritaLista(); });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
