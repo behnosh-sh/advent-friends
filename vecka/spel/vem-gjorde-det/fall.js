@@ -1,96 +1,119 @@
-// Who Did It? (Vem gjorde det?): fallen och det som delas mellan sidan och kontrollera.js.
+// Who Did It? (Vem gjorde det?): fallen och det som delas mellan sidan, kontrollera.js och forvrang.js.
 //
-// Ett fall: en kort berättelse, fem misstänkta med var sitt vittnesmål, några ledtrådar.
-// Regeln: alla talar sanning utom den skyldige, och den skyldige var på brottsplatsen (scen).
+// Ett fall: en kort berättelse och fem misstänkta som var och en säger var de var (gratis). Sedan kan man
+// ställa två frågor till var och en (samma två frågor till alla) och titta på några platser. Varje fråga och
+// plats lägger till 15 sekunder. Alla talar sanning utom den skyldige, som kan ljuga. Platserna ljuger aldrig.
 //
-// Fälten logik/villkor används bara av kontrollera.js, som går igenom alla möjliga världar och ser till att
-// exakt en misstänkt kan vara skyldig. I uttrycken finns:
-//   v.<id>        var personen var (en nyckel i platser)
-//   x.<namn>      ett extra sant/falskt-värde i världen (fältet extra), t.ex. om man ser grinden från hängmattan
-//   C             den skyldiges id
-//   nagon(plats, utom)   någon person (inte hund) utom 'utom' var på platsen
+// Fälten logik används bara av kontrollera.js, som går igenom alla möjliga världar och ser till att exakt en
+// misstänkt kan vara skyldig när man vet allt, och räknar hur få frågor/platser som räcker. I uttrycken finns:
+//   v.<id>   var personen var under den viktiga timmen: 'inne' (på brottsplatsen) eller 'ute'
+//   x.<namn> ett extra sant/falskt-värde i världen (listan extra), t.ex. om någon duschade
+//   C        den skyldiges id
+// Den skyldige var alltid 'inne'. Den som inte är skyldig talar alltid sanning.
 //
 // Veckans riktiga fall står förvrängt i VECKANS (skapas med forvrang.js) så att det inte går att läsa i källkoden.
 // Behnosh tävlar och ska inte se det. Tills det finns är VECKANS null och sidan visar bara övningsfallen.
 (function (rot) {
   var OVNING = [
     {
-      id: 'bullen',
-      titel: 'The Last Cinnamon Bun',
+      id: 'mattan',
+      titel: 'The Muddy Rug',
       intro: [
-        'Grandma Rose baked cinnamon buns for Sunday fika and put them in the pantry. At 3 pm there was one left. At 4 pm the plate was empty, apart from a few crumbs.',
-        'Who ate the last bun?'
+        'It rained all morning and stopped at noon. At 2 pm Grandma Rose’s brand-new white rug was spotless. At 3 pm there were muddy boot prints all over it.',
+        'Who walked on the rug?'
       ],
-      platser: { pantry: 'the pantry', garden: 'the garden', lake: 'the lake', attic: 'the attic' },
-      scen: 'pantry',
+      fragor: { sag: 'Did you see or hear anything?', skor: 'Can I see your shoes?' },
+      extra: ['regn'],
       misstankta: [
-        { id: 'rose', namn: 'Grandma Rose', bild: '👵', om: 'Baked the buns',
-          sager: 'I was in the garden the whole hour, picking strawberries.',
-          logik: "v.rose === 'garden'" },
-        { id: 'pete', namn: 'Uncle Pete', bild: '👨', om: 'Owns a leaky boat',
-          sager: 'I was down at the lake, fixing the boat. All by myself, like always.',
-          logik: "v.pete === 'lake'" },
-        { id: 'maggie', namn: 'Aunt Maggie', bild: '👩', om: 'Loves badminton',
-          sager: 'I was up in the attic looking for the old badminton set. Lily helped me.',
-          logik: "v.maggie === 'attic' && v.lily === 'attic'" },
-        { id: 'lily', namn: 'Lily', bild: '👧', om: 'Fifteen and bored',
-          sager: 'I was in the attic with Aunt Maggie. It was SO dusty up there.',
-          logik: "v.lily === 'attic' && v.maggie === 'attic'" },
-        { id: 'biscuit', namn: 'Biscuit', bild: '🐶', om: 'The dog', hund: true,
-          sager: 'Woof! Woof woof. (Translation: I was in the garden, digging for a bone. Very important work.)',
-          logik: "v.biscuit === 'garden'" }
+        { id: 'rose', namn: 'Grandma Rose', bild: '👵', om: 'Owns the rug',
+          sager: 'I was napping upstairs from 2 to 3. I always do.',
+          svar: { sag: 'Nothing at all. I was fast asleep.',
+                  skor: 'My wellies? They’re in the car. I haven’t worn them for weeks. I’m in my slippers.' },
+          logik: { sager: "v.rose === 'ute'", sag: 'true', skor: "C !== 'rose'" } },
+        { id: 'pete', namn: 'Uncle Pete', bild: '👨', om: 'Fixes things, sort of',
+          sager: 'I was in the shed all afternoon, fixing the lawnmower.',
+          svar: { sag: 'Only the lawnmower. That thing is LOUD.',
+                  skor: 'My wellies are by the door. They’re a bit wet from the rain, that’s all.' },
+          logik: { sager: "v.pete === 'ute'", sag: 'true', skor: 'x.regn' } },
+        { id: 'maggie', namn: 'Aunt Maggie', bild: '👩', om: 'Swims in any weather',
+          sager: 'I was down at the lake, swimming.',
+          svar: { sag: 'Just ducks. Lots of ducks.',
+                  skor: 'Yes, my wellies are filthy. I walked across the meadow to the lake this morning, in the pouring rain. It was a swamp.' },
+          logik: { sager: "v.maggie === 'ute'", sag: 'true', skor: 'true' } },
+        { id: 'lily', namn: 'Lily', bild: '👧', om: 'Always on a video call',
+          sager: 'I was in my room, on a video call with my friend Ava.',
+          svar: { sag: 'Grandma was snoring next door the whole call. Ava could hear it!',
+                  skor: 'Sneakers. I never wear those ugly wellies.' },
+          logik: { sager: "v.lily === 'ute'", sag: "v.rose === 'ute'", skor: "C !== 'lily'" } },
+        { id: 'holm', namn: 'Mr. Holm', bild: '🧔', om: 'The neighbor',
+          sager: 'I knocked on the front door to borrow a ladder. Nobody answered, so I went home.',
+          svar: { sag: 'Someone was whistling round the back. Badly.',
+                  skor: 'Sandals. It’s summer!' },
+          logik: { sager: "v.holm === 'ute'", sag: 'true', skor: "C !== 'holm'" } }
       ],
-      ledtradar: [
-        { text: 'The pantry door was closed again afterwards. Biscuit can open doors, but he has never once closed one.',
-          logik: "C !== 'biscuit'" },
-        { text: 'Grandma’s basket is full to the brim. Picking that many strawberries takes at least an hour.',
-          logik: "v.rose === 'garden'" }
+      platser: [
+        { id: 'matta', namn: 'The rug', text: 'Big boot prints with a zigzag pattern. They go from the back door to the sofa and back again.', logik: 'true' },
+        { id: 'hylla', namn: 'The boot rack', text: 'Three pairs of zigzag wellies. Maggie’s are big and caked in dry, cracked mud. Pete’s are big, clean and dripping wet. Lily’s are small, clean and dry.',
+          logik: "!x.regn && C !== 'maggie' && C !== 'lily'" },
+        { id: 'bakdorr', namn: 'The back door', text: 'The garden hose is lying on the steps, still dripping.', logik: 'true' },
+        { id: 'framdorr', namn: 'The front door', text: 'Wet sandal prints on the front steps. They come up to the door, turn around and leave.', logik: "C !== 'holm'" }
       ],
       skyldig: 'pete',
       upplosning: [
         'It was Uncle Pete!',
-        'Maggie and Lily were in the attic together, so they vouch for each other. Grandma’s full basket shows she was picking strawberries all hour. Biscuit can’t close doors. That leaves Pete, the only one nobody can vouch for.',
-        'He “fixed the boat” with a cinnamon bun in one hand. The boat is still leaking.'
+        'Lily’s wellies are far too small for those prints. Mr. Holm came in sandals, you can see it on the front steps. Grandma was snoring so loudly that even Ava heard it.',
+        'Maggie’s wellies look guilty, but the mud on them is dry and cracked, so it’s from the morning. Pete says his wellies are wet from the rain. But the rain stopped at noon, and everyone else’s wellies are dry. He rinsed them with the garden hose.',
+        'He only came in for a glass of lemonade.'
       ]
     },
     {
-      id: 'geten',
-      titel: 'The Goat in the Lettuce',
+      id: 'glassen',
+      titel: 'The Vanishing Ice Cream',
       intro: [
-        'At 10 am the gate to the vegetable patch was closed. At 11 am Hilda the goat was standing in the middle of it, chewing happily. Half the lettuce was gone, and so were all of Uncle Pete’s radishes.',
-        'Someone opened the gate. Who?'
+        'Grandma Rose bought a big tub of strawberry ice cream for the midsummer party. At 6 pm it was in the kitchen freezer. At 7 pm the tub was in the bin. Empty. Licked clean.',
+        'Who ate the ice cream?'
       ],
-      platser: { patch: 'the vegetable patch', porch: 'the porch', lake: 'the lake', hammock: 'the hammock' },
-      extra: ['sikt'],
-      scen: 'patch',
+      fragor: { sag: 'Did you see or hear anything?', hander: 'Can I see your hands?' },
+      extra: ['dusch'],
       misstankta: [
-        { id: 'rose', namn: 'Grandma Rose', bild: '👵', om: 'Hates weeding',
-          sager: 'I was on the porch, shelling peas. I was there all morning.',
-          logik: "v.rose === 'porch'" },
-        { id: 'pete', namn: 'Uncle Pete', bild: '👨', om: 'Grew the radishes',
-          sager: 'Maggie and I went down to the lake. Well, Maggie swam. I tested the water with one toe.',
-          logik: "v.pete === 'lake' && v.maggie === 'lake'" },
-        { id: 'maggie', namn: 'Aunt Maggie', bild: '👩', om: 'Swims in any weather',
-          sager: 'I swam out to the big rock and back. Pete stood on the jetty and shivered the whole time.',
-          logik: "v.maggie === 'lake' && v.pete === 'lake'" },
-        { id: 'lily', namn: 'Lily', bild: '👧', om: 'Has a phone full of goat selfies',
-          sager: 'I was in the hammock with my phone. I didn’t see a single person anywhere near the gate.',
-          logik: "v.lily === 'hammock' && !(x.sikt && nagon('patch', 'lily'))" },
-        { id: 'biscuit', namn: 'Biscuit', bild: '🐶', om: 'The dog', hund: true,
-          sager: 'Woof. Zzz. (Translation: I was asleep under the hammock. Big job.)',
-          logik: "v.biscuit === 'hammock'" }
+        { id: 'rose', namn: 'Grandma Rose', bild: '👵', om: 'Bought the ice cream',
+          sager: 'I was up the ladder in the garden all hour, hanging paper lanterns.',
+          svar: { sag: 'From the ladder I could see Pete at the barbecue. He burned three sausages. Three!',
+                  hander: 'Covered in glue. Lanterns don’t hang themselves, you know.' },
+          logik: { sager: "v.rose === 'ute'", sag: "v.pete === 'ute'", hander: 'true' } },
+        { id: 'pete', namn: 'Uncle Pete', bild: '👨', om: 'In charge of the barbecue',
+          sager: 'I was at the barbecue the whole time. Someone has to watch the sausages.',
+          svar: { sag: 'I heard the freezer door slam around half past six. And the water pipes were quiet all hour. Normally they bang like drums when anyone takes a shower.',
+                  hander: 'They smell of sausage. Sorry.' },
+          logik: { sager: "v.pete === 'ute'", sag: '!x.dusch', hander: 'true' } },
+        { id: 'maggie', namn: 'Aunt Maggie', bild: '👩', om: 'Takes ages to get ready',
+          sager: 'I was in the shower, getting ready for the party. It takes time to look this good.',
+          svar: { sag: 'I heard Lily giggling in the kitchen around half past six.',
+                  hander: 'Clean. I just washed them.' },
+          logik: { sager: "v.maggie === 'ute' && x.dusch", sag: "v.lily === 'inne'", hander: 'true' } },
+        { id: 'lily', namn: 'Lily', bild: '👧', om: 'Making the party playlist',
+          sager: 'I was in the hammock making a playlist for the party.',
+          svar: { sag: 'Grandma dropped a lantern on my head. Twice. Apart from that, nothing.',
+                  hander: 'Sticky? Oh. That’s from my lollipop. I swear.' },
+          logik: { sager: "v.lily === 'ute'", sag: "v.rose === 'ute'", hander: 'true' } },
+        { id: 'biscuit', namn: 'Biscuit', bild: '🐶', om: 'The dog',
+          sager: 'Woof! (Translation: I was a very good boy. The whole time.)',
+          svar: { sag: 'Woof woof woof! (Translation: Someone gave me the last spoonful. Best day of my life.)',
+                  hander: 'Woof. (Translation: Paws. They’re called paws.)' },
+          logik: { sager: 'true', sag: "C !== 'biscuit'", hander: 'true' } }
       ],
-      ledtradar: [
-        { text: 'From the hammock you have a perfect view of the vegetable patch gate.',
-          logik: 'x.sikt' },
-        { text: 'The gate has a latch at the top. Biscuit can’t reach it, even when he jumps.',
-          logik: "C !== 'biscuit'" }
+      platser: [
+        { id: 'frys', namn: 'The freezer', text: 'The freezer is high up and the door is stiff. You need both hands and a good pull to open it.', logik: "C !== 'biscuit'" },
+        { id: 'soptunna', namn: 'The bin', text: 'The empty tub, a spoon and a napkin with a pink smudge. Strawberry, by the smell of it.', logik: 'true' },
+        { id: 'badrum', namn: 'The bathroom', text: 'Maggie’s make-up bag is on the shelf. The window looks out on the kitchen door.', logik: 'true' },
+        { id: 'hangmatta', namn: 'The hammock', text: 'Lily’s phone is lying in the hammock, next to a half-eaten lollipop.', logik: 'true' }
       ],
-      skyldig: 'lily',
+      skyldig: 'maggie',
       upplosning: [
-        'It was Lily!',
-        'Pete and Maggie were at the lake together, so they vouch for each other. Biscuit can’t reach the latch. If Grandma Rose had opened the gate, Lily would have seen her from the hammock. But Lily says she saw nobody. So either the gate opened by itself, or Lily isn’t telling the truth.',
-        'She wanted a selfie with Hilda in the lettuce. It came out great.'
+        'It was Aunt Maggie!',
+        'Grandma saw Pete at the barbecue the whole hour, so it wasn’t him, and he’s telling the truth. He says the water pipes were quiet all hour, and they always bang when someone showers.',
+        'So Maggie wasn’t in the shower. She’s lying, and only the one who did it lies. She even tried to blame Lily, whose sticky hands are just lollipop. And Biscuit can’t open the freezer anyway.',
+        'She shared the last spoonful with Biscuit. He has forgiven her for everything.'
       ]
     }
   ];

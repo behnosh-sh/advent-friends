@@ -3,10 +3,14 @@
 // Utan argument: övningsfallen och veckans fall (om det finns) ur fall.js.
 // Med en JSON-fil (ett fall eller en lista): de fallen, t.ex. ett nytt riktigt fall innan det förvrängs.
 //
-// Går igenom alla världar (var varje misstänkt var, och alla extra sant/falskt-värden). En misstänkt C kan vara
-// skyldig om det finns en värld där C var på scen, C:s vittnesmål är falskt, alla andras är sanna och alla
-// ledtrådar stämmer. Fallet godkänns om exakt en kan vara skyldig och det är den som står i skyldig.
-// Dessutom: utan ledtrådar ska fler än en vara möjliga, och varje ledtråd som inte behövs ger en varning.
+// En värld = var varje misstänkt var ('inne'/'ute') och alla extra sant/falskt-värden. En misstänkt C kan vara
+// skyldig om det finns en värld där C var inne, allt som de andra sagt (av det man vet) är sant och alla
+// platser man tittat på stämmer. Den skyldiges egna ord räknas inte, hen kan ljuga eller inte.
+//
+// Kollar:
+//   - med allt (alla frågor och platser) kan exakt en vara skyldig, och det är den som står i skyldig
+//   - med bara det de säger först kan fler än en vara skyldig
+//   - hur få frågor/platser som räcker (minst 2), och hur många av alla sådana kombinationer som finns
 'use strict';
 var fs = require('fs');
 var path = require('path');
@@ -14,57 +18,74 @@ var V = require(path.join(__dirname, 'fall.js'));
 
 function kompilera(uttryck) {
   // eslint-disable-next-line no-new-func
-  return new Function('v', 'x', 'C', 'nagon', 'return (' + uttryck + ');');
+  return new Function('v', 'x', 'C', 'return (' + uttryck + ');');
 }
 
-function mojligaSkyldiga(fall, ledtradar) {
+// Alla världar en gång, med varje påstående uträknat för varje tänkbar skyldig.
+function forbered(fall) {
   var ids = fall.misstankta.map(function (m) { return m.id; });
-  var hund = {}; fall.misstankta.forEach(function (m) { if (m.hund) hund[m.id] = true; });
-  var platser = Object.keys(fall.platser), extra = fall.extra || [];
-  var sager = fall.misstankta.map(function (m) { return kompilera(m.logik); });
-  var ledf = ledtradar.map(function (l) { return kompilera(l.logik); });
-  var mojliga = {};
-  var antalVarldar = Math.pow(platser.length, ids.length) * Math.pow(2, extra.length);
-  for (var n = 0; n < antalVarldar; n++) {
-    var v = {}, x = {}, k = n;
-    ids.forEach(function (id) { v[id] = platser[k % platser.length]; k = Math.floor(k / platser.length); });
-    extra.forEach(function (e) { x[e] = !!(k % 2); k = Math.floor(k / 2); });
-    var nagon = function (plats, utom) {
-      return ids.some(function (id) { return id !== utom && !hund[id] && v[id] === plats; });
-    };
+  var extra = fall.extra || [];
+  var frageIds = Object.keys(fall.fragor);
+  // Påståenden: först de fria (det de säger), sedan handlingarna (frågor och platser).
+  var fria = [], handlingar = [];
+  fall.misstankta.forEach(function (m) {
+    fria.push({ vem: m.id, f: kompilera(m.logik.sager) });
+    frageIds.forEach(function (q) { handlingar.push({ namn: m.namn + ': ' + q, vem: m.id, f: kompilera(m.logik[q]) }); });
+  });
+  fall.platser.forEach(function (p) { handlingar.push({ namn: p.namn, vem: null, f: kompilera(p.logik) }); });
+  var rader = [];   // per (värld, skyldig): bitmask över handlingar som stämmer, och om de fria stämmer
+  var n = Math.pow(2, ids.length + extra.length);
+  for (var k = 0; k < n; k++) {
+    var v = {}, x = {};
+    ids.forEach(function (id, i) { v[id] = (k >> i) & 1 ? 'inne' : 'ute'; });
+    extra.forEach(function (e, i) { x[e] = !!((k >> (ids.length + i)) & 1); });
     ids.forEach(function (C, ci) {
-      if (mojliga[C] || v[C] !== fall.scen) return;
-      for (var i = 0; i < ids.length; i++) {
-        var sant = !!sager[i](v, x, C, nagon);
-        if (i === ci ? sant : !sant) return;
-      }
-      for (var j = 0; j < ledf.length; j++) if (!ledf[j](v, x, C, nagon)) return;
-      mojliga[C] = true;
+      if (v[C] !== 'inne') return;
+      var friaOk = fria.every(function (p) { return p.vem === C || !!p.f(v, x, C); });
+      if (!friaOk) return;
+      var mask = 0;
+      handlingar.forEach(function (h, hi) { if (h.vem === C || h.f(v, x, C)) mask |= 1 << hi; });
+      rader.push({ ci: ci, mask: mask });
     });
   }
-  return ids.filter(function (id) { return mojliga[id]; });
+  return { ids: ids, handlingar: handlingar, rader: rader };
+}
+
+// Vilka kan vara skyldiga när man har gjort handlingarna i 'kand' (bitmask)?
+function mojliga(f, kand) {
+  var m = {};
+  f.rader.forEach(function (r) { if ((r.mask & kand) === kand) m[r.ci] = true; });
+  return Object.keys(m).map(function (ci) { return f.ids[ci]; });
 }
 
 function kontrollera(fall) {
-  var fel = [], varningar = [];
-  var ids = fall.misstankta.map(function (m) { return m.id; });
-  if (ids.indexOf(fall.skyldig) === -1) fel.push('skyldig ' + fall.skyldig + ' finns inte bland de misstänkta');
-  if (!fall.platser[fall.scen]) fel.push('scen ' + fall.scen + ' finns inte bland platserna');
-  var alla = mojligaSkyldiga(fall, fall.ledtradar);
-  if (alla.length !== 1) fel.push('möjliga skyldiga: [' + alla.join(', ') + '], ska vara exakt en');
-  else if (alla[0] !== fall.skyldig) fel.push('lösningen är ' + alla[0] + ', men skyldig säger ' + fall.skyldig);
-  var utan = mojligaSkyldiga(fall, []);
-  if (utan.length < 2) fel.push('går att lösa utan ledtrådar (bara vittnesmålen ger [' + utan.join(', ') + '])');
-  fall.ledtradar.forEach(function (l, i) {
-    var andra = fall.ledtradar.filter(function (_, j) { return j !== i; });
-    if (mojligaSkyldiga(fall, andra).length === 1) varningar.push('ledtråd ' + (i + 1) + ' behövs inte: ' + l.text);
-  });
-  return { fel: fel, varningar: varningar, utanLedtradar: utan };
+  var fel = [], info = [];
+  var f = forbered(fall);
+  var alla = (1 << f.handlingar.length) - 1;
+  var medAllt = mojliga(f, alla);
+  if (medAllt.length !== 1) fel.push('med allt kan [' + medAllt.join(', ') + '] vara skyldiga, ska vara exakt en');
+  else if (medAllt[0] !== fall.skyldig) fel.push('lösningen är ' + medAllt[0] + ', men skyldig säger ' + fall.skyldig);
+  var utan = mojliga(f, 0);
+  if (utan.length < 2) fel.push('går att lösa utan frågor (det de säger först ger [' + utan.join(', ') + '])');
+  // Minsta antal handlingar som räcker.
+  var minst = Infinity, antal = 0, exempel = null;
+  for (var kand = 0; kand <= alla; kand++) {
+    var bitar = 0; for (var b = kand; b; b &= b - 1) bitar++;
+    if (bitar > minst) continue;
+    if (mojliga(f, kand).length !== 1) continue;
+    if (bitar < minst) { minst = bitar; antal = 0; exempel = kand; }
+    antal++;
+  }
+  if (minst < 2) fel.push('går att lösa med bara ' + minst + ' fråga/plats');
+  info.push('minst ' + minst + ' frågor/platser behövs (' + antal + ' sätt), av ' + f.handlingar.length);
+  return { fel: fel, info: info, exempel: exempel, f: f };
 }
 
 var fallen;
-if (process.argv[2]) {
-  var data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+var visa = process.argv.indexOf('--visa') !== -1;
+var filer = process.argv.slice(2).filter(function (a) { return a !== '--visa'; });
+if (filer[0]) {
+  var data = JSON.parse(fs.readFileSync(filer[0], 'utf8'));
   fallen = Array.isArray(data) ? data : [data];
 } else {
   fallen = V.OVNING.slice();
@@ -75,9 +96,11 @@ if (process.argv[2]) {
 var allaOk = true;
 fallen.forEach(function (fall) {
   var r = kontrollera(fall);
-  // Skriv inte ut veckans svar: Behnosh kan köra skriptet.
-  console.log((r.fel.length ? 'FEL ' : 'OK  ') + fall.id + (r.fel.length ? '' : ' (utan ledtrådar möjliga: ' + r.utanLedtradar.length + ')'));
-  r.fel.forEach(function (f) { console.log('     ' + f); allaOk = false; });
-  r.varningar.forEach(function (w) { console.log('     varning: ' + w); });
+  // Skriver inte ut svaret om allt är rätt (Behnosh kan köra skriptet). --visa skriver ut ett kortaste sätt.
+  console.log((r.fel.length ? 'FEL ' : 'OK  ') + fall.id + '  ' + r.info.join('; '));
+  r.fel.forEach(function (t) { console.log('     ' + t); allaOk = false; });
+  if (visa && r.exempel != null) {
+    console.log('     kortast: ' + r.f.handlingar.filter(function (_, i) { return r.exempel & (1 << i); }).map(function (h) { return h.namn; }).join(' + '));
+  }
 });
 process.exit(allaOk ? 0 : 1);
