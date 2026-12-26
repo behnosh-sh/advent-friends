@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Tower</title>
+<meta name="theme-color" content="#14233F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .tips { margin: 0 0 10px; min-height: 2.8em; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--himmel-dampad); font-size: 14px; }
+
+  /* Tornet från sidan: stående canvas, tryck var som helst på den. Bakgrunden följer kvartalet. */
+  .bana {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 440px, calc((100svh - 300px) * 3 / 4));
+    min-width: min(100%, 280px);
+    margin: 0 auto 16px;
+    aspect-ratio: 3 / 4;
+    border-radius: 20px;
+    background: var(--bakgrund, linear-gradient(180deg, #0F1B33, #1C3156));
+    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    background: color-mix(in srgb, var(--himmel) 66%, transparent); color: var(--himmel-text); text-align: center;
+    pointer-events: none; animation: tona .35s ease-out;
+  }
+  .lager b { font: 600 9cqw var(--text-typsnitt); }
+  .lager span { font-size: 5cqw; font-weight: 600; }
+  .lager small { margin-top: 10px; padding: 0 8%; font-size: 4.4cqw; color: var(--glod); font-weight: 600; }
+  /* När försöket är slut står texten upptill, så att hela tornet syns under den. */
+  .lager.over { justify-content: flex-start; padding-top: 9%; background: linear-gradient(180deg, color-mix(in srgb, var(--himmel) 80%, transparent), transparent 55%); }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  .knappar.nasta { margin-top: 0; }
+  .knappar.nasta small { display: block; font-size: 14px; font-weight: 400; opacity: .85; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>The Tower <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Floors</span><b id="antal">0</b></div>
+    <div><span>Best</span><b id="basta">–</b></div>
+    <div><span id="forsokEtikett">Attempt</span><b id="forsok">1 of 3</b></div>
+  </div>
+  <p class="tips" id="tips" aria-live="polite"></p>
+
+  <div class="bana" id="bana" role="application" aria-label="Game board. Tap, or press the space bar, to drop the block.">
+    <canvas id="duk"></canvas>
+  </div>
+
+  <div class="knappar nasta" id="nastaKnappar" hidden>
+    <button class="knapp" id="spelaIgen" type="button"></button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2>This week’s tower</h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>A block slides back and forth above the tower. Tap anywhere on the board (or press the space bar) to drop it.</li>
+      <li>Whatever sticks out over the edge is cut off and falls. The next block is only as wide as what was left.</li>
+      <li>Miss the tower completely and the attempt is over.</li>
+      <li>Land a block almost exactly on top and nothing is cut: <b>Perfect!</b> Three perfect drops in a row make the block a little wider again.</li>
+      <li>The blocks get a little faster the higher you build.</li>
+      <li>You get 3 attempts and the tallest tower counts. In a tie, the widest top block wins.</li>
+      <li>Gold from 40 floors, silver from 25, bronze from 12.</li>
+    </ol>
+    <p class="liten">Everyone gets the same blocks this week. If you leave the page, the block waits until you tap again. If you reload in the middle of an attempt, that attempt counts as over.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+  </div>
+  <p class="liten" id="tillVeckans" hidden><a id="tillVeckansLank" href="">Back to this week’s tower</a></p>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="tornet.js?v=1"></script>
+<script>
+// The Tower: tre försök, högsta tornet räknas. Logiken ligger i tornet.js.
+(function () {
+  var T = window.Tornet;
+  var $ = function (id) { return document.getElementById(id); };
+  var B = T.B, H = 480;             // synlig värld vid normal zoom: 360 × 480
+  var MARK = 54;                    // så mycket mark syns under tornet från början
+  var prov = Advent.Prov.aktiv;     // Mästarprovet (?prov=1): bara övning, rundorna rapporteras
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var veckansFro = 'tornet-' + vecka;
+  var sparNyckel = 'tornet:' + vecka;
+
+  function vaningText(n) { return n + (n === 1 ? ' floor' : ' floors'); }
+  function battre(a, b) { return !b || T.varde(a) > T.varde(b); }
+
+  // ===== Tillstånd =====
+  // s = { fro, forsok: [{ vaningar, bredd, orsak }], basta, pagar: { vaningar, bredd } | null, slut }
+  var s, ovning = false, ovningBasta = null;
+  function nyttTillstand() { return { fro: veckansFro, forsok: [], basta: null, pagar: null, slut: false }; }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  // runda = { o, igang, vantar, slut, slutTid, ack, bitar: [], texter: [], blixt: [], kam, zoom, mitt }
+  var runda = null;
+
+  function nyRunda(fro) {
+    var o = T.nyOmgang(Advent.skapaSlump(fro));
+    T.nyKloss(o);
+    runda = { o: o, igang: false, vantar: false, slut: null, slutTid: 0, ack: 0, bitar: [], texter: [], blixt: [], kam: -MARK, zoom: 1, mitt: B / 2 };
+  }
+
+  function resultat() { return { vaningar: T.vaningar(runda.o), bredd: T.toppBredd(runda.o) }; }
+
+  function slapp() {
+    var o = runda.o, n = o.torn.length;
+    var res = T.slapp(o);
+    if (res.bit) runda.bitar.push({ x: res.bit.x, b: res.bit.b, y: n * T.KLOSS_H, vy: 0, vx: (res.bit.x + res.bit.b / 2 < B / 2 ? -1 : 1) * 40, vrid: 0, n: n });
+    if (!res.traff) return krock();
+    if (res.perfekt) {
+      runda.texter.push({ text: res.vaxte ? 'Perfect! Wider!' : 'Perfect!', y: (n + 1) * T.KLOSS_H, t: 0 });
+      runda.blixt.push({ n: n, t: 0 });
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) { /* ignorera */ } }
+    }
+    T.nyKloss(o);
+    if (!ovning) { s.pagar = resultat(); sparaVeckans(); }
+  }
+
+  function krock() {
+    runda.slut = 'miss';
+    runda.slutTid = performance.now();
+    rundanSlut();
+  }
+
+  function rundanSlut() {
+    var res = resultat();
+    res.orsak = runda.slut;
+    if (ovning) {
+      if (battre(res, ovningBasta)) ovningBasta = res;
+      if (prov) Advent.Prov.runda(T.varde(res), vaningText(res.vaningar));
+    } else {
+      s.pagar = null;
+      s.forsok.push(res);
+      if (battre(res, s.basta)) s.basta = res;
+      if (s.forsok.length >= T.FORSOK) s.slut = true;
+      sparaVeckans();
+    }
+    // Lagret med rubriken visas när kameran zoomat ut och visar hela tornet.
+    setTimeout(function () { if (runda && runda.slut) ritaLager(); }, 700);
+    ritaMatare();
+    standardTips();
+    ritaSlut();
+  }
+
+  // ===== Spelloopen =====
+  var forraTid = null, loopNr = 0;
+  function loop(nr, nu) {
+    if (nr !== loopNr || !runda) return;
+    if (forraTid == null) forraTid = nu;
+    var dt = Math.min(100, nu - forraTid) / 1000;   // högst 100 ms per bildruta, så att ett hack inte blir ett hopp
+    forraTid = nu;
+    if (runda.igang && !runda.vantar && !runda.slut && runda.o.kloss) {
+      runda.ack += dt;
+      while (runda.ack >= T.STEG) { runda.ack -= T.STEG; runda.o.kloss.steg++; }
+    }
+    animera(dt);
+    ritaOm();
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+  function startaLoop() {
+    forraTid = null;
+    var nr = ++loopNr;
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+
+  // Kameran följer toppen. När försöket är slut zoomar den ut så att hela tornet syns.
+  function animera(dt) {
+    var o = runda.o, n = o.torn.length, kh = T.KLOSS_H;
+    var malKam, malZoom, malMitt;
+    if (runda.slut) {
+      var hojd = n * kh + MARK + 40;
+      malZoom = Math.min(1, H / hojd);
+      malKam = -MARK;
+      malMitt = B / 2;
+    } else {
+      malZoom = 1;
+      malKam = Math.max(-MARK, (n + 1) * kh - H * 0.62);
+      malMitt = B / 2;
+    }
+    var f = 1 - Math.pow(0.002, dt);
+    runda.kam += (malKam - runda.kam) * f;
+    runda.zoom += (malZoom - runda.zoom) * f;
+    runda.mitt += (malMitt - runda.mitt) * f;
+    runda.bitar = runda.bitar.filter(function (b) {
+      b.vy -= 1400 * dt;
+      b.y += b.vy * dt;
+      b.x += b.vx * dt;
+      b.vrid += (b.vx > 0 ? 1 : -1) * 2.2 * dt;
+      return b.y > runda.kam - 200;
+    });
+    runda.texter = runda.texter.filter(function (t) { t.t += dt; return t.t < 1.1; });
+    runda.blixt = runda.blixt.filter(function (b) { b.t += dt; return b.t < 0.5; });
+  }
+
+  // ===== Styrning =====
+  function tryck() {
+    if (!runda) return;
+    if (runda.slut) { if (tryckEfterKrock()) byggIgen(); return; }
+    if (!ovning && s.slut) return;
+    if (!runda.igang) {
+      runda.igang = true;
+      runda.ack = 0;
+      if (!ovning) { s.pagar = resultat(); sparaVeckans(); }
+      ritaLager();
+      ritaMatare();
+      standardTips();
+      return;
+    }
+    if (runda.vantar) { runda.vantar = false; runda.ack = 0; standardTips(); return; }
+    slapp();
+    ritaMatare();
+    standardTips();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(e.target.tagName)) return;
+    if (e.key !== ' ' && e.key !== 'ArrowDown' && e.key !== 's') return;
+    e.preventDefault();
+    tryck();
+  });
+  var bana = $('bana');
+  bana.addEventListener('pointerdown', function (e) { e.preventDefault(); tryck(); });
+  // Hindrar att sidan scrollar eller zoomar när man trycker snabbt (äldre Safari bryr sig inte om touch-action).
+  bana.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // Paus: lämnar man sidan står klossen still. Efter Fortsätt väntar den tills man trycker igen.
+  function bygger() { return !!(runda && runda.igang && !runda.slut); }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && bygger()) { runda.vantar = true; standardTips(); }
+  });
+  Advent.pausKlocka({
+    gar: bygger,
+    flytta: function () { runda.vantar = true; standardTips(); },
+    nyckel: function () { return null; }
+  });
+
+  // ===== Ritning =====
+  var duk = $('duk'), ctx = duk.getContext('2d');
+  var bredd = 0, skala = 1, pr = 1;
+  function anpassaStorlek() {
+    var b = bana.clientWidth;
+    pr = Math.min(window.devicePixelRatio || 1, 3);
+    if (b === bredd && duk.width === Math.round(b * pr)) return;
+    bredd = b;
+    skala = b / B;
+    duk.width = Math.round(b * pr);
+    duk.height = Math.round(b * H / B * pr);
+    ritaOm();
+  }
+
+  // Klossarnas färger: kvartalets accentfärg, med nyansen som vandrar lite för varje våning.
+  var bas = null;
+  function hsl(hex) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+    if (!m) return [140, 50, 70];
+    var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, h = 0, sm = 0, d = max - min;
+    if (d) {
+      sm = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, sm * 100, l * 100];
+  }
+  function farg(n, ljus) {
+    if (!bas) bas = hsl(getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#8FD3A8');
+    var h = (bas[0] + 360 + Math.sin(n * 0.45) * 28) % 360;
+    var s = Math.max(45, Math.min(85, bas[1]));
+    var l = Math.max(52, Math.min(74, bas[2])) + (ljus || 0) - (n % 2) * 4;
+    return 'hsl(' + h.toFixed(0) + ' ' + s.toFixed(0) + '% ' + Math.min(92, l).toFixed(0) + '%)';
+  }
+
+  // Stjärnor på fasta platser, samma varje gång.
+  var STJARNOR = (function () {
+    var r = Advent.skapaSlump('tornet-stjarnor'), a = [];
+    for (var i = 0; i < 26; i++) a.push({ x: r() * B, y: r() * H * 0.7, r: 0.6 + r() * 1.1, a: 0.25 + r() * 0.45 });
+    return a;
+  })();
+
+  // Världen (y uppåt, marken vid 0) till skärmen.
+  function sx(x) { return (runda.mitt + (x - B / 2) * runda.zoom) * skala; }
+  function sy(y) { return (H - (y - runda.kam) * runda.zoom) * skala; }
+
+  function ritaKloss(x, y, b, n, alfa, vrid) {
+    var kh = T.KLOSS_H * runda.zoom * skala, w = b * runda.zoom * skala;
+    var X = sx(x), Y = sy(y + T.KLOSS_H);
+    ctx.save();
+    ctx.globalAlpha = alfa == null ? 1 : alfa;
+    if (vrid) { ctx.translate(X + w / 2, Y + kh / 2); ctx.rotate(vrid); ctx.translate(-(X + w / 2), -(Y + kh / 2)); }
+    var rr = Math.min(4 * runda.zoom * skala, kh / 3, w / 3);
+    ctx.fillStyle = farg(n);
+    rundRekt(X, Y, w, kh, rr);
+    ctx.fill();
+    // Ljus kant upptill och lite skugga nertill.
+    ctx.fillStyle = farg(n, 14);
+    rundRekt(X, Y, w, Math.max(1, kh * 0.24), rr);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.fillRect(X, Y + kh * 0.84, w, kh * 0.16);
+    ctx.restore();
+  }
+  function rundRekt(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function ritaOm() {
+    if (!bredd || !runda) return;
+    ctx.setTransform(pr, 0, 0, pr, 0, 0);
+    ctx.clearRect(0, 0, bredd, bredd * H / B);
+    STJARNOR.forEach(function (st) {
+      ctx.globalAlpha = st.a;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(st.x * skala, st.y * skala, st.r * skala, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    // Marken.
+    var m = sy(0);
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.fillRect(0, m, bredd, bredd * H / B - m);
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(0, m, bredd, Math.max(1, 2 * skala));
+
+    var o = runda.o, kh = T.KLOSS_H;
+    // Bara våningarna som syns ritas.
+    var forsta = Math.max(0, Math.floor((runda.kam - 10) / kh) - 1);
+    var sista = Math.min(o.torn.length - 1, Math.ceil((runda.kam + H / runda.zoom) / kh) + 1);
+    for (var i = forsta; i <= sista; i++) ritaKloss(o.torn[i].x, i * kh, o.torn[i].b, i);
+    // Perfekt: kort blixt runt klossen.
+    runda.blixt.forEach(function (bl) {
+      var t = o.torn[bl.n];
+      if (!t) return;
+      var a = 1 - bl.t / 0.5, pad = (3 + bl.t * 14) * runda.zoom * skala;
+      ctx.save();
+      ctx.globalAlpha = a * 0.9;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      rundRekt(sx(t.x) - pad, sy((bl.n + 1) * kh) - pad, t.b * runda.zoom * skala + pad * 2, kh * runda.zoom * skala + pad * 2, 6);
+      ctx.stroke();
+      ctx.restore();
+    });
+    runda.bitar.forEach(function (b) { ritaKloss(b.x, b.y, b.b, b.n, 0.95, b.vrid); });
+    // Den glidande klossen.
+    if (o.kloss && !runda.slut) ritaKloss(T.klossX(o.kloss), o.torn.length * kh, o.kloss.b, o.torn.length);
+    // Texter som stiger.
+    runda.texter.forEach(function (t) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - t.t / 1.1);
+      ctx.font = '600 ' + Math.round(20 * skala) + 'px "Work Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(t.text, bredd / 2, sy(t.y + 18 + t.t * 30));
+      ctx.restore();
+    });
+  }
+
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // Rutan över planen: före start, och när försöket är slut.
+  function ritaLager() {
+    var gammal = bana.querySelector('.lager');
+    if (gammal) gammal.remove();
+    if (!runda) return;
+    var visa = null;
+    if (runda.slut) {
+      var n = T.vaningar(runda.o);
+      visa = { rubrik: vaningText(n), text: 'The block missed the tower.', mer: merText() };
+    } else if (!runda.igang && !(!ovning && s.slut)) {
+      visa = { rubrik: 'Tap to start', text: ovning ? 'Practice, doesn’t count' : 'Attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK };
+    }
+    if (!visa) return;
+    var lager = el('div', runda.slut ? 'lager over' : 'lager');
+    lager.appendChild(el('b', null, visa.rubrik));
+    lager.appendChild(el('span', null, visa.text));
+    if (visa.mer) lager.appendChild(el('small', null, visa.mer));
+    bana.appendChild(lager);
+  }
+
+  function merText() {
+    if (ovning) return 'Tap to build again.';
+    if (s.slut) return 'Done for this week. Your result is below the board.';
+    var kvar = T.FORSOK - s.forsok.length;
+    return (kvar === 1 ? '1 attempt left.' : kvar + ' attempts left.') + ' Tap to build again.';
+  }
+
+  function ritaMatare() {
+    $('antal').textContent = String(runda ? T.vaningar(runda.o) : 0);
+    var b = ovning ? ovningBasta : s.basta;
+    $('basta').textContent = b ? String(b.vaningar) : '–';
+    if (ovning) {
+      $('forsokEtikett').textContent = 'Mode';
+      $('forsok').textContent = 'Practice';
+    } else {
+      $('forsokEtikett').textContent = 'Attempt';
+      $('forsok').textContent = s.slut ? 'Done' : Math.min(s.forsok.length + (runda && runda.slut ? 0 : 1), T.FORSOK) + ' of ' + T.FORSOK;
+    }
+    var nasta = !!(runda && runda.slut) && (ovning || !s.slut);
+    $('nastaKnappar').hidden = !nasta;
+    var knapp = $('spelaIgen');
+    knapp.textContent = 'Build again';
+    if (!ovning) knapp.appendChild(el('small', null, 'attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK));
+  }
+
+  function tips(text) { $('tips').textContent = text; }
+  function standardTips() {
+    if (!runda) return tips('');
+    if (runda.slut) {
+      if (ovning) return tips(ovningBasta ? 'Best so far: ' + vaningText(ovningBasta.vaningar) + '.' : '');
+      if (s.slut) return tips('');
+      return tips('Best so far: ' + vaningText(s.basta.vaningar) + '. The tallest of ' + T.FORSOK + ' attempts counts.');
+    }
+    if (runda.vantar) return tips('Tap to keep going. The block starts moving again.');
+    if (runda.igang) return tips('Tap to drop the block.');
+    if (!ovning && s.slut) return tips('');
+    if (ovning) return tips('Tap the board to start.');
+    var kvar = T.FORSOK - s.forsok.length;
+    tips(kvar === T.FORSOK ? 'Tap the board to start. You get ' + T.FORSOK + ' attempts and the tallest tower counts.' : 'Tap the board to start attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK + '.');
+  }
+
+  function ritaSlut() {
+    var visas = !ovning && s.slut && !!s.basta;
+    $('slut').hidden = !visas;
+    if (!visas) return;
+    var m = T.medalj(s.basta.vaningar);
+    $('slutPoang').textContent = vaningText(s.basta.vaningar);
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    $('slutInfo').textContent = 'Top block ' + Math.round(s.basta.bredd / T.START_BREDD * 100) + '% wide. Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function nastaFro() { return 'ovning-' + Math.floor(Math.random() * 4294967296); }
+
+  function nyttBygge() {
+    nyRunda(ovning ? nastaFro() : s.fro);
+    ritaLager();
+    ritaMatare();
+    standardTips();
+    startaLoop();
+  }
+  function byggIgen() {
+    if (!ovning && s.slut) return;
+    nyttBygge();
+  }
+  $('spelaIgen').addEventListener('click', byggIgen);
+  // Tryck på planen efter en miss = nästa försök, men inte direkt, så att ett sista panikttryck inte startar om.
+  function tryckEfterKrock() {
+    return runda && runda.slut && (ovning || !s.slut) && performance.now() - (runda.slutTid || 0) > 800;
+  }
+
+  // ===== Veckans eller övning =====
+  var veckansS = Advent.lasa(sparNyckel, null);
+  if (!veckansS || veckansS.fro !== veckansFro) veckansS = nyttTillstand();
+  // Ett försök som pågick när sidan stängdes räknas med de våningar som hann byggas.
+  if (veckansS.pagar) {
+    var avbrutet = { vaningar: veckansS.pagar.vaningar, bredd: veckansS.pagar.bredd, orsak: 'avbrutet' };
+    veckansS.pagar = null;
+    veckansS.forsok.push(avbrutet);
+    if (battre(avbrutet, veckansS.basta)) veckansS.basta = avbrutet;
+    if (veckansS.forsok.length >= T.FORSOK) veckansS.slut = true;
+    Advent.spara(sparNyckel, veckansS);
+  }
+
+  function visa(arOvning) {
+    // Byter man till övning mitt i veckans försök räknas försöket som slut.
+    if (bygger()) { runda.slut = 'avbrutet'; runda.slutTid = performance.now(); rundanSlut(); }
+    ovning = arOvning;
+    s = veckansS;
+    $('under').textContent = ovning ? 'Practice, doesn’t count' : 'This week’s tower · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    $('tillVeckans').hidden = !ovning || prov;
+    $('igen').hidden = ovning;
+    nyttBygge();
+    ritaSlut();
+  }
+
+  $('igen').addEventListener('click', function () { visa(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('tillVeckansLank').addEventListener('click', function (e) { e.preventDefault(); visa(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  window.addEventListener('resize', anpassaStorlek);
+  if (window.ResizeObserver) new ResizeObserver(anpassaStorlek).observe(bana);
+  visa(prov);
+  anpassaStorlek();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ritaOm);
+})();
+</script>
+</body>
+</html>
