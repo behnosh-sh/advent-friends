@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Case File</title>
+<meta name="theme-color" content="#1A3329">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+  h2.del { margin: 18px 0 8px; font-size: 18px; }
+
+  .matare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Startskärmen: reglerna och Start. Inget av fallet syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+
+  .brott { margin: 0 0 4px; font-size: 17px; line-height: 1.4; }
+  .uppdrag { margin: 0; color: var(--accent); font-size: 15px; }
+
+  /* De misstänkta: fyra kort med egenskaper. */
+  .misstankta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .person { background: rgba(255,255,255,.08); border-radius: 14px; padding: 8px 10px; }
+  .person .e { font-size: 26px; line-height: 1; }
+  .person b { display: block; margin: 4px 0 2px; font-size: 15px; }
+  .person span { display: block; font-size: 13px; color: var(--himmel-dampad); line-height: 1.35; }
+  .saker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .saker > div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 8px; }
+  .saker h3 { margin: 0 0 4px; font-size: 13px; color: var(--himmel-dampad); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .saker p { margin: 2px 0; font-size: 13px; line-height: 1.3; }
+  .saker p i { font-style: normal; color: var(--himmel-dampad); }
+
+  .ledtradar { margin: 0; padding-left: 24px; line-height: 1.45; }
+  .ledtradar li { margin: 4px 0; }
+  .ledtradar li.markerad { color: var(--glod); }
+  .ledtradar li.nyckel { list-style: none; margin-left: -24px; margin-top: 10px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+  /* Anteckningarna: trappan av rutnät som i Murdle. */
+  .anteckningar { --c: 24px; display: grid; gap: 2px; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .anteckningar .rubrik { display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; }
+  .anteckningar .kat { font-size: 11px; color: var(--himmel-dampad); text-transform: uppercase; letter-spacing: .04em; text-align: center; align-self: end; }
+  .cell { width: var(--c); height: var(--c); border: 0; border-radius: 5px; padding: 0; background: rgba(255,255,255,.12); color: var(--himmel-text); font: 700 15px/1 var(--text-typsnitt); cursor: pointer; }
+  .cell.x { color: #FFB4A6; }
+  .cell.v { background: var(--accent); color: var(--accent-text); }
+  .cell.q { color: var(--glod); }
+  .cell.tips { animation: blinka 1s ease-in-out infinite; box-shadow: 0 0 0 2px var(--glod); }
+  .cell.fel { box-shadow: 0 0 0 2px #FF6B57; }
+  .cell:disabled { cursor: default; }
+  @keyframes blinka { 50% { box-shadow: 0 0 0 3px var(--glod); background: color-mix(in srgb, var(--glod) 40%, transparent); } }
+  .rensa { display: block; margin: 8px auto 0; }
+
+  .meddelande { margin: 10px 0; min-height: 1.4em; text-align: center; font-size: 15px; }
+  .meddelande.varning { color: var(--glod); }
+  .knapprad { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 360px; width: 100%; margin: 0 auto; }
+  .knapprad .knapp { padding: 10px; }
+  .knapp:disabled { opacity: .45; }
+
+  /* Anklagelsen: välj en i varje rad. */
+  .val { margin: 0 0 10px; }
+  .val h3 { margin: 0 0 4px; font-size: 14px; color: var(--himmel-dampad); font-weight: 600; }
+  .val div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .val button { border: 0; border-radius: 10px; padding: 8px 6px; background: rgba(255,255,255,.12); color: var(--himmel-text); font: 500 14px var(--text-typsnitt); cursor: pointer; text-align: left; }
+  .val button.vald { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  #anklaga { width: 100%; margin-top: 6px; }
+
+  .slut { margin: 16px 0; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .facit { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 13px; text-align: left; }
+  .facit td, .facit th { padding: 4px; border-top: 1px solid rgba(255,255,255,.12); }
+  .facit tr.skyldig td { color: var(--glod); font-weight: 600; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  #reglerNere { margin-top: 16px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 370px) { .anteckningar { --c: 21px; } .cell { font-size: 13px; } .saker { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Case File <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Hints</span><b id="antalLedtradar">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Something has happened, and one of four suspects did it. Find out who, with what, where and why.</li>
+        <li>Each suspect had exactly one item, was in exactly one place and had exactly one motive. No two suspects share anything.</li>
+        <li>Read the clues and look at the cards. “Whoever had the rope” means the suspect who had the rope. Some clues are about height, eyes, left or right hand, heavy or light items, and indoors or outdoors.</li>
+        <li>Use the notes: tap a square once for ✕ (no), twice for ✓ (yes), three times for ? and once more to clear it. Nothing fills in by itself.</li>
+        <li>The last clue tells you which suspect did it. When you’re sure, pick who, what, where and why and accuse. You only get one try.</li>
+        <li>Hint makes a square blink that you can work out now, and tells you which clue helps. Each hint adds 1 minute.</li>
+        <li>Solving it is what counts. If more than one person solves it, the fastest time wins, hints included.</li>
+        <li>Gold for 10 minutes or less, silver for 20, bronze if you solve it.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same case this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+  <p class="meddelande" id="forbereder" hidden>Preparing a case…</p>
+
+  <section id="fallet" hidden>
+    <div class="kort">
+      <p class="brott" id="brott"></p>
+      <p class="uppdrag">Who did it, with what, where and why?</p>
+    </div>
+
+    <h2 class="del">The suspects</h2>
+    <div class="misstankta" id="misstankta"></div>
+    <div class="saker">
+      <div><h3>Items</h3><div id="foremal"></div></div>
+      <div><h3>Places</h3><div id="platser"></div></div>
+      <div><h3>Motives</h3><div id="motiv"></div></div>
+    </div>
+
+    <h2 class="del">The clues</h2>
+    <ol class="ledtradar kort" id="ledtradar"></ol>
+
+    <h2 class="del">Your notes</h2>
+    <div class="anteckningar" id="anteckningar" aria-label="Notes grid"></div>
+    <p class="meddelande" id="meddelande" aria-live="polite"></p>
+    <div class="knapprad" id="hjalp">
+      <button class="knapp ljus" id="hint" type="button">Hint +1 min</button>
+      <button class="knapp ljus" id="sudda" type="button">Clear notes</button>
+    </div>
+
+    <div id="anklagelse">
+      <h2 class="del">Accuse</h2>
+      <div class="kort">
+        <div class="val"><h3>Who?</h3><div id="valS"></div></div>
+        <div class="val"><h3>With what?</h3><div id="valI"></div></div>
+        <div class="val"><h3>Where?</h3><div id="valP"></div></div>
+        <div class="val"><h3>Why?</h3><div id="valM"></div></div>
+        <button class="knapp" id="anklaga" type="button" disabled>Accuse</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+    <table class="facit" id="facit"></table>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show the answer</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the answer</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s case</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="fallet.js?v=1"></script>
+<script>
+// Case File: logikmysterium. Logiken (fall, lösare, hints) ligger i fallet.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var F = window.Fallet;
+  var STRAFF = 60000;                         // ms per hint
+  var GULD = 600, SILVER = 1200;              // sekunder inklusive hints (gissade, se README). Brons = löst.
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-04-17. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'fallet:' + vecka;
+  var REGLER_SEDDA = 'fallet:regler-sedda';
+  var ovning = false;
+  // s = { fro (övning) eller null (veckans), marks: [96 × '' | 'x' | 'v' | '?'], val: {S,I,P,M}, ledtradar,
+  //       tips: null | { ruta, ledtrad, typ }, tidFore, start, startad, slut: null | 'klar' | 'fel' | 'gavupp' }
+  var s, fall;
+
+  function nyttLage(fro) {
+    var m = []; for (var i = 0; i < F.RUTOR; i++) m.push('');
+    return { fro: fro, marks: m, val: {}, ledtradar: 0, tips: null, tidFore: 0, start: null, startad: false, slut: null };
+  }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.marks && sparat.marks.length === F.RUTOR) return sparat;
+    return nyttLage(null);
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function totalt() { return forflutet() + s.ledtradar * STRAFF; }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(sek) { return sek <= GULD ? 'guld' : sek <= SILVER ? 'silver' : 'brons'; }
+  function aktiv() { return s.startad && !s.slut; }
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function sak(k, x) { return k === 'S' ? fall.misstankta[x] : k === 'I' ? fall.foremal[x] : k === 'P' ? fall.platser[x] : fall.motiv[x]; }
+  function namn(k, x) { var t = sak(k, x).namn; return k === 'I' || k === 'P' ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+  function handText(h) { return h === 'L' ? 'left-handed' : 'right-handed'; }
+
+  // ---- Fallet: berättelse, kort, saker och ledtrådar (byggs en gång per fall) ----
+  function byggFallet() {
+    $('brott').textContent = fall.brott;
+    var m = $('misstankta'); m.innerHTML = '';
+    fall.misstankta.forEach(function (p) {
+      var d = el('div', 'person');
+      d.appendChild(el('div', 'e', p.emoji));
+      d.appendChild(el('b', '', p.namn));
+      d.appendChild(el('span', '', p.langd + ' cm · ' + handText(p.hand)));
+      d.appendChild(el('span', '', p.ogon.charAt(0).toUpperCase() + p.ogon.slice(1) + ' eyes'));
+      m.appendChild(d);
+    });
+    function lista(id, saker, extra) {
+      var d = $(id); d.innerHTML = '';
+      saker.forEach(function (x) {
+        var p = el('p', '', x.emoji + ' ' + x.namn.charAt(0).toUpperCase() + x.namn.slice(1));
+        if (extra) { p.appendChild(document.createElement('br')); p.appendChild(el('i', '', extra(x))); }
+        d.appendChild(p);
+      });
+    }
+    lista('foremal', fall.foremal, function (x) { return x.tung ? 'heavy' : 'light'; });
+    lista('platser', fall.platser, function (x) { return x.inne ? 'indoors' : 'outdoors'; });
+    lista('motiv', fall.motiv, null);
+    var ol = $('ledtradar'); ol.innerHTML = '';
+    fall.ledtradar.forEach(function (l, i) { var li = el('li', '', F.text(fall, l)); li.dataset.i = i; ol.appendChild(li); });
+    ol.appendChild(el('li', 'nyckel', '🔑 ' + F.skyldigText(fall)));
+    byggAnteckningar();
+    byggVal();
+  }
+
+  // Trappan: kolumner föremål | platser | motiv, rader misstänkta, motiv, platser.
+  var KOL = ['I', 'P', 'M'], RAD = ['S', 'M', 'P'];
+  function byggAnteckningar() {
+    var g = $('anteckningar'); g.innerHTML = '';
+    var mall = 'calc(var(--c) + 4px)';
+    for (var k = 0; k < 3; k++) mall += ' repeat(4, var(--c))' + (k < 2 ? ' 4px' : '');
+    g.style.gridTemplateColumns = mall;
+    function kolStart(ki) { return 2 + ki * 5; }
+    function radStart(ri) { return 3 + ri * 5; }
+    var katNamn = { I: 'Items', P: 'Places', M: 'Motives' };
+    KOL.forEach(function (kk, ki) {
+      var r = el('div', 'kat', katNamn[kk]);
+      r.style.gridColumn = kolStart(ki) + ' / span 4'; r.style.gridRow = '1';
+      g.appendChild(r);
+      for (var x = 0; x < 4; x++) {
+        var h = el('div', 'rubrik', sak(kk, x).emoji);
+        h.title = namn(kk, x); h.setAttribute('aria-label', namn(kk, x));
+        h.style.gridColumn = String(kolStart(ki) + x); h.style.gridRow = '2';
+        g.appendChild(h);
+      }
+    });
+    RAD.forEach(function (rk, ri) {
+      for (var y = 0; y < 4; y++) {
+        var h = el('div', 'rubrik', sak(rk, y).emoji);
+        h.title = namn(rk, y); h.setAttribute('aria-label', namn(rk, y));
+        h.style.gridColumn = '1'; h.style.gridRow = String(radStart(ri) + y);
+        g.appendChild(h);
+        KOL.forEach(function (kk, ki) {
+          if (kk === rk || (rk === 'P' && kk !== 'I') || (rk === 'M' && kk === 'M')) return;
+          for (var x = 0; x < 4; x++) {
+            var r = F.ruta(rk, y, kk, x), b = el('button', 'cell');
+            b.type = 'button'; b.dataset.r = r;
+            b.setAttribute('aria-label', namn(rk, y) + ' and ' + namn(kk, x));
+            b.style.gridColumn = String(kolStart(ki) + x); b.style.gridRow = String(radStart(ri) + y);
+            g.appendChild(b);
+          }
+        });
+      }
+      if (ri < 2) { var mel = el('div'); mel.style.gridRow = String(radStart(ri) + 4); mel.style.height = '2px'; g.appendChild(mel); }
+    });
+  }
+  var NASTA = { '': 'x', x: 'v', v: '?', '?': '' };
+  var TECKEN = { '': '', x: '✕', v: '✓', '?': '?' };
+  $('anteckningar').addEventListener('click', function (e) {
+    var b = e.target.closest('.cell');
+    if (!b || !aktiv()) return;
+    var r = +b.dataset.r;
+    s.marks[r] = NASTA[s.marks[r]];
+    if (s.tips && s.tips.ruta === r) s.tips = null;
+    meddela('');
+    sparaVeckans();
+    ritaAnteckningar();
+  });
+  function ritaAnteckningar() {
+    var facit = s.slut ? F.facit(fall) : null;
+    Array.prototype.forEach.call($('anteckningar').querySelectorAll('.cell'), function (b) {
+      var r = +b.dataset.r, m = s.marks[r];
+      b.textContent = TECKEN[m];
+      b.className = 'cell' + (m === 'x' ? ' x' : m === 'v' ? ' v' : m === '?' ? ' q' : '') +
+        (aktiv() && s.tips && s.tips.ruta === r ? (s.tips.typ === 'fel' ? ' fel tips' : ' tips') : '') +
+        (facit && ((m === 'v' && !facit[r]) || (m === 'x' && facit[r])) ? ' fel' : '');
+      b.disabled = !aktiv();
+    });
+    Array.prototype.forEach.call($('ledtradar').children, function (li) {
+      li.classList.toggle('markerad', !!(aktiv() && s.tips && s.tips.ledtrad != null && s.tips.ledtrad >= 0 && +li.dataset.i === s.tips.ledtrad));
+    });
+  }
+
+  function byggVal() {
+    ['S', 'I', 'P', 'M'].forEach(function (k) {
+      var d = $('val' + k); d.innerHTML = '';
+      for (var x = 0; x < 4; x++) {
+        var b = el('button', '', sak(k, x).emoji + ' ' + namn(k, x));
+        b.type = 'button'; b.dataset.k = k; b.dataset.x = x;
+        d.appendChild(b);
+      }
+    });
+  }
+  $('anklagelse').addEventListener('click', function (e) {
+    var b = e.target.closest('.val button');
+    if (!b || !aktiv()) return;
+    s.val[b.dataset.k] = +b.dataset.x;
+    sparaVeckans();
+    ritaVal();
+  });
+  function ritaVal() {
+    Array.prototype.forEach.call(document.querySelectorAll('.val button'), function (b) {
+      b.classList.toggle('vald', s.val[b.dataset.k] === +b.dataset.x);
+      b.disabled = !aktiv();
+    });
+    $('anklaga').disabled = !aktiv() || ['S', 'I', 'P', 'M'].some(function (k) { return s.val[k] == null; });
+  }
+
+  // ---- Allt annat ----
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.startad && !s.slut;
+    if (fore && ruta.parentNode !== $('start')) { $('start').insertBefore(ruta, $('startKnapp')); }
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    var visa = s.startad || !!s.slut;
+    $('start').hidden = visa;
+    $('forbereder').hidden = true;
+    placeraRegler();
+    $('fallet').hidden = !visa;
+    $('hjalp').hidden = !aktiv();
+    $('anklagelse').hidden = !aktiv();
+    if (visa) { ritaAnteckningar(); ritaVal(); }
+    $('antalLedtradar').textContent = s.ledtradar;
+    $('tid').textContent = tidText(totalt());
+    $('under').textContent = prov ? 'One case' : ovning ? 'Practice case' : 'This week’s case · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'This is a practice case. Practice rounds don’t count.' :
+      'Everyone gets the same case this week. Only your first try counts. Practice as much as you like, before or after.';
+    $('geUpp').hidden = ovning || !aktiv();
+    $('visaSvar').hidden = !ovning || prov || !aktiv();
+    // Övning går före och efter veckans fall, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : aktiv();
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var sv = F.svar(fall);
+    var svarText = namn('S', sv.S) + ', with the ' + fall.foremal[sv.I].namn + ', ' + fall.platser[sv.P].i + '. Motive: ' + fall.motiv[sv.M].namn.toLowerCase() + '.';
+    if (s.slut === 'klar') {
+      var ms = totalt(), m = medalj(Math.floor(ms / 1000));
+      $('slutRubrik').textContent = 'Case solved!';
+      $('slutPoang').textContent = tidText(ms);
+      $('slutText').textContent = (s.ledtradar ? s.ledtradar + ' hint' + (s.ledtradar === 1 ? '' : 's') + ' (+' + tidText(s.ledtradar * STRAFF) + ' included). ' : 'No hints. ') +
+        { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m];
+    } else {
+      $('slutRubrik').textContent = s.slut === 'fel' ? 'Not quite' : ovning ? 'Here’s the answer' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = 'It was ' + svarText + (ovning ? '' : ' This week’s try doesn’t count.');
+    }
+    if (s.slut === 'klar') $('slutText').textContent = 'It was ' + svarText + ' ' + $('slutText').textContent;
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    // Hela lösningen, och ✕/✓ som var fel i anteckningarna syns med röd ring.
+    var t = $('facit'); t.innerHTML = '';
+    var h = el('tr'); ['Suspect', 'Item', 'Place', 'Motive'].forEach(function (x) { h.appendChild(el('th', '', x)); }); t.appendChild(h);
+    fall.misstankta.forEach(function (p, i) {
+      var tr = el('tr', i === sv.S ? 'skyldig' : '');
+      tr.appendChild(el('td', '', p.emoji + ' ' + p.namn));
+      tr.appendChild(el('td', '', fall.foremal[fall.losning.I[i]].emoji + ' ' + namn('I', fall.losning.I[i])));
+      tr.appendChild(el('td', '', fall.platser[fall.losning.P[i]].emoji + ' ' + namn('P', fall.losning.P[i])));
+      tr.appendChild(el('td', '', fall.motiv[fall.losning.M[i]].emoji + ' ' + fall.motiv[fall.losning.M[i]].namn));
+      t.appendChild(tr);
+    });
+  }
+
+  function meddela(text, varning) {
+    $('meddelande').textContent = text || '';
+    $('meddelande').className = 'meddelande' + (varning ? ' varning' : '');
+  }
+
+  function hint() {
+    if (!aktiv()) return;
+    var h = F.hint(fall, s.marks);
+    if (h.typ === 'klart') { meddela('Your notes are complete. Time to accuse!'); return; }
+    s.ledtradar++;
+    s.tips = { ruta: h.ruta, ledtrad: h.typ === 'fel' ? null : h.ledtrad, typ: h.typ };
+    sparaVeckans();
+    visaTipsText();
+    rita();
+    var b = document.querySelector('.cell[data-r="' + h.ruta + '"]');
+    if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function visaTipsText() {
+    if (!s.tips) return meddela('');
+    if (s.tips.typ === 'fel') meddela('The blinking square is marked wrong.', true);
+    else if (s.tips.ledtrad === -1) meddela('Your notes already tell you what goes in the blinking square.', true);
+    else meddela('Clue ' + (s.tips.ledtrad + 1) + ' tells you what goes in the blinking square.', true);
+  }
+
+  function anklaga() {
+    var v = s.val, sv = F.svar(fall);
+    Advent.fraga({
+      rubrik: 'Accuse?',
+      text: namn('S', v.S) + ', with the ' + fall.foremal[v.I].namn + ', ' + fall.platser[v.P].i + ', motive: ' + fall.motiv[v.M].namn.toLowerCase() + '. You only get one try.',
+      ja: 'Accuse', nej: 'Not yet'
+    }).then(function (ok) {
+      if (!ok || !aktiv()) return;
+      stoppaKlockan();
+      s.slut = v.S === sv.S && v.I === sv.I && v.P === sv.P && v.M === sv.M ? 'klar' : 'fel';
+      s.tips = null;
+      meddela('');
+      if (prov && s.slut === 'klar') Advent.Prov.runda(Math.floor(totalt() / 100), tidText(totalt()));
+      sparaVeckans();
+      rita();
+      $('slut').scrollIntoView({ block: 'start' });
+    });
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function geUpp() {
+    stoppaKlockan();
+    s.slut = 'gavupp';
+    s.tips = null;
+    meddela('');
+    sparaVeckans();
+    rita();
+  }
+
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  // Övningen skapar ett nytt fall av ett slumpat frö. ?fall=N öppnar övningsfall N första gången, för test.
+  // Ett övningsfall som råkar bli likt veckans slumpas om.
+  var valt = /[?&]fall=(\d+)/.exec(location.search);
+  var veckansText = null;
+  function likVeckans(f) {
+    if (veckansText === null) { var v = F.veckans(); veckansText = v ? v.ledtradar.map(function (l) { return F.text(v, l); }).join('|') : ''; }
+    return f.ledtradar.map(function (l) { return F.text(f, l); }).join('|') === veckansText;
+  }
+  function nyOvning() {
+    ovning = true;
+    $('start').hidden = true; $('fallet').hidden = true; $('slut').hidden = true;
+    $('forbereder').hidden = false;
+    setTimeout(function () {
+      var fro;
+      do {
+        fro = valt ? +valt[1] : Math.floor(Math.random() * 1e9);
+        valt = null;
+        fall = F.skapa(fro);
+      } while (likVeckans(fall));
+      s = nyttLage(fro);
+      if (prov) s.startad = true, startaKlockan();
+      byggFallet();
+      meddela('');
+      visaStart();
+      rita();
+      window.scrollTo(0, 0);
+    }, 30);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    fall = F.veckans();
+    s = veckansLage();
+    byggFallet();
+    visaTipsText();
+    visaStart();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('hint').addEventListener('click', hint);
+  $('sudda').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Clear all notes?', text: 'Every ✕, ✓ and ? is removed. The clock keeps running.', ja: 'Clear', nej: 'Keep them' })
+      .then(function (ok) { if (!ok || !aktiv()) return; s.marks = s.marks.map(function () { return ''; }); s.tips = null; meddela(''); sparaVeckans(); rita(); });
+  });
+  $('anklaga').addEventListener('click', anklaga);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(totalt()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans fall bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar det.
+  if (prov) $('testsida').hidden = true;
+  if (!prov && Hemlig.vecka && F.veckans()) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
