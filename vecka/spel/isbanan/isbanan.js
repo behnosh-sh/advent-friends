@@ -15,14 +15,14 @@
     { n: 6, drag: [6, 7], sten: [0.16, 0.24], skora: 0, vagar: 2, namn: '6×6' },
     { n: 7, drag: [7, 9], sten: [0.15, 0.22], skora: 0, vagar: 2, namn: '7×7' },
     { n: 8, drag: [9, 11], sten: [0.14, 0.2], skora: 0, vagar: 2, namn: '8×8' },
-    { n: 9, drag: [10, 12], sten: [0.13, 0.19], skora: 0, vagar: 2, namn: '9×9' },
+    { n: 9, drag: [10, 12], sten: [0.13, 0.19], skora: 4, vagar: 3, namn: '9×9, thin ice' },
     { n: 10, drag: [11, 14], sten: [0.12, 0.17], skora: 5, vagar: 3, namn: '10×10, thin ice' }
   ];
 
   // Veckans fem banor, valda i förväg med valj-banor.js (samma för alla).
   var VECKANS = Hemlig.las(
     // VECKANS-START
-    'TSSpSgYC+93NrVMYEoTN6R1mXvR8HzUJLTETzAeg8ebQ1Q45GBy3vVSWOuOMq5BNXgwjjbGwXRENsYA6I/6FFQu1F2K0ooDjoyEOtx/MHspXcU2/zIVCWB6Q3aSeg8QQ3WXrV0ykGI8qH5kENTZaVnBacd4JSaA6qu3CVWkI6ul34UB5BJ3fCJ1kphVc0tr8DwfnsVEdWJ0JgkYz7MpkM2g+wfNabeuZNvNY0aFEXFrcxeGPHtbYlewGb1zCiJdBHK9bvjhbJ5J9Jh6g+wX1TU8RbapcVzfCxODXrcspJtKWOiPTkTuOmwQrkAFNgF5mbhJyuXm6UgtFPBcANzuzV9DLWqqUFAH/Uo3jBBdZughVkLR1CAjTR9pcNJoP5DRlpxTILrjMUOLavYODGuvqnTaN0jE7GKnR1OG4c2oqShGsJtnCxz4RWbDIh4HjvvxjscVopx2mZY7iUNJlbLMWuBRsGvfGWqfEnuorn4Al/oE3WV3E8hSYBj+B3EDGE4R1b9qjeJNC1xaAYnfRaFRAl1w4FCF5lrlSwIJgFZCOgslCyNLcguiuG1jlMViRV/c='
+    'TSSpSgYC+93NrVMYEoTN6R1mU/l8EkgELTETwQqg8ebQvQM0FRy3vVmWOuOMppBNLgEjjbHVXRENsYA6I/6FFQu1F2K0ooDjoyEOtxLME8pacU2/zIgnWB743amTjsQQ3WXrWkHZFY8nH5kENTZXVnBacdMJSaA3qpDCVWkI6ul34UB5BJ3fCJ1kphVc0tr8DwfnsVwdVZ0JgkY+4coZM2g+wfNaYOb8O/NV0aFJXFq0xeyPHtvYmOwGb1HChZpBHKJWs0VbJ5J9JhOg+wX4TU8RbapcVzfCxODXrcspJtKWOiPekTuOlgQmkAxNgF5mbhJ/tHS6UgtFPBoANza+WtDLYqqZGQzyUt3uVBpZunVVnbQlBQjeR9pROZoP5DRlqhTFRrjMUOLXvYOOGubnkDbw0jE7GKnR1OG4c2oqShGsJtnCxz4RWbDFioGzvvxuscUVpx2mZY6yUIJlYbMWtRlsGvfLWqfEnucr+o0l84E3VA3J8kSVCz+BgUDLHoR4YtqueJNC2huAYnfRZQRNl1w4FCF5lulSqI9gGJCOgsRCyN/cguijFiW4YVWRV/c='
     // VECKANS-SLUT
   );
 

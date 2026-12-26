@@ -124,7 +124,7 @@
         <li>Get the sled to stop on the flag.</li>
         <li>Swipe on the ice, tap the side you want to go, or use the arrows. The sled slides straight on until it hits a rock or the edge. It can’t stop in the middle of the ice, and it slides right past the flag if nothing stops it there.</li>
         <li>There are five boards, each one bigger than the last.</li>
-        <li>On the last board there’s thin ice. It cracks into water once the sled has slid off it. Slide into water and the sled falls in, and the board starts over.</li>
+        <li>On the last two boards there’s thin ice. It cracks into water once the sled has slid off it. Slide into water and the sled falls in, and the board starts over.</li>
         <li>Undo and Restart are free, but the clock keeps running.</li>
         <li>Fastest total time wins. The clock starts when you tap Start and stops between the boards. After each board you see the fewest moves it can be done in.</li>
         <li>Gold for <span class="medalj-guld">3:00</span> or less in total, silver for <span class="medalj-silver">5:00</span>, bronze for <span class="medalj-brons">8:00</span>.</li>
@@ -205,7 +205,7 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="isbanan.js?v=1"></script>
+<script src="isbanan.js?v=2"></script>
 <script>
 // Ice Slide (Isbanan): fem banor i rad, snabbast sammanlagd tid vinner. Logiken och banorna ligger i isbanan.js.
 // Dragen sedan senaste omstart sparas som en lista (u/d/l/r), och läget räknas fram ur den.
@@ -358,8 +358,9 @@
     var d = s.antal[s.nr], b = bastPa(s.nr), nasta = s.nr + 1;
     $('mellanRubrik').textContent = 'Board ' + (s.nr + 1) + ' done in ' + tidText(s.tider[s.nr]);
     $('mellanText').textContent = dragText(d) + (d <= b ? ', the fewest possible!' : '. The fewest possible is ' + b + '.') +
-      ' The clock is stopped. ' + (nasta === BANOR - 1 ?
-        'The last board is ' + I.NIVAER[nasta].n + '×' + I.NIVAER[nasta].n + ' with thin ice: it cracks into water once you’ve slid off it.' :
+      ' The clock is stopped. ' + (nasta === BANOR - 2 ?
+        'Next up is ' + I.NIVAER[nasta].n + '×' + I.NIVAER[nasta].n + ' with thin ice: it cracks into water once you’ve slid off it.' :
+        nasta === BANOR - 1 ? 'The last board is ' + I.NIVAER[nasta].n + '×' + I.NIVAER[nasta].n + ', with more thin ice.' :
         'Next up: ' + I.NIVAER[nasta].namn + '.') + ' The clock starts when you tap the button.';
   }
 
