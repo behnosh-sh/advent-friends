@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wikispeedruns</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .ikon { text-align: center; font-size: 60px; line-height: 1; margin: 6px 0 4px; }
+  .intro { margin: 0; text-align: center; line-height: 1.4; }
+
+  /* Startskärmen: reglerna och Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 14px 0; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  #reglerNere { margin-top: 16px; }
+
+  .resa { display: grid; gap: 10px; margin-bottom: 16px; }
+  .artikel { display: flex; gap: 12px; align-items: center; }
+  .artikel .bild { flex: none; width: 56px; height: 56px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 35%, transparent) center / cover no-repeat; }
+  .artikel .etikett { font-size: 14px; color: var(--dampad); }
+  .artikel .namn { font: 600 18px var(--text-typsnitt); line-height: 1.15; overflow-wrap: anywhere; }
+  .artikel .besk { font-size: 14px; color: var(--dampad); line-height: 1.25; }
+  .pil { text-align: center; font-size: 22px; color: var(--accent); line-height: 1; }
+
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+
+  .skicka { display: grid; gap: 10px; margin-bottom: 16px; }
+  .skicka h2 { margin: 0; font-size: 18px; }
+  .skicka label { font-weight: 600; }
+  .skicka textarea { font: inherit; font-size: 14px; color: var(--text); border: 2px solid var(--kant); border-radius: 14px; padding: 10px; background: var(--kort); resize: vertical; min-height: 110px; }
+  .skicka .last { margin: 0; font-size: 14px; color: var(--dampad); }
+  .skicka .last b { color: var(--text); }
+  .skicka .fel { margin: 0; font-size: 14px; color: var(--glod); }
+  .skicka .fel:empty, .skicka .last:empty { display: none; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 26px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Wikispeedruns <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="startskarm" id="start" hidden>
+    <div class="kort">
+      <div class="ikon" aria-hidden="true">🔗</div>
+      <p class="intro">Get from one Wikipedia article to another by clicking links. Fewest clicks wins.</p>
+    </div>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Tap Start to see where you begin and where you’re going, then Play. Wikispeedruns opens in a new tab.</li>
+        <li>Only click links inside the articles. No search, no back button tricks. Clicks and time are counted for you.</li>
+        <li>When you reach the goal, tap Share, come back here and paste the text.</li>
+        <li>Fewest clicks wins. With the same clicks, the faster time wins.</li>
+        <li>Medals compare you with the best on the Wikispeedruns leaderboard: gold for at most 1 click more than the best, silver for at most 3 more, bronze for getting there.</li>
+      </ol>
+      <p class="liten" id="reglerVecka"></p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <div id="spelet" hidden>
+    <div class="resa kort">
+      <div class="artikel">
+        <div class="bild" id="startbild"></div>
+        <div>
+          <div class="etikett">Start</div>
+          <div class="namn" id="startnamn"></div>
+          <div class="besk" id="startbesk"></div>
+        </div>
+      </div>
+      <div class="pil" aria-hidden="true">↓</div>
+      <div class="artikel">
+        <div class="bild" id="malbild"></div>
+        <div>
+          <div class="etikett">Goal</div>
+          <div class="namn" id="malnamn"></div>
+          <div class="besk" id="malbesk"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="knappar">
+      <a class="knapp" id="spela" target="_blank" rel="noopener">Play</a>
+    </div>
+
+    <div class="skicka kort">
+      <h2>Your result</h2>
+      <label for="inklistrat">Paste the text from Share</label>
+      <textarea id="inklistrat"></textarea>
+      <p class="last" id="last"></p>
+      <p class="fel" id="skickafel" aria-live="polite"></p>
+      <button class="knapp" id="sparaKnapp" type="button" disabled>Save my result</button>
+      <p class="liten" id="forstaTips">Only your first result counts.</p>
+    </div>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up</button>
+    <button class="knapp diskret" id="igen" type="button" hidden>Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s prompt</button>
+  </div>
+  <p class="liten" id="ovningTips">Practice prompts come from the Wikispeedruns archive. Play as many as you like, before or after this week’s.</p>
+  <p class="liten">The game itself is Wikispeedruns at wikispeedruns.com.</p>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Veckans lördag, ?lordag=ÅÅÅÅ-MM-DD för test. ?idag=ÅÅÅÅ-MM-DD låtsas att det är den dagen.
+// Kvartalets tema följer lördagens månad, eller ?kvartal=1–4 (vanner/vecka/tema.md).
+var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-11-13'])[1];
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor((+LORDAG.slice(5, 7) - 1) / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="wikispeedruns.js?v=1"></script>
+<script>
+// Wikispeedruns-veckan: alla spelar samma arkivprompt hela veckan och klistrar in delningstexten här.
+// Logiken ligger i wikispeedruns.js. Provsidan öppnar övningen; veckans prompt bara med ?vecka=1 (js/hemlig.js).
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var W = window.Wikispeedruns;
+  var testIdag = /[?&]idag=(\d{4}-\d\d-\d\d)/.exec(location.search);
+  function idag() {
+    if (testIdag) return testIdag[1];
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  var lordagText = 'Saturday ' + new Date(LORDAG + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  var sparNyckel = 'wikispeedruns:' + LORDAG;
+  var REGLER_SEDDA = 'wikispeedruns:regler-sedda';
+  // Veckans: s = { startad, klick, sek (null tills sparat), gavupp }. Övningen sparas inte.
+  var veckansS = Advent.lasa(sparNyckel, null) || { startad: false, klick: null, sek: null, gavupp: false };
+  var ovning = false, ovningsNr = -1, ovningS = null, P = null, lastRes = null;
+  var VECKANS = null;
+  function veckans() { return VECKANS || (VECKANS = W.veckans(Hemlig)); }
+  function s() { return ovning ? ovningS : veckansS; }
+
+  function klar() { return s().klick != null || s().gavupp; }
+  function veckanKlar() { return veckansS.klick != null || veckansS.gavupp; }
+  function veckanPagar() { return veckansS.startad && !veckanKlar(); }
+  function spara() { if (!ovning) Advent.spara(sparNyckel, veckansS); }
+
+  // Kort beskrivning och bild från Wikipedia. Går det inte att hämta blir det bara tomt.
+  function hamtaSammanfattning(titel, bildId, beskId) {
+    $(beskId).textContent = '';
+    $(bildId).style.backgroundImage = '';
+    if (!window.fetch) return;
+    fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(titel.replace(/ /g, '_')))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || P.start !== titel && P.mal !== titel) return;
+        if (d.description) $(beskId).textContent = d.description;
+        if (d.thumbnail && d.thumbnail.source) $(bildId).style.backgroundImage = 'url("' + d.thumbnail.source + '")';
+      })
+      .catch(function () {});
+  }
+
+  function visaPrompt() {
+    $('startnamn').textContent = P.start;
+    $('malnamn').textContent = P.mal;
+    $('spela').href = W.spelaLank(P.nr);
+    $('inklistrat').placeholder = 'WikiSpeedruns\n' + P.start + '\n7 🖱️\n95.3 ⏱️\nhttps://wikispeedruns.com/play/' + P.nr;
+    hamtaSammanfattning(P.start, 'startbild', 'startbesk');
+    hamtaSammanfattning(P.mal, 'malbild', 'malbesk');
+  }
+
+  // Reglerna står på startskärmen före rundan och fällda längst ner efter Start.
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s().startad && !klar();
+    if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    var stangd = !ovning && W.lage(LORDAG, idag()) === 'fore';
+    $('under').textContent = ovning ? 'Practice prompt #' + P.nr : 'This week’s prompt · week of ' + lordagText;
+    $('ovningsmarke').hidden = !ovning;
+    $('reglerVecka').textContent = ovning ? 'This is a practice prompt. Practice rounds don’t count.' :
+      'Everyone gets the same prompt from the Wikispeedruns archive this week. Only your first try counts.';
+    $('start').hidden = s().startad || klar();
+    placeraRegler();
+    $('startKnapp').disabled = stangd;
+    $('startKnapp').textContent = stangd ? 'Opens ' + lordagText : 'Start';
+    $('spelet').hidden = !s().startad || klar();
+    $('forstaTips').textContent = ovning ? 'Practice rounds don’t count.' : 'Only your first result counts.';
+    $('geUpp').hidden = !s().startad || klar();
+    $('geUpp').textContent = ovning ? 'Skip this one' : 'I give up';
+    // Övning före och efter veckans runda, inte mitt i.
+    $('igen').hidden = ovning ? !klar() : veckanPagar();
+    $('igen').textContent = ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || !Hemlig.vecka;
+    $('ovningTips').hidden = !ovning && veckanPagar();
+    ritaSlut();
+  }
+
+  var MEDALJ = { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' };
+  function ritaSlut() {
+    $('slut').hidden = !klar();
+    if (!klar()) return;
+    var t = s();
+    if (t.gavupp) {
+      $('slutRubrik').textContent = ovning ? 'Skipped' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = ovning ? 'Try another practice prompt.' : 'This week’s try doesn’t count.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    $('slutRubrik').textContent = 'Your result';
+    $('slutPoang').textContent = t.klick + (t.klick === 1 ? ' click' : ' clicks') + ' · ' + W.tid(t.sek);
+    $('slutText').textContent = MEDALJ[W.medalj(t.klick, P.min)] + ' The best on the leaderboard did it in ' + P.min + ' clicks.';
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function nollstallInklistring() {
+    $('inklistrat').value = '';
+    $('skickafel').textContent = '';
+    $('last').textContent = '';
+    $('sparaKnapp').disabled = true;
+    lastRes = null;
+  }
+
+  $('inklistrat').addEventListener('input', function () {
+    var t = $('inklistrat').value.trim();
+    $('skickafel').textContent = '';
+    $('last').textContent = '';
+    lastRes = null;
+    if (t) {
+      var r = W.lasDelning(t, P);
+      if (r.fel) $('skickafel').textContent = r.fel;
+      else {
+        lastRes = r;
+        $('last').textContent = 'We read: ';
+        $('last').appendChild(document.createElement('b')).textContent = r.klick + (r.klick === 1 ? ' click' : ' clicks') + ' · ' + W.tid(r.sek);
+      }
+    }
+    $('sparaKnapp').disabled = !lastRes;
+  });
+
+  $('startKnapp').addEventListener('click', function () {
+    if (!ovning && W.lage(LORDAG, idag()) === 'fore') return;
+    if (!ovning && !P.nr) { P = veckans(); visaPrompt(); }
+    s().startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    spara();
+    rita();
+    window.scrollTo(0, 0);
+  });
+  $('sparaKnapp').addEventListener('click', function () {
+    if (!lastRes || klar()) return;
+    s().klick = lastRes.klick;
+    s().sek = lastRes.sek;
+    spara();
+    rita();
+    window.scrollTo(0, 0);
+  });
+  $('geUpp').addEventListener('click', function () {
+    if (ovning) { ovningS.gavupp = true; rita(); return; }
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) { veckansS.gavupp = true; spara(); rita(); window.scrollTo(0, 0); } });
+  });
+
+  // Övningen tar en annan prompt än förra gången. ?ovning=N öppnar övningsprompt N (1–20) första gången, för test.
+  var testOvning = /[?&]ovning=(\d+)/.exec(location.search);
+  function nyOvning() {
+    var nr;
+    if (testOvning && +testOvning[1] >= 1 && +testOvning[1] <= W.OVNING.length) { nr = +testOvning[1] - 1; testOvning = null; }
+    else do nr = Math.floor(Math.random() * W.OVNING.length); while (W.OVNING.length > 1 && nr === ovningsNr);
+    ovningsNr = nr;
+    ovning = true;
+    ovningS = { startad: false, klick: null, sek: null, gavupp: false };
+    P = W.OVNING[nr];
+    nollstallInklistring();
+    visaPrompt();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  function tillVeckans() {
+    ovning = false;
+    // Veckans prompt läses först när den är öppen, så att den inte syns i förväg.
+    P = W.lage(LORDAG, idag()) === 'fore' ? { nr: 0, start: '', mal: '', min: 0 } : veckans();
+    nollstallInklistring();
+    if (P.nr) visaPrompt();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+
+  // Reglerna är öppna tills man har tryckt Start en gång.
+  $('regler').open = !Advent.lasa(REGLER_SEDDA, false);
+  if (Hemlig.vecka) tillVeckans(); else nyOvning();
+})();
+</script>
+</body>
+</html>
