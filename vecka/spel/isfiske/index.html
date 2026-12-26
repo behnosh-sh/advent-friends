@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ice Fishing</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .matare .bradska b { color: #FFB4A6; }
+
+  /* Sjön från sidan: luften ovanför isen är genomskinlig så att kvartalets bakgrund syns. */
+  .sjo {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 420px, calc((100svh - 250px) * 100 / 93));
+    margin: 0 auto;
+    aspect-ratio: 100 / 93;
+    border-radius: 18px;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: pointer;
+  }
+  .sjo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    background: color-mix(in srgb, var(--himmel) 72%, transparent); color: var(--himmel-text); text-align: center;
+    pointer-events: none; animation: tona .35s ease-out;
+  }
+  .lager b { font: 600 11cqw var(--text-typsnitt); }
+  .lager span { font-size: 5.5cqw; font-weight: 600; }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+
+  .tips { margin: 8px 0 10px; min-height: 1.4em; text-align: center; font-size: 14px; color: var(--himmel-dampad); }
+  .tips b { color: var(--himmel-text); font-weight: 600; }
+
+  .styr { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--himmel); touch-action: manipulation; }
+  .styr .knapp { width: 100%; padding: 16px 10px; font-size: 18px; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .forsoken { width: 100%; max-width: 340px; margin: 10px auto 6px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .forsoken td { padding: 6px 4px; border-top: 1px solid rgba(255,255,255,.1); text-align: right; }
+  .forsoken td:first-child { text-align: left; }
+  .forsoken .bast td { color: var(--accent); font-weight: 600; }
+  .fangst { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2px; margin: 8px auto 2px; max-width: 340px; }
+
+  /* Små fiskar i listor: kropp och stjärt i artens färg. */
+  .fisk { position: relative; display: inline-block; width: 18px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
+  .fisk::after { content: ""; position: absolute; right: -5px; top: 0; border: 4px solid transparent; border-right: 6px solid var(--c); border-left: 0; }
+
+  .regler { margin-top: 16px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .regler ul { margin: 6px 0 0; padding-left: 0; list-style: none; line-height: 1.6; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Ice Fishing <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div id="tidRuta"><span>Time</span><b id="tid">30.0</b></div>
+    <div><span>Fish</span><b id="antal">0</b></div>
+    <div><span>Attempt</span><b id="forsok">1 of 3</b></div>
+  </div>
+
+  <div class="sjo" id="sjo">
+    <canvas id="duk" aria-label="A frozen lake seen from the side, with fish swimming under the ice"></canvas>
+    <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
+  </div>
+  <p class="tips" id="tips" aria-live="polite"></p>
+
+  <div class="styr" id="styr">
+    <button class="knapp" id="knapp" type="button">Start</button>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <div class="fangst" id="slutFangst" aria-hidden="true"></div>
+    <table class="forsoken" id="forsoken"></table>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <details class="regler kort">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>You have 30 seconds. Catch as many fish as you can.</li>
+      <li>Tap the lake (or press the space bar) to drop the hook. It sinks straight down through the hole and catches the first fish it touches.</li>
+      <li>Then it’s reeled up. You can drop it again when the hook is back in the hole.</li>
+      <li>Deep fish are big and slow, so they’re easy to hit but take longer to reel up. Fish near the ice are small and quick.</li>
+      <li>The hook takes a moment to sink, so drop it before the fish reaches the hole. The deeper the fish, the earlier.</li>
+      <li>Watch out for old boots. They’re slow to reel up and don’t count.</li>
+      <li>A fish that’s on the hook when time runs out still counts.</li>
+      <li>You get 3 attempts on this week’s lake, and the best one counts. Most fish wins. In a tie, the heaviest catch wins.</li>
+    </ol>
+    <ul id="arter"></ul>
+    <p class="liten">Everyone gets the same lake this week. Practice on other lakes as much as you like, before or after. If you leave the page, the clock stops. If you reload in the middle of an attempt, that attempt ends there.</p>
+  </details>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s lake</button>
+  </div>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = T[0];
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="isfiske.js?v=1"></script>
+<script>
+// Ice Fishing: 30 sekunder, släpp kroken i rätt ögonblick. Logiken ligger i isfiske.js.
+// Samma sjö för alla under en vecka (lördag–fredag), frö 'isfiske-<lördagens datum>'. Tre försök, bästa räknas.
+(function () {
+  var I = window.Isfiske;
+  var $ = function (id) { return document.getElementById(id); };
+  var reduceraRorelse = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Artens färger: [kropp, rygg/ränder, fenor].
+  var FARG = [
+    ['#C9D2D8', '#8C9AA6', '#D9534F'],   // roach
+    ['#B7BE55', '#3E4A1E', '#E07A3A'],   // perch
+    ['#DCE6EE', '#7F9AAE', '#AFC1CF'],   // whitefish
+    ['#B3B496', '#5F6450', '#8E9075'],   // zander
+    ['#7E9A48', '#3F5424', '#C9C27A']    // pike
+  ];
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'isfiske:' + vecka;
+
+  // s = { fiskar, forsok: [resultat], pagaende: null | { tryck: [steg], n } }
+  var s, ovning = false;
+  var f = null;            // försöket som pågår
+  var tryck = [];
+  var start = 0;           // Date.now() när försöket började (flyttas fram efter en paus)
+  var bubblor = [];        // texter som stiger upp från vaket: { text, t0 }
+  var svanstid = 0;        // för animation när inget försök pågår
+
+  function nyttLage(fiskar) { return { fiskar: fiskar, forsok: [], pagaende: null }; }
+  function veckansLage() {
+    var fiskar = I.sjo(Advent.skapaSlump('isfiske-' + vecka));
+    var sparat = Advent.lasa(sparNyckel, null);
+    var lage = nyttLage(fiskar);
+    if (sparat && sparat.forsok) { lage.forsok = sparat.forsok; lage.pagaende = sparat.pagaende || null; }
+    return lage;
+  }
+  function spara() {
+    if (ovning) return;
+    Advent.spara(sparNyckel, { forsok: s.forsok, pagaende: s.pagaende });
+  }
+  // Ett försök som pågick när sidan stängdes räknas som slut där (med trycken fram till dess).
+  function avslutaPagaende() {
+    if (!s.pagaende) return;
+    var klart = I.spelaUpp(s.fiskar, s.pagaende.tryck, s.pagaende.n);
+    if (!klart.klar && klart.krok.fisk && !klart.krok.fisk.stovel) klart.fangst.push(klart.krok.fisk);
+    s.forsok.push(I.resultat(klart));
+    s.pagaende = null;
+    spara();
+  }
+  function allaKlara() { return !ovning && s.forsok.length >= I.FORSOK; }
+
+  // ---------- Ritning ----------
+  var duk = $('duk'), ctx = duk.getContext('2d'), sjoEl = $('sjo');
+  var bredd = 0, hojd = 0, skala = 1, dpr = 1;
+  var LUFT = 2.4;          // rutor luft ovanför isen
+  var DJUP = 6.9;          // rutor vatten under isytan
+  var farger = {};
+  function lasFarger() {
+    var cs = getComputedStyle(document.documentElement);
+    farger.accent = cs.getPropertyValue('--accent').trim() || '#F2A93B';
+    farger.himmel = cs.getPropertyValue('--himmel').trim() || '#3A2219';
+  }
+  function storlek() {
+    var r = sjoEl.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    bredd = r.width; hojd = r.height;
+    if (!bredd) return;
+    duk.width = Math.round(bredd * dpr); duk.height = Math.round(hojd * dpr);
+    skala = bredd / (2 * I.HALV);
+    rita();
+  }
+  function px(x) { return (x + I.HALV) * skala; }
+  function py(y) { return (y + LUFT) * skala; }
+
+  function ritaLuftOchIs() {
+    // Granar långt bort på stranden, i en mörkare ton av himlen.
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    var granar = [[-4.6, .9], [-4.0, 1.25], [-3.3, .8], [3.0, .95], [3.6, 1.35], [4.3, 1.0], [4.9, .7]];
+    granar.forEach(function (g) {
+      var gx = px(g[0]), bas = py(-0.25), h = g[1] * skala;
+      ctx.beginPath();
+      ctx.moveTo(gx, bas - h); ctx.lineTo(gx + h * .32, bas); ctx.lineTo(gx - h * .32, bas); ctx.closePath();
+      ctx.fill();
+    });
+    // Isen: snövit yta och ett genomskinligt blått lager under, vaket i mitten.
+    var vak = 0.38;
+    ctx.fillStyle = '#EAF2F8';
+    ctx.fillRect(0, py(-0.3), px(-vak), skala * 0.12);
+    ctx.fillRect(px(vak), py(-0.3), bredd - px(vak), skala * 0.12);
+    ctx.fillStyle = '#B9D3E4';
+    ctx.fillRect(0, py(-0.18), px(-vak), skala * 0.2);
+    ctx.fillRect(px(vak), py(-0.18), bredd - px(vak), skala * 0.2);
+  }
+
+  function ritaVatten() {
+    var g = ctx.createLinearGradient(0, py(0), 0, hojd);
+    g.addColorStop(0, '#24607F'); g.addColorStop(.55, '#173F5A'); g.addColorStop(1, '#0D2638');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, py(0.02), bredd, hojd - py(0.02));
+    // Ljus som faller ner genom vaket.
+    var lj = ctx.createLinearGradient(0, py(0), 0, py(4.5));
+    lj.addColorStop(0, 'rgba(200,230,250,.22)'); lj.addColorStop(1, 'rgba(200,230,250,0)');
+    ctx.fillStyle = lj;
+    ctx.beginPath();
+    ctx.moveTo(px(-0.38), py(0.02)); ctx.lineTo(px(0.38), py(0.02)); ctx.lineTo(px(1.3), py(4.5)); ctx.lineTo(px(-1.3), py(4.5)); ctx.closePath();
+    ctx.fill();
+    // Botten: sand, stenar och vass som vajar.
+    ctx.fillStyle = '#3B3324';
+    ctx.beginPath();
+    ctx.moveTo(0, py(6.55));
+    for (var i = 0; i <= 20; i++) ctx.lineTo(px(-I.HALV + i / 2), py(6.5 + Math.sin(i * 1.7) * 0.08));
+    ctx.lineTo(bredd, hojd); ctx.lineTo(0, hojd); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4C4433';
+    [[-3.6, .22], [-1.9, .15], [2.2, .25], [4.1, .17]].forEach(function (st) {
+      ctx.beginPath(); ctx.ellipse(px(st[0]), py(6.55), st[1] * skala * 1.4, st[1] * skala, 0, Math.PI, 0); ctx.fill();
+    });
+    var t = reduceraRorelse ? 0 : svanstid;
+    ctx.strokeStyle = '#2E5A3A';
+    ctx.lineWidth = Math.max(2, skala * 0.07);
+    ctx.lineCap = 'round';
+    [-4.3, -4.1, -2.7, 1.4, 1.6, 3.4, 3.6, 3.8].forEach(function (vx, i) {
+      var h = 0.9 + (i % 3) * 0.35, b = Math.sin(t * 1.3 + i) * 0.18;
+      ctx.beginPath();
+      ctx.moveTo(px(vx), py(6.55));
+      ctx.quadraticCurveTo(px(vx + b * .5), py(6.55 - h * .5), px(vx + b), py(6.55 - h));
+      ctx.stroke();
+    });
+  }
+
+  // Fisken ritas med huvudet åt `rikt` (1 = höger). vinkel för en fisk som hänger på kroken.
+  function ritaFisk(fi, X, Y, rikt, vinkel, sprattel) {
+    var L = I.langd(fi) * skala;
+    ctx.save();
+    ctx.translate(X, Y);
+    if (vinkel) ctx.rotate(vinkel);
+    ctx.scale(rikt, 1);
+    if (fi.stovel) {
+      // En gammal stövel: skaft upp, foten åt rikt.
+      ctx.fillStyle = '#5A3A28';
+      ctx.beginPath();
+      ctx.moveTo(-L * .45, -L * .55); ctx.lineTo(-L * .05, -L * .55); ctx.lineTo(-L * .02, -L * .05);
+      ctx.quadraticCurveTo(L * .5, -L * .02, L * .5, L * .22); ctx.lineTo(-L * .48, L * .22); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#3E281B';
+      ctx.fillRect(-L * .5, L * .16, L * 1.0, L * .08);
+      ctx.fillRect(-L * .48, -L * .6, L * .46, L * .08);
+      ctx.restore();
+      return;
+    }
+    var c = FARG[fi.art], H = L * (fi.art === 4 ? 0.15 : fi.art === 1 ? 0.24 : 0.21);
+    var vift = sprattel ? Math.sin(svanstid * 30) * 0.5 : Math.sin(svanstid * 9 + fi.id) * 0.18;
+    // Stjärten.
+    ctx.fillStyle = c[2];
+    ctx.beginPath();
+    ctx.moveTo(-L * .42, 0);
+    ctx.lineTo(-L * .62, -H * (1 + vift));
+    ctx.lineTo(-L * .58, 0);
+    ctx.lineTo(-L * .62, H * (1 - vift));
+    ctx.closePath();
+    ctx.fill();
+    // Ryggfenan.
+    ctx.beginPath();
+    ctx.moveTo(-L * .12, -H * .8); ctx.lineTo(L * .02, -H * 1.35); ctx.lineTo(L * .12, -H * .85); ctx.closePath();
+    ctx.fill();
+    // Kroppen med mörkare rygg.
+    ctx.fillStyle = c[0];
+    ctx.beginPath(); ctx.ellipse(0, 0, L * .46, H, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = c[1];
+    ctx.globalAlpha = .55;
+    ctx.fillRect(-L * .5, -H * 1.1, L, H * .7);
+    ctx.globalAlpha = 1;
+    if (fi.art === 1 || fi.art === 3) {
+      // Ränder på abborre och gös.
+      ctx.fillStyle = c[1];
+      ctx.globalAlpha = fi.art === 1 ? .7 : .35;
+      for (var i = 0; i < 5; i++) ctx.fillRect(-L * .3 + i * L * .13, -H, L * .045, H * 1.5);
+      ctx.globalAlpha = 1;
+    }
+    if (fi.art === 4) {
+      // Gäddans ljusa fläckar.
+      ctx.fillStyle = c[2];
+      for (var k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(-L * .3 + k * L * .1, (k % 2 ? -.25 : .2) * H, L * .022, H * .14, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.restore();
+    // Öga.
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(L * .3, -H * .2, Math.max(1.5, H * .22), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(L * .31, -H * .2, Math.max(1, H * .12), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function ritaFiskare() {
+    // En liten figur på en pall till vänster om vaket, med ett kort pimpelspö över hålet.
+    var ac = farger.accent, sx = px(-1.35), is = py(-0.3), u = skala;
+    ctx.fillStyle = '#6B4A33';
+    ctx.fillRect(sx - u * .28, is - u * .42, u * .56, u * .42);       // pallen
+    ctx.fillStyle = '#2E3B4E';
+    ctx.beginPath();                                                   // kroppen i jacka
+    ctx.moveTo(sx - u * .3, is - u * .42); ctx.lineTo(sx + u * .3, is - u * .42);
+    ctx.lineTo(sx + u * .22, is - u * 1.15); ctx.quadraticCurveTo(sx, is - u * 1.3, sx - u * .22, is - u * 1.15);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2E3B4E';
+    ctx.fillRect(sx + u * .1, is - u * .5, u * .55, u * .16);         // låret
+    ctx.fillRect(sx + u * .5, is - u * .5, u * .16, u * .5);          // benet
+    ctx.fillStyle = '#F1D2B6';
+    ctx.beginPath(); ctx.arc(sx + u * .04, is - u * 1.42, u * .22, 0, Math.PI * 2); ctx.fill();   // ansiktet
+    ctx.fillStyle = ac;                                                // mössan i kvartalets accentfärg
+    ctx.beginPath(); ctx.arc(sx + u * .02, is - u * 1.5, u * .23, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx + u * .02, is - u * 1.8, u * .08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(sx - u * .23, is - u * 1.52, u * .5, u * .08);
+    // Armen och spöet.
+    ctx.strokeStyle = '#2E3B4E'; ctx.lineWidth = u * .14; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx + u * .1, is - u * 1.0); ctx.lineTo(sx + u * .55, is - u * .85); ctx.stroke();
+    ctx.strokeStyle = '#C9A26B'; ctx.lineWidth = Math.max(2, u * .06);
+    ctx.beginPath(); ctx.moveTo(sx + u * .5, is - u * .8); ctx.lineTo(px(0), py(-1.05)); ctx.stroke();
+  }
+
+  function ritaKrok(k, t) {
+    var hx = px(0), hy = py(k.y);
+    // Linan från spöets topp.
+    ctx.strokeStyle = 'rgba(240,245,250,.75)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px(0), py(-1.05)); ctx.lineTo(hx, hy); ctx.stroke();
+    // Fisken på kroken hänger med huvudet upp och sprattlar.
+    if (k.fisk) {
+      var L = I.langd(k.fisk) * skala;
+      if (k.fisk.stovel) ritaFisk(k.fisk, hx, hy + L * .55, 1, 0, false);
+      else ritaFisk(k.fisk, hx + Math.sin(svanstid * 14) * skala * .05, hy + L * .3, 1, -Math.PI / 2, true);
+    }
+    // Kroken.
+    ctx.strokeStyle = '#D6DCE2';
+    ctx.lineWidth = Math.max(1.5, skala * .05);
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - skala * .02);
+    ctx.lineTo(hx, hy + skala * .14);
+    ctx.arc(hx - skala * .07, hy + skala * .14, skala * .07, 0, Math.PI, false);
+    ctx.stroke();
+    // Ett litet flöte/pirk i accentfärg ovanför kroken.
+    ctx.fillStyle = farger.accent;
+    ctx.beginPath(); ctx.ellipse(hx, hy - skala * .08, skala * .05, skala * .09, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function ritaBubblor(t) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    bubblor = bubblor.filter(function (b) { return t - b.t0 < 1.3; });
+    bubblor.forEach(function (b) {
+      var a = (t - b.t0) / 1.3;
+      ctx.globalAlpha = 1 - a * a;
+      ctx.font = '600 ' + Math.round(skala * .36) + 'px "Work Sans", system-ui, sans-serif';
+      var y = py(-0.75) - a * skala * .9;
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.45)';
+      ctx.strokeText(b.text, px(1.7), y);
+      ctx.fillStyle = b.farg || '#fff';
+      ctx.fillText(b.text, px(1.7), y);
+    });
+    ctx.restore();
+  }
+
+  function rita() {
+    if (!bredd) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, bredd, hojd);
+    var t = f ? f.tid() : 0;
+    ritaVatten();
+    var tagna = f ? f.tagna : {};
+    s.fiskar.forEach(function (fi) {
+      if (tagna[fi.id] || !I.synlig(fi, t)) return;
+      ritaFisk(fi, px(I.x(fi, t)), py(I.djup(fi)), fi.fart > 0 ? 1 : -1, 0, false);
+    });
+    ritaLuftOchIs();
+    ritaFiskare();
+    ritaKrok(f ? f.krok : { y: I.VILA, fisk: null }, t);
+    ritaBubblor(performance.now() / 1000);
+  }
+
+  // ---------- Text och knappar ----------
+  function kg(v) { return v.toFixed(2) + ' kg'; }
+  function fiskText(n) { return n + ' fish'; }
+  function uppdatera() {
+    var kvar = f ? Math.max(0, I.TID - f.tid()) : I.TID;
+    $('tid').textContent = kvar.toFixed(1);
+    $('tidRuta').classList.toggle('bradska', !!f && kvar <= 5);
+    $('antal').textContent = f ? f.fangst.length : !s.forsok.length ? 0 : (ovning ? s.forsok[s.forsok.length - 1] : I.basta(s.forsok)).fiskar;
+    $('forsok').textContent = ovning ? 'Practice' : Math.min(s.forsok.length + (f ? 0 : 1), I.FORSOK) + ' of ' + I.FORSOK;
+    $('under').textContent = ovning ? 'Practice lake' : 'This week’s lake · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    var knapp = $('knapp');
+    $('styr').hidden = allaKlara() && !f;
+    if (f) {
+      knapp.textContent = 'Drop the hook';
+      knapp.disabled = !f.kanSlappa();
+      $('tips').textContent = f.kanSlappa() ? 'Tap the lake or the button to drop the hook.' : f.krok.lage === 'sjunker' ? 'Sinking…' : f.krok.fisk ? (f.krok.fisk.stovel ? 'An old boot. Reeling it up…' : 'Fish on! Reeling it up…') : 'Nothing there. Reeling up…';
+    } else {
+      knapp.disabled = false;
+      knapp.textContent = ovning ? (s.forsok.length ? 'Fish this lake again' : 'Start') : 'Start attempt ' + (s.forsok.length + 1) + ' of ' + I.FORSOK;
+      $('tips').textContent = allaKlara() ? '' : ovning ? 'The clock starts when you tap Start.' :
+        s.forsok.length ? 'Best so far: ' + fiskText(I.basta(s.forsok).fiskar) + '. The best of ' + I.FORSOK + ' attempts counts.' :
+        'You get ' + I.FORSOK + ' attempts and the best one counts. The clock starts when you tap Start.';
+    }
+    $('igen').textContent = ovning ? 'New practice lake' : 'Practice';
+    $('igen').hidden = !!f;
+    $('tillVeckans').hidden = !ovning || !!f;
+    ritaSlut();
+  }
+
+  function fiskIkoner(el, arter) {
+    el.innerHTML = '';
+    arter.forEach(function (a) {
+      var i = document.createElement('i');
+      i.className = 'fisk';
+      i.style.setProperty('--c', FARG[a][0]);
+      i.title = I.ARTER[a].namn;
+      el.appendChild(i);
+    });
+  }
+  function ritaSlut() {
+    var visa = !f && s.forsok.length > 0 && (ovning || allaKlara());
+    $('slut').hidden = !visa;
+    if (!visa) return;
+    var b = ovning ? s.forsok[s.forsok.length - 1] : I.basta(s.forsok);
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All ' + I.FORSOK + ' attempts done';
+    $('slutPoang').textContent = fiskText(b.fiskar) + ' · ' + kg(b.vikt);
+    fiskIkoner($('slutFangst'), b.arter);
+    var t = $('forsoken');
+    t.innerHTML = '';
+    t.hidden = ovning;
+    if (!ovning) s.forsok.forEach(function (r, i) {
+      var tr = document.createElement('tr');
+      if (r === b) tr.className = 'bast';
+      [ 'Attempt ' + (i + 1), fiskText(r.fiskar), kg(r.vikt), r.bom ? r.bom + ' missed' : '' ].forEach(function (x) {
+        var td = document.createElement('td'); td.textContent = x; tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    $('slutInfo').textContent = (b.stovlar ? b.stovlar + (b.stovlar === 1 ? ' boot' : ' boots') + ' on the hook. ' : '') +
+      (ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.');
+  }
+
+  function visaLager(stor, text, ms) {
+    $('lagerStor').textContent = stor;
+    $('lagerText').textContent = text || '';
+    $('lager').hidden = false;
+    clearTimeout(visaLager.t);
+    visaLager.t = setTimeout(function () { $('lager').hidden = true; }, ms || 1400);
+  }
+
+  // ---------- Spelet ----------
+  var loop = false;
+  function starta() {
+    if (f || allaKlara()) return;
+    $('lager').hidden = true;
+    f = I.nyttForsok(s.fiskar);
+    tryck = [];
+    start = Date.now();
+    if (!ovning) { s.pagaende = { tryck: tryck, n: 0 }; spara(); }
+    uppdatera();
+  }
+  // Kör simuleringen fram till klockans tid. Under en paus står Advent.klockaNu() still.
+  function framTill() {
+    var mal = Math.min(I.STEG_PER_FORSOK, Math.floor((Advent.klockaNu() - start) / 1000 / I.STEG));
+    while (f.n < mal && !f.klar) {
+      f.steg();
+      if (f.handelse === 'upp') {
+        var fi = f.fangst[f.fangst.length - 1];
+        bubblor.push({ text: '+1 ' + I.ARTER[fi.art].namn, t0: performance.now() / 1000, farg: '#fff' });
+        if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) { /* ignorera */ } }
+      } else if (f.handelse === 'stovel') bubblor.push({ text: 'A boot!', t0: performance.now() / 1000, farg: '#FFB4A6' });
+      else if (f.handelse === 'bom') bubblor.push({ text: 'Missed', t0: performance.now() / 1000, farg: 'rgba(255,255,255,.7)' });
+    }
+  }
+  function slapp() {
+    if (!f) return;
+    framTill();
+    if (!f.kanSlappa()) return;
+    f.slapp();
+    tryck.push(f.n);
+    if (!ovning) { s.pagaende.n = f.n; spara(); }
+    uppdatera();
+  }
+  function forsokKlart() {
+    var r = I.resultat(f);
+    s.forsok.push(r);
+    s.pagaende = null;
+    spara();
+    f = null;
+    var sista = !ovning && s.forsok.length >= I.FORSOK;
+    visaLager(fiskText(r.fiskar), "Time’s up! " + kg(r.vikt), 1800);
+    uppdatera();
+    if (sista || ovning) setTimeout(function () { if (!f) $('slut').scrollIntoView({ behavior: reduceraRorelse ? 'auto' : 'smooth', block: 'center' }); }, 1200);
+  }
+  function gang(nu) {
+    svanstid = nu / 1000;
+    if (f) {
+      framTill();
+      if (!ovning && s.pagaende) s.pagaende.n = f.n;
+      if (f.klar) forsokKlart();
+      else uppdatera();
+    }
+    rita();
+    requestAnimationFrame(gang);
+  }
+
+  Advent.pausKlocka({
+    gar: function () { return !!f && !f.klar; },
+    flytta: function (ms) { start += ms; },
+    nyckel: function () { return null; }
+  });
+  // Läget sparas när sidan göms, så att en omladdning avslutar försöket just där.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && f && !ovning) { s.pagaende.n = f.n; spara(); }
+  });
+  window.addEventListener('pagehide', function () { if (f && !ovning) { s.pagaende.n = f.n; spara(); } });
+
+  sjoEl.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (f) slapp();
+  });
+  sjoEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  $('knapp').addEventListener('click', function () { if (f) slapp(); else starta(); });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (t && (t.closest('summary, .fragaruta-bakgrund') || (t.closest('button') && t.id !== 'knapp'))) return;
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (f) slapp(); else if (!allaKlara()) starta();
+    }
+  });
+
+  function borja(lage, ov) {
+    f = null; tryck = []; bubblor = [];
+    ovning = ov;
+    s = lage;
+    if (!ov) avslutaPagaende();
+    $('lager').hidden = true;
+    uppdatera();
+    rita();
+    window.scrollTo(0, 0);
+  }
+  $('igen').addEventListener('click', function () { borja(nyttLage(I.sjo(Advent.nySlump())), true); });
+  $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
+
+  // Arterna i reglerna, grundast först.
+  I.ARTER.forEach(function (A, i) {
+    var li = document.createElement('li');
+    var ik = document.createElement('i'); ik.className = 'fisk'; ik.style.setProperty('--c', FARG[i][0]);
+    li.appendChild(ik);
+    li.appendChild(document.createTextNode(A.namn[0].toUpperCase() + A.namn.slice(1) + ', ' + A.vikt[0].toFixed(1) + '–' + A.vikt[1].toFixed(1) + ' kg' + (i === 0 ? ' (just under the ice)' : i === 4 ? ' (near the bottom)' : '')));
+    $('arter').appendChild(li);
+  });
+
+  lasFarger();
+  borja(veckansLage(), false);
+  window.addEventListener('resize', storlek);
+  if (window.ResizeObserver) new ResizeObserver(storlek).observe(sjoEl);
+  storlek();
+  if (!loop) { loop = true; requestAnimationFrame(gang); }
+})();
+</script>
+</body>
+</html>
