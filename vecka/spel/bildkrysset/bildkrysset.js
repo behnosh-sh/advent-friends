@@ -93,8 +93,42 @@
     return true;
   }
 
+  // Hur siffrorna för en rad eller kolumn ska visas. v[i] = 0 tom, 1 fylld, 2 kryss.
+  // fel: raden kan inte längre stämma med siffrorna (för många fyllda, för lång följd, kryss i vägen).
+  // klar[j]: siffra j är klar, dvs. dess följd är fylld och avgränsad av kanten eller kryss, räknat från
+  // radens början eller slut. Stämmer hela raden är alla siffror klara.
+  function linjeLage(sif, v) {
+    var n = v.length, klar = sif.map(function () { return false; });
+    var fel = losRad(sif, v.map(function (x) { return x === 1 ? 1 : x === 2 ? 0 : -1; })) === null;
+    if (fel) return { fel: true, klar: klar };
+    if (siffror(v.map(function (x) { return x === 1 ? 1 : 0; })).join() === sif.join()) {
+      return { fel: false, klar: klar.map(function () { return true; }) };
+    }
+    // Från början: hoppa över kryss, läs en följd som slutar vid kant eller kryss.
+    var p = 0, j = 0, e;
+    while (j < sif.length) {
+      while (p < n && v[p] === 2) p++;
+      if (p >= n || v[p] !== 1) break;
+      for (e = p; e < n && v[e] === 1; e++);
+      if (!(e === n || v[e] === 2) || e - p !== sif[j]) break;
+      klar[j++] = true;
+      p = e;
+    }
+    // Från slutet, på samma sätt.
+    p = n - 1; j = sif.length - 1;
+    while (j >= 0) {
+      while (p >= 0 && v[p] === 2) p--;
+      if (p < 0 || v[p] !== 1) break;
+      for (e = p; e >= 0 && v[e] === 1; e--);
+      if (!(e < 0 || v[e] === 2) || p - e !== sif[j]) break;
+      klar[j--] = true;
+      p = e;
+    }
+    return { fel: false, klar: klar };
+  }
+
   rot.Bildkrysset = {
-    siffror: siffror, franText: franText, kanter: kanter, losRad: losRad, los: los, stammer: stammer
+    siffror: siffror, franText: franText, kanter: kanter, losRad: losRad, los: los, stammer: stammer, linjeLage: linjeLage
   };
   if (typeof module !== 'undefined') module.exports = rot.Bildkrysset;
 })(typeof window !== 'undefined' ? window : globalThis);

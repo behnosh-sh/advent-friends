@@ -36,10 +36,18 @@
     font-variant-numeric: tabular-nums;
   }
   .hörn { grid-row: 1; grid-column: 1; }
-  .ksif { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: calc(var(--r) * .1); padding-bottom: calc(var(--r) * .18); color: var(--himmel-text); }
-  .rsif { display: flex; justify-content: flex-end; align-items: center; gap: calc(var(--r) * .26); padding-right: calc(var(--r) * .24); color: var(--himmel-text); }
-  .ksif.klar, .rsif.klar { color: var(--himmel-dampad); opacity: .5; }
-  .ksif.aktiv, .rsif.aktiv { color: var(--accent); opacity: 1; }
+  /* Siffrorna: en svag rand per rad och kolumn så att man ser vilka siffror som hör ihop,
+     och en tydligare kant var femte rad/kolumn som i rutnätet. */
+  .ksif, .rsif { display: flex; align-items: center; color: var(--himmel-text); background: rgba(255,255,255,.07); }
+  .ksif { flex-direction: column; justify-content: flex-end; gap: calc(var(--r) * .06); padding: calc(var(--r) * .2) 0 calc(var(--r) * .14);
+          margin: 0 1px 3px; border-radius: calc(var(--r) * .2) calc(var(--r) * .2) 0 0; }
+  .rsif { justify-content: flex-end; gap: calc(var(--r) * .2); padding: 0 calc(var(--r) * .2) 0 calc(var(--r) * .26);
+          margin: 1px 3px 1px 0; border-radius: calc(var(--r) * .2) 0 0 calc(var(--r) * .2); }
+  .ksif.s5 { margin-left: 3px; } .rsif.s5 { margin-top: 3px; }
+  .ksif span, .rsif span { transition: opacity .15s; }
+  .ksif span.klar, .rsif span.klar { opacity: .3; }
+  .ksif.fel, .rsif.fel { color: #FF8F80; background: rgba(255,110,90,.16); }
+  .ksif.aktiv, .rsif.aktiv { background: color-mix(in srgb, var(--accent) 22%, transparent); }
   .ruta {
     position: relative;
     background: var(--kort);
@@ -151,7 +159,7 @@
       <li>The numbers next to each row and above each column tell you how many filled squares there are, in order. <b>3 1</b> means three filled squares in a row, at least one empty square, then one more filled square.</li>
       <li>Tap a square to fill it. Switch to Cross out to mark squares you know are empty. Crosses are only reminders for you.</li>
       <li>Drag your finger along a row or column to fill or cross out several squares at once. Tap a filled square again to clear it.</li>
-      <li>Numbers turn pale when their row or column matches. Nobody checks your squares along the way.</li>
+      <li>A number turns pale when its stretch of filled squares is done, closed off by the edge or a cross. If a row or column can no longer match its numbers, they turn red. Nobody checks your squares against the picture.</li>
       <li>When every row and column matches, the picture appears. Each picture has exactly one solution, and you never need to guess.</li>
       <li>There are two pictures: 10×10 and 15×15. The clock stops between them. Fastest total time wins.</li>
       <li>Gold for 6:00 or less, silver for 10:00, bronze for 15:00.</li>
@@ -192,7 +200,7 @@
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="bilder.js?v=1"></script>
-<script src="bildkrysset.js?v=1"></script>
+<script src="bildkrysset.js?v=2"></script>
 <script>
 // Picture Cross: två bilder (10×10 och 15×15), sammanlagd tid. Logiken i bildkrysset.js, bilderna i bilder.js.
 // Rutornas läge: 0 = tom, 1 = fylld, 2 = kryss.
@@ -271,7 +279,7 @@
     p.appendChild(horn);
     kant.kolumner.forEach(function (sif, x) {
       var el = document.createElement('div');
-      el.className = 'ksif';
+      el.className = 'ksif' + (x % 5 === 0 && x ? ' s5' : '');
       el.id = 'k' + x;
       el.style.gridColumn = x + 2;
       el.style.gridRow = 1;
@@ -280,7 +288,7 @@
     });
     kant.rader.forEach(function (sif, y) {
       var el = document.createElement('div');
-      el.className = 'rsif';
+      el.className = 'rsif' + (y % 5 === 0 && y ? ' s5' : '');
       el.id = 'r' + y;
       el.style.gridColumn = 1;
       el.style.gridRow = y + 2;
@@ -320,12 +328,21 @@
       el.setAttribute('aria-label', 'Row ' + (y + 1) + ', column ' + (x + 1) + (f ? ', filled' : v[i] === 2 ? ', crossed out' : ''));
     }
     nyRuta = {};
-    // Siffror som stämmer blir bleka.
-    var fy = fyllda();
-    kant.rader.forEach(function (sif, y) { $('r' + y).classList.toggle('klar', K.siffror(fy[y]).join() === sif.join()); });
-    kant.kolumner.forEach(function (sif, x) {
-      $('k' + x).classList.toggle('klar', K.siffror(fy.map(function (r) { return r[x]; })).join() === sif.join());
-    });
+    // Varje siffra blir blek när dess följd är klar, och hela raden blir röd om den inte längre kan stämma.
+    function visaSiffror(el, sif, linje) {
+      var l = facit ? { fel: false, klar: sif.map(function () { return true; }) } : K.linjeLage(sif, linje);
+      el.classList.toggle('fel', l.fel);
+      var spans = el.children;
+      for (var j = 0; j < sif.length; j++) spans[j].classList.toggle('klar', l.klar[j]);
+      if (!sif.length) spans[0].classList.toggle('klar', !l.fel);
+    }
+    var h = hojd();
+    for (var y = 0; y < h; y++) visaSiffror($('r' + y), kant.rader[y], v.slice(y * b, y * b + b));
+    for (var x = 0; x < b; x++) {
+      var kol = [];
+      for (y = 0; y < h; y++) kol.push(v[y * b + x]);
+      visaSiffror($('k' + x), kant.kolumner[x], kol);
+    }
   }
 
   function rita() {
@@ -338,7 +355,7 @@
     var forsta = bild || hittaBild(s.bilder[s.nr]);
     $('storlek').textContent = forsta.rader[0].length + '×' + forsta.rader.length;
     $('tid').textContent = tidText(forflutet());
-    $('under').textContent = lage === 'ovning' ? 'Practice round' : lage === 'forklaring' ? 'A tiny one to learn how it works, no clock' :
+    $('under').textContent = lage === 'ovning' ? 'Practice round' : lage === 'forklaring' ? 'No clock. “1 1” means one filled square, a gap, then one more. “2” means two side by side.' :
       'This week’s pictures · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = lage === 'vecka';
     $('ovningsmarke').textContent = lage === 'forklaring' ? 'Tutorial' : 'Practice';
