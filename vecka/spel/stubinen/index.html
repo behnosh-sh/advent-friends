@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuse</title>
+<meta name="theme-color" content="#1A3329">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+
+  /* Gåtan: hela texten med hakparenteser. Brinnande ledtrådar lyser, väntande är dämpade. */
+  .gata { margin: 0 0 12px; padding: 14px 14px; border-radius: 18px; background: rgba(255,255,255,.07); font-size: 19px; line-height: 1.75; user-select: none; -webkit-user-select: none; }
+  .gata:empty { display: none; }
+  .gata.uppvecklad { font-size: 16px; line-height: 1.6; }
+  .lt { border-radius: 6px; }
+  .lt > .hk { color: var(--himmel-dampad); font-weight: 600; }
+  .lt.tand { cursor: pointer; background: color-mix(in srgb, var(--accent) 16%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 1px 2px; }
+  .lt.tand > .hk { color: var(--accent); }
+  .lt.vald { background: color-mix(in srgb, var(--accent) 32%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+  .lt.vantar { opacity: .72; }
+  .svar { font-weight: 700; letter-spacing: .5px; padding: 0 2px; border-radius: 5px; }
+  .svar.lost { color: var(--accent); }
+  .svar.brann { color: #FF8A73; text-decoration: line-through 2px rgba(255,138,115,.5); }
+  .svar.facit { color: var(--glod); }
+  .svar.ny { animation: in .6s ease-out; }
+  @keyframes in { from { filter: brightness(1.8); background: color-mix(in srgb, var(--accent) 40%, transparent); } to { filter: none; background: transparent; } }
+
+  /* Stubinerna: ett kort per brinnande ledtråd. Krutet krymper åt vänster och gnistan sitter i änden. */
+  .stubiner { display: grid; gap: 10px; margin: 0 0 10px; }
+  .stubin { padding: 10px 12px 12px; border-radius: 16px; background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); cursor: pointer; }
+  .stubin.vald { background: color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,.06)); box-shadow: inset 0 0 0 2px var(--accent); }
+  .stubin .ledtext { margin: 0 0 8px; font-size: 16px; line-height: 1.35; }
+  .stubin .ledtext b { color: var(--accent); letter-spacing: .5px; }
+  .lunta { position: relative; height: 10px; margin: 0 14px 8px 0; border-radius: 5px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 6px, rgba(255,255,255,.04) 6px 10px); }
+  .krut { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: repeating-linear-gradient(135deg, var(--accent) 0 5px, color-mix(in srgb, var(--accent) 70%, #fff) 5px 9px); }
+  .gnista { position: absolute; top: 50%; right: -11px; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 18%, #FFE27A 30%, rgba(255,150,60,.85) 50%, rgba(255,120,40,0) 72%); animation: gnistra .18s infinite alternate; }
+  @keyframes gnistra { from { transform: scale(.85) rotate(0deg); } to { transform: scale(1.18) rotate(25deg); } }
+  .stubin.snart .krut { background: repeating-linear-gradient(135deg, #FF8A73 0 5px, #FFB3A3 5px 9px); }
+  .stubin.snart .sek { color: #FF8A73; }
+  .stubin .topp { display: flex; align-items: baseline; gap: 10px; }
+  .stubin .topp .ledtext { flex: 1; }
+  .stubin .antal { color: var(--himmel-dampad); font-size: 14px; white-space: nowrap; }
+  .stubin:not(.vald) { padding-top: 8px; padding-bottom: 10px; }
+  .stubin:not(.vald) .ledtext { margin-bottom: 6px; }
+  .stubin:not(.vald) .lunta { margin-bottom: 0; }
+  .rutor { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ruta { width: 26px; height: 32px; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); font: 600 19px/1 var(--text-typsnitt); text-transform: uppercase; }
+  .ruta.skriven { box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); }
+  .stubin.vald .ruta.nasta { box-shadow: inset 0 0 0 2px var(--accent); }
+  .sek { font: 600 18px var(--text-typsnitt); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+  .stubin.skaka { animation: skaka .35s; }
+  @keyframes skaka { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+  .stubin.ny { animation: tands .5s ease-out; }
+  @keyframes tands { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .gnista, .stubin.ny, .svar.ny { animation: none; } }
+
+  .meddelande { margin: 0 0 8px; min-height: 1.4em; text-align: center; font-size: 15px; }
+  .meddelande.varning { color: var(--glod); }
+
+  .knappsats {
+    position: sticky; bottom: 0; z-index: 2;
+    display: grid; gap: 6px;
+    margin: 0 -16px 10px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    background: var(--himmel);
+    touch-action: manipulation;
+  }
+  .tangentrad { display: flex; justify-content: center; gap: 4px; }
+  .tangent { flex: 0 1 34px; height: 46px; border: 0; border-radius: 8px; padding: 0; background: rgba(255,255,255,.18); color: var(--himmel-text); font: 600 18px var(--text-typsnitt); cursor: pointer; }
+  .tangent:active { transform: scale(.94); }
+  .tangent:focus-visible { outline: 3px solid var(--glod); outline-offset: 1px; }
+  .tangent.sudda { flex-basis: 60px; font-size: 15px; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .regler .hk { color: var(--accent); font-weight: 700; }
+  #reglerNere { margin-top: 16px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 360px) { .gata { font-size: 17px; } .ruta { width: 23px; height: 29px; font-size: 17px; } .tangent { height: 42px; } }
+  @media (max-height: 700px) { .tangent { height: 40px; } .gata { font-size: 16px; line-height: 1.55; padding: 10px 12px; } .stubin .ledtext { font-size: 15px; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Fuse <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Points</span><b id="poang">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>The puzzle is one big clue with smaller clues inside it, in <span class="hk">[</span>brackets<span class="hk">]</span>.</li>
+        <li>Solve the innermost clues first. Each answer drops into the clue around it, until you can solve the whole thing.</li>
+        <li>Every clue you can solve has a burning fuse: 40 seconds for the innermost, 70 for the ones in the middle and 2 minutes for the last one. Up to three burn at once.</li>
+        <li>Tap a burning clue and type the answer. A wrong guess burns 5 seconds of its fuse.</li>
+        <li>If a fuse burns out, the answer is shown and that clue gives no points.</li>
+        <li>Points (0–100) are for how much fuse you have left. Most points wins. If that’s a tie, the fastest time wins.</li>
+        <li>Gold for 80 points or more, silver for 65, bronze for 50.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same puzzle this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <div class="gata" id="gata" aria-label="The puzzle"></div>
+  <div class="stubiner" id="stubiner" aria-live="polite"></div>
+  <p class="meddelande" id="meddelande" aria-live="polite"></p>
+
+  <div class="knappsats" id="knappsats" hidden>
+    <div class="tangentrad" id="rad0"></div>
+    <div class="tangentrad" id="rad1"></div>
+    <div class="tangentrad" id="rad2"></div>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up, show the answers</button>
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the answers</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s puzzle</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="gator.js?v=1"></script>
+<script src="stubinen.js?v=1"></script>
+<script>
+// Fuse: ledtrådar i ledtrådar med brinnande stubiner. Logiken och gåtorna ligger i stubinen.js och gator.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var S = window.Stubinen;
+  var GULD = 80, SILVER = 65, BRONS = 50;   // poäng (gissade, se README)
+  var RADER = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-06-12. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'stubinen:' + vecka;
+  var REGLER_SEDDA = 'stubinen:regler-sedda';
+  var ovning = false, ovningsNr = -1;
+  // s = { ovning: index i OVNING eller -1, l: läget per ledtråd (stubinen.js), tidFore, start, startad,
+  //       slut: null | 'klar' | 'gavupp' }
+  var s, noder, vald = null, skrivet = '', nyLost = null, nyTand = {};
+
+  function nyttLage(nr, n) { return { ovning: nr, l: S.nytt(n), tidFore: 0, start: null, startad: false, slut: null }; }
+  function veckansLage(n) {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && Array.isArray(sparat.l) && sparat.l.length === n.length) return sparat;
+    return nyttLage(-1, n);
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  // Spelets tid (ms). Stubinerna räknas i den, så de står still under pausen.
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(p) { return p >= GULD ? 'guld' : p >= SILVER ? 'silver' : p >= BRONS ? 'brons' : ''; }
+  function aktiv() { return s.startad && !s.slut; }
+  function poangNu() { return S.poang(s.l); }
+
+  RADER.forEach(function (rad, i) {
+    rad.split('').forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tangent';
+      b.textContent = t;
+      b.addEventListener('click', function () { skriv(t); });
+      $('rad' + i).appendChild(b);
+    });
+  });
+  (function () {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tangent sudda';
+    b.textContent = 'Delete';
+    b.setAttribute('aria-label', 'Delete');
+    b.addEventListener('click', sudda);
+    $('rad2').appendChild(b);
+  })();
+
+  // Ledtrådar som brinner, i den ordning de tändes.
+  function brinnande() {
+    var lista = [];
+    s.l.forEach(function (x, i) { if (S.brinner(s.l, i)) lista.push(i); });
+    return lista.sort(function (a, b) { return s.l[a].tand - s.l[b].tand || a - b; });
+  }
+
+  function ritaGata() {
+    var c = $('gata');
+    c.innerHTML = '';
+    c.classList.toggle('uppvecklad', !!s.slut);
+    if (!s.startad && !s.slut) return;
+    var visaFacit = s.slut === 'gavupp';
+    (function bygg(i, mal) {
+      var x = s.l[i], n = noder[i];
+      // Efter rundan visas hela gåtan uppvecklad: [ledtråd → SVAR], färgat efter hur det gick.
+      if (s.slut) {
+        var hel = document.createElement('span'), h2 = function (t) { var h = document.createElement('span'); h.className = 'hk'; h.textContent = t; return h; };
+        hel.className = 'lt';
+        hel.appendChild(h2('['));
+        n.delar.forEach(function (d) { if (typeof d === 'number') bygg(d, hel); else hel.appendChild(document.createTextNode(d)); });
+        hel.appendChild(document.createTextNode(' → '));
+        var sv2 = document.createElement('span');
+        sv2.className = 'svar ' + (x.klar === 'lost' ? 'lost' : x.klar === 'brann' ? 'brann' : 'facit');
+        sv2.textContent = n.svar.toUpperCase();
+        hel.appendChild(sv2);
+        hel.appendChild(h2(']'));
+        mal.appendChild(hel);
+        return;
+      }
+      if (x.klar || visaFacit) {
+        var sv = document.createElement('span');
+        sv.className = 'svar ' + (x.klar === 'lost' ? 'lost' : x.klar === 'brann' ? 'brann' : 'facit') + (i === nyLost ? ' ny' : '');
+        sv.textContent = n.svar.toUpperCase();
+        mal.appendChild(sv);
+        return;
+      }
+      var el = document.createElement('span');
+      var tand = S.brinner(s.l, i);
+      el.className = 'lt' + (tand ? ' tand' : S.losbar(noder, s.l, i) ? ' vantar' : '') + (tand && i === vald && aktiv() ? ' vald' : '');
+      el.dataset.i = i;
+      var hk = function (t) { var h = document.createElement('span'); h.className = 'hk'; h.textContent = t; return h; };
+      el.appendChild(hk('['));
+      n.delar.forEach(function (d) {
+        if (typeof d === 'number') bygg(d, el);
+        else el.appendChild(document.createTextNode(d));
+      });
+      el.appendChild(hk(']'));
+      mal.appendChild(el);
+    })(0, c);
+    nyLost = null;
+  }
+
+  function ritaStubiner() {
+    var c = $('stubiner');
+    c.innerHTML = '';
+    if (!aktiv()) return;
+    var nu = forflutet();
+    brinnande().forEach(function (i) {
+      var n = noder[i], kort = document.createElement('div');
+      kort.className = 'stubin' + (i === vald ? ' vald' : '') + (nyTand[i] ? ' ny' : '');
+      kort.dataset.i = i;
+      var p = document.createElement('p');
+      p.className = 'ledtext';
+      n.delar.forEach(function (d) {
+        if (typeof d === 'number') { var b = document.createElement('b'); b.textContent = noder[d].svar.toUpperCase(); p.appendChild(b); }
+        else p.appendChild(document.createTextNode(d));
+      });
+      var lunta = document.createElement('div'); lunta.className = 'lunta';
+      var krut = document.createElement('div'); krut.className = 'krut';
+      var gnista = document.createElement('div'); gnista.className = 'gnista';
+      krut.appendChild(gnista); lunta.appendChild(krut);
+      var topp = document.createElement('div'); topp.className = 'topp';
+      var rutor = document.createElement('div'); rutor.className = 'rutor';
+      var text = i === vald ? skrivet : '', etikett = '';
+      for (var j = 0; j < n.svar.length; j++) {
+        var r = document.createElement('span');
+        r.className = 'ruta' + (j < text.length ? ' skriven' : j === text.length ? ' nasta' : '');
+        r.textContent = text[j] || '';
+        etikett += text[j] || '_';
+        rutor.appendChild(r);
+      }
+      // Bara det valda kortet visar rutorna. De andra visar antal bokstäver, så att de tar mindre plats.
+      var sek = document.createElement('span'); sek.className = 'sek';
+      p.appendChild(Object.assign(document.createElement('span'), { className: 'antal', textContent: ' (' + n.svar.length + ')' }));
+      topp.appendChild(p); topp.appendChild(sek);
+      kort.appendChild(topp); kort.appendChild(lunta);
+      if (i === vald) kort.appendChild(rutor);
+      kort.setAttribute('aria-label', 'Burning clue: ' + p.textContent + ', ' + n.svar.length + ' letters: ' + etikett);
+      c.appendChild(kort);
+    });
+    nyTand = {};
+    ritaLuntor(nu);
+  }
+
+  // Bara stubinernas längd och sekunder, varje tiondel.
+  function ritaLuntor(nu) {
+    document.querySelectorAll('.stubin').forEach(function (kort) {
+      var i = +kort.dataset.i, k = S.kvar(noder, s.l, i, nu), andel = k / noder[i].langd;
+      kort.querySelector('.krut').style.width = (andel * 100).toFixed(2) + '%';
+      kort.querySelector('.sek').textContent = Math.ceil(k / 1000) + ' s';
+      kort.classList.toggle('snart', k <= 10000);
+    });
+  }
+
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.startad && !s.slut;
+    if (fore && ruta.parentNode !== $('start')) { $('start').insertBefore(ruta, $('startKnapp')); }
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    $('start').hidden = s.startad || !!s.slut;
+    placeraRegler();
+    ritaGata();
+    ritaStubiner();
+    $('poang').textContent = poangNu();
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'One puzzle' : ovning ? 'Practice round' : 'This week’s puzzle · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'This is a practice puzzle. Practice rounds don’t count.' :
+      'Everyone gets the same puzzle this week. Only your first try counts. Practice as much as you like, before or after.';
+    $('knappsats').hidden = !aktiv();
+    $('geUpp').hidden = ovning || !!s.slut || !s.startad;
+    $('visaSvar').hidden = !ovning || prov || !aktiv();
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans stubiner brinna under tiden).
+    $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : (s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaSlut();
+    synligVald();
+  }
+
+  // Det valda kortet ska synas ovanför tangentbordet på små skärmar.
+  function synligVald() {
+    var el = document.querySelector('.stubin.vald');
+    if (!el) return;
+    var r = el.getBoundingClientRect(), tak = $('knappsats').getBoundingClientRect().top;
+    if (r.bottom > tak - 8) window.scrollBy(0, r.bottom - tak + 16);
+    else if (r.top < 8) window.scrollBy(0, r.top - 16);
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    if (s.slut === 'gavupp') {
+      $('slutRubrik').textContent = ovning ? 'Here are the answers' : 'You gave up';
+      $('slutPoang').textContent = '';
+      $('slutText').textContent = ovning ? 'The answers you hadn’t found are yellow.' : 'This week’s try doesn’t count.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    var p = poangNu(), m = medalj(p);
+    var losta = s.l.filter(function (x) { return x.klar === 'lost'; }).length;
+    $('slutRubrik').textContent = s.l[0].klar === 'lost' ? 'Defused!' : 'Boom! The last fuse burned out';
+    $('slutPoang').textContent = p + ' point' + (p === 1 ? '' : 's') + ' · ' + tidText(s.tidFore);
+    $('slutText').textContent = (m ? { guld: '🥇 Gold! ', silver: '🥈 Silver! ', brons: '🥉 Bronze! ' }[m] : 'No medal this time. ') +
+      'You solved ' + losta + ' of ' + s.l.length + ' clues in time.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function meddela(text, varning) {
+    $('meddelande').textContent = text || '';
+    $('meddelande').className = 'meddelande' + (varning ? ' varning' : '');
+  }
+
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  // Den valda ledtråden ska brinna. Annars väljs den som tändes först.
+  function valjOm() {
+    if (vald != null && S.brinner(s.l, vald)) return;
+    var b = brinnande();
+    vald = b.length ? b[0] : null;
+    skrivet = '';
+  }
+
+  function kollaSlut() {
+    if (!S.arSlut(s.l)) return false;
+    stoppaKlockan();
+    s.slut = 'klar';
+    vald = null;
+    skrivet = '';
+    meddela('');
+    if (prov) Advent.Prov.runda(poangNu(), poangNu() + ' points');
+    return true;
+  }
+
+  // Händelser från stubinen.js: nya tända och utbrunna.
+  function hantera(h) {
+    if (!h.length) return false;
+    h.forEach(function (e) {
+      if (e.typ === 'tand') nyTand[e.id] = true;
+      if (e.typ === 'brann') { nyLost = e.id; if (e.id !== 0) meddela('Boom! That fuse burned out.', true); }
+    });
+    return true;
+  }
+
+  function tick() {
+    if (!s || !aktiv() || !s.start) return;
+    var nu = forflutet();
+    if (hantera(S.uppdatera(noder, s.l, nu))) {
+      valjOm();
+      kollaSlut();
+      sparaVeckans();
+      rita();
+    } else ritaLuntor(nu);
+    $('tid').textContent = tidText(nu);
+  }
+
+  function skaka(i) {
+    var el = document.querySelector('.stubin[data-i="' + i + '"]');
+    if (!el) return;
+    el.classList.remove('skaka'); void el.offsetWidth; el.classList.add('skaka');
+  }
+
+  function skriv(t) {
+    if (!aktiv() || vald == null) return;
+    var i = vald, n = noder[i];
+    if (skrivet.length >= n.svar.length) return;
+    skrivet += t.toLowerCase();
+    if (skrivet.length < n.svar.length) { meddela(''); ritaStubiner(); return; }
+    var gissning = skrivet;
+    skrivet = '';
+    var fore = s.l.map(function (x) { return x.tand; });
+    var svar = S.gissa(noder, s.l, i, gissning, forflutet());
+    s.l.forEach(function (x, j) { if (x.tand !== null && fore[j] === null) nyTand[j] = true; });
+    if (svar === 'ratt') {
+      nyLost = i;
+      meddela('');
+    } else if (svar === 'fel') {
+      meddela(s.l[i].klar === 'brann' ? 'Boom! That fuse burned out.' : 'Not that one. −5 s', true);
+    }
+    valjOm();
+    kollaSlut();
+    sparaVeckans();
+    rita();
+    if (svar === 'fel' && S.brinner(s.l, i)) skaka(i);
+  }
+
+  function sudda() {
+    if (!aktiv() || !skrivet) return;
+    skrivet = skrivet.slice(0, -1);
+    meddela('');
+    ritaStubiner();
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    S.borja(noder, s.l, 0).forEach(function (i) { nyTand[i] = true; });
+    s.start = Date.now();
+    valjOm();
+    meddela('');
+    sparaVeckans();
+    window.scrollTo(0, 0);
+    rita();
+  }
+
+  function geUpp() {
+    stoppaKlockan();
+    s.slut = 'gavupp';
+    vald = null;
+    skrivet = '';
+    meddela('');
+    sparaVeckans();
+    rita();
+  }
+
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  // Övningen tar en annan gåta än förra gången. ?gata=N öppnar övningsgåta N (1–8) första gången, för test.
+  var valt = /[?&]gata=(\d+)/.exec(location.search);
+  function nyOvning() {
+    ovning = true;
+    var nr;
+    if (valt && +valt[1] >= 1 && +valt[1] <= S.OVNING.length) { nr = +valt[1] - 1; valt = null; }
+    else do nr = Math.floor(Math.random() * S.OVNING.length); while (S.OVNING.length > 1 && nr === ovningsNr);
+    ovningsNr = nr;
+    noder = S.tolka(S.OVNING[nr]);
+    s = nyttLage(nr, noder);
+    vald = null;
+    skrivet = '';
+    meddela('');
+    rita();
+    visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    noder = S.tolka(S.veckans());
+    s = veckansLage(noder);
+    vald = null;
+    skrivet = '';
+    meddela('');
+    if (aktiv()) { S.uppdatera(noder, s.l, forflutet()); valjOm(); kollaSlut(); sparaVeckans(); }
+    rita();
+    if (!s.startad) visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  function valj(i) {
+    if (!aktiv() || !S.brinner(s.l, i) || i === vald) return;
+    vald = i;
+    skrivet = '';
+    meddela('');
+    rita();
+  }
+  $('gata').addEventListener('click', function (e) {
+    var el = e.target.closest('.lt.tand');
+    if (el) valj(+el.dataset.i);
+  });
+  $('stubiner').addEventListener('click', function (e) {
+    var el = e.target.closest('.stubin');
+    if (el) valj(+el.dataset.i);
+  });
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('visaSvar').addEventListener('click', geUpp);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fragaruta-bakgrund')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !aktiv()) return;
+    var t = e.key.length === 1 ? e.key.toUpperCase() : '';
+    if (t >= 'A' && t <= 'Z') { e.preventDefault(); skriv(t); }
+    else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); sudda(); }
+    else if (e.key === 'Tab' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      // Byt mellan de brinnande ledtrådarna.
+      var b = brinnande();
+      if (b.length < 2) return;
+      e.preventDefault();
+      var k = b.indexOf(vald) + (e.key === 'ArrowUp' || e.shiftKey ? -1 : 1);
+      valj(b[(k + b.length) % b.length]);
+    }
+  });
+
+  setInterval(tick, 100);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
