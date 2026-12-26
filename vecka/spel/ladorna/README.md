@@ -16,6 +16,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Veckans rum är valda i förväg och står i `ladorna.js` (`VECKANS`), samma för alla. Där finns också 18 övningsrum
   (`OVNING`, sex per nivå); en övningsrunda tar ett ur varje nivå. Övning går före och efter veckans omgång, inte mitt i.
 - Välj nya rum med `node vecka/spel/ladorna/valj-banor.js [frö]` (standardfrö `ladorna-2027-10-09`, tar ett par minuter).
+  Veckans och övningens nuvarande rum (2026-12-26) är valda med ett hemligt frö, eftersom Behnosh kan ha sett de förra.
   Programmet slumpar rum och kryss, ställer lådorna på kryssen och går baklänges (figuren drar lådor) för att hitta
   lägen med rätt antal drag till målet. Det som ger flest lådbyten och knuffar vinner. Varje rum kontrolleras sedan av
   lösaren `los()` (bredden först, färsta steg). Rummen är egna, inga kopior ur kända samlingar.
