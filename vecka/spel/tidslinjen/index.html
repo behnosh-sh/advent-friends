@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which Came First?</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  #liv { letter-spacing: 2px; color: var(--accent); }
+  #liv .borta { color: rgba(255,255,255,.22); }
+
+  /* Startskärmen: reglerna och Start. Inga kort syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+
+  /* Nästa kort sitter fast upptill medan man scrollar längs tidslinjen. */
+  .nasta {
+    position: sticky; top: 0; z-index: 2;
+    margin: 0 -16px 10px; padding: 10px 16px 8px;
+    background: var(--himmel);
+    box-shadow: 0 8px 12px -8px rgba(0,0,0,.45);
+  }
+  .nasta .etikett { margin: 0 0 4px; font-size: 13px; color: var(--himmel-dampad); text-align: center; }
+  .nasta .handelse { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+  .nasta .handelse .ar { color: inherit; opacity: .7; }
+  .besked { margin: 8px 0 0; min-height: 1.35em; text-align: center; font-size: 15px; line-height: 1.35; }
+  .besked.ratt { color: var(--accent); }
+  .besked.fel { color: var(--glod); }
+
+  .tidslinje { display: grid; gap: 0; margin: 0 0 12px; }
+  .handelse { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 2px rgba(255,255,255,.14); }
+  .handelse .ar { font: 600 20px/1.1 var(--text-typsnitt); font-variant-numeric: tabular-nums; color: var(--accent); text-align: center; }
+  .handelse .titel { font-size: 16px; line-height: 1.3; }
+  .handelse .fakta { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.35; color: var(--himmel-dampad); }
+  .handelse.fel { box-shadow: inset 0 0 0 2px var(--glod); }
+  .handelse.fel .ar { color: var(--glod); }
+  .handelse.ny { animation: in .6s ease-out; }
+  @keyframes in { from { filter: brightness(1.6); transform: scale(1.04); } to { filter: none; transform: none; } }
+
+  /* Luckorna mellan korten. Under rundan går de att trycka på, annars är de bara ett tunt streck. */
+  .lucka { display: grid; place-items: center; height: 14px; }
+  .lucka::before { content: ""; width: 2px; height: 100%; background: rgba(255,255,255,.22); }
+  button.lucka {
+    width: 100%; height: 38px; margin: 4px 0; padding: 0; border: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 12px;
+    background: transparent; color: var(--accent); font: 600 15px var(--text-typsnitt); cursor: pointer; touch-action: manipulation;
+  }
+  button.lucka::before { display: none; }
+  button.lucka:hover, button.lucka:focus-visible { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: none; }
+  button.lucka:active { transform: scale(.98); }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  #reglerNere { margin-top: 16px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-width: 360px) { .handelse { grid-template-columns: 58px 1fr; gap: 8px; } .handelse .ar { font-size: 17px; } .handelse .titel { font-size: 15px; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Which Came First? <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Score</span><b id="poang">0</b></div>
+    <div><span>Lives</span><b id="liv" aria-label="3 lives">♥♥♥</b></div>
+    <div><span>Cards left</span><b id="kvar">44</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>One card is already on the timeline, with its year.</li>
+        <li>Each new card shows something that happened: an invention, a word, a song, an odd moment in history. Tap the gap on the timeline where you think it goes.</li>
+        <li>Right spot: you score a point and the year is shown.</li>
+        <li>Wrong spot: you lose one of three lives, and the card moves to where it belongs.</li>
+        <li>The round ends after three mistakes, or when all 45 cards are placed.</li>
+        <li>Most cards placed correctly wins. A tie means a shared place.</li>
+        <li>Gold for 15 or more, silver for 10, bronze for 5.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same cards this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <div class="nasta" id="nasta" hidden>
+    <p class="etikett">Where does this go? Tap a gap on the timeline.</p>
+    <div class="handelse" id="nastaKort"><span class="ar">?</span><span class="titel" id="nastaTitel"></span></div>
+    <p class="besked" id="besked" aria-live="polite"></p>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div class="tidslinje" id="tidslinje" aria-label="The timeline, earliest first"></div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="geUpp" type="button" hidden>I give up</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s cards</button>
+  </div>
+  <p class="liten">Inspired by Wikitrivia by Tom Watson.</p>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="kort.js?v=1"></script>
+<script src="tidslinjen.js?v=1"></script>
+<script>
+// Which Came First?: lägg korten i rätt ordning på tidslinjen. Logiken och lekarna ligger i tidslinjen.js och kort.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var T = window.Tidslinjen;
+  var GULD = 15, SILVER = 10, BRONS = 5;   // rätt lagda kort
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-12-18. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'tidslinjen:' + vecka;
+  var REGLER_SEDDA = 'tidslinjen:regler-sedda';
+  var ovning = false;
+  // s = T.nytt() + { startad, gavupp }. lek = korten i den ordning de kommer.
+  var s, lek, senast = null;
+
+  function nyttLage() { var l = T.nytt(); l.startad = false; l.gavupp = false; return l; }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && sparat.tidslinje && sparat.tidslinje.length) return sparat;
+    return nyttLage();
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+  function aktiv() { return s.startad && !s.slut; }
+  function medalj(n) { return n >= GULD ? 'guld' : n >= SILVER ? 'silver' : n >= BRONS ? 'brons' : ''; }
+
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function ritaTidslinje() {
+    var c = $('tidslinje');
+    c.innerHTML = '';
+    if (!s.startad && !s.slut) return;
+    var luckor = aktiv(), n = s.tidslinje.length;
+    for (var i = 0; i <= n; i++) {
+      if (luckor) {
+        var b = el('button', 'lucka', i === 0 ? 'Earlier than everything' : i === n ? 'Later than everything' : 'Here');
+        b.type = 'button';
+        b.dataset.plats = i;
+        c.appendChild(b);
+      } else if (i > 0 && i < n) c.appendChild(el('div', 'lucka'));
+      if (i === n) break;
+      var rad = s.tidslinje[i], kort = lek[rad.k];
+      var h = el('div', 'handelse' + (rad.ok ? '' : ' fel') + (i === senast ? ' ny' : ''));
+      h.appendChild(el('span', 'ar', T.ar(kort.y)));
+      var titel = el('span', 'titel', (rad.ok ? '' : '✗ ') + kort.t);
+      // Förklaringen syns på kortet man just lade, och på alla kort när rundan är slut.
+      if (s.slut || i === senast || rad.start) titel.appendChild(el('span', 'fakta', kort.f));
+      h.appendChild(titel);
+      h.setAttribute('aria-label', T.ar(kort.y) + ': ' + kort.t + (rad.ok ? '' : ' (wrong spot)'));
+      c.appendChild(h);
+    }
+  }
+
+  // Reglerna står på startskärmen före rundan och fällda längst ner under den.
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.startad && !s.slut;
+    if (fore && ruta.parentNode !== $('start')) { $('start').insertBefore(ruta, $('startKnapp')); }
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    $('start').hidden = s.startad || !!s.slut;
+    placeraRegler();
+    ritaTidslinje();
+    $('poang').textContent = s.poang;
+    var liv = '';
+    for (var i = 0; i < T.LIV; i++) liv += i < s.liv ? '♥' : '<span class="borta">♥</span>';
+    $('liv').innerHTML = liv;
+    $('liv').setAttribute('aria-label', s.liv + (s.liv === 1 ? ' life' : ' lives'));
+    $('kvar').textContent = Math.max(0, lek.length - s.nasta);
+    $('nasta').hidden = !aktiv();
+    if (aktiv()) $('nastaTitel').textContent = lek[s.nasta].t;
+    $('under').textContent = prov ? 'One round' : ovning ? 'Practice round' : 'This week’s cards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'These are practice cards. Practice rounds don’t count.' :
+      'Everyone gets the same cards this week. Only your first try counts. Practice as much as you like, before or after.';
+    $('geUpp').hidden = ovning || prov || !aktiv();
+    // Övning går före och efter veckans omgång, men inte mitt i.
+    $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : aktiv();
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    if (s.gavupp) {
+      $('slutRubrik').textContent = 'You gave up';
+      $('slutPoang').textContent = s.poang + ' card' + (s.poang === 1 ? '' : 's') + ' right';
+      $('slutText').textContent = 'This week’s try doesn’t count.';
+      $('slutInfo').textContent = '';
+      return;
+    }
+    var m = medalj(s.poang);
+    $('slutRubrik').textContent = s.liv > 0 ? 'You placed every card!' : 'Three mistakes, that’s the end';
+    $('slutPoang').textContent = s.poang + ' card' + (s.poang === 1 ? '' : 's') + ' right';
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count. The whole timeline is below.' :
+      'Results aren’t saved anywhere yet. This is a test page. The whole timeline is below.';
+  }
+
+  function besked(text, typ) {
+    $('besked').textContent = text || '';
+    $('besked').className = 'besked' + (typ ? ' ' + typ : '');
+  }
+
+  function lagg(plats) {
+    if (!aktiv()) return;
+    var kort = lek[s.nasta], r = T.lagg(lek, s, plats);
+    if (!r) return;
+    senast = r.plats;
+    besked(r.ratt ? '✓ Right! ' + T.ar(kort.y) + '.' : '✗ Not quite. It was ' + T.ar(kort.y) + '.', r.ratt ? 'ratt' : 'fel');
+    if (s.slut) { besked(''); if (prov) Advent.Prov.runda(T.varde(s), s.poang + ' right'); }
+    sparaVeckans();
+    rita();
+    if (s.slut) { window.scrollTo(0, 0); return; }
+    // Visa kortet man just lade, under nästa kort som sitter fast upptill.
+    var nytt = document.querySelector('.handelse.ny');
+    if (nytt) {
+      var r2 = nytt.getBoundingClientRect(), tak = $('nasta').getBoundingClientRect().bottom;
+      if (r2.top < tak + 8 || r2.bottom > window.innerHeight - 8) window.scrollBy(0, r2.top - tak - (window.innerHeight - tak) / 3);
+    }
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    senast = null;
+    besked('');
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function geUpp() {
+    s.slut = true;
+    s.gavupp = true;
+    besked('');
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  // Varje runda börjar på startskärmen. Reglerna är öppna tills man har tryckt Start en gång.
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  // Övningen blandas varje gång. ?blanda=N ger samma ordning varje gång (för test).
+  var testFro = /[?&]blanda=(\d+)/.exec(location.search);
+  function nyOvning() {
+    ovning = true;
+    lek = T.blandad(T.OVNING, testFro ? Advent.skapaSlump(+testFro[1]) : null);
+    s = nyttLage();
+    senast = null;
+    besked('');
+    rita();
+    visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    lek = T.veckans();
+    s = veckansLage();
+    senast = null;
+    besked('');
+    rita();
+    if (!s.startad) visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  $('tidslinje').addEventListener('click', function (e) {
+    var b = e.target.closest('button.lucka');
+    if (b) lagg(+b.dataset.plats);
+  });
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  $('geUpp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
+      .then(function (ok) { if (ok) geUpp(); });
+  });
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+})();
+</script>
+</body>
+</html>
