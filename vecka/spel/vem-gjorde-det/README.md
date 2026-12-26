@@ -14,8 +14,10 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   man lämnar sidan (`Advent.pausKlocka`). Ge upp via `Advent.fraga`, "Show who did it" i övningen.
 - Medaljer (gissade, bara om fallet är löst): guld ≤ 3:00, silver ≤ 5:00, brons ≤ 8:00. Ändras i `GULD`, `SILVER`, `BRONS`.
 - Fallen står i `fall.js`: två övningsfall i klartext (`OVNING`). Övning går före och efter veckans fall, inte mitt i. Veckans riktiga fall står förvrängt i `VECKANS`
-  så att det inte går att läsa i källkoden. Behnosh tävlar och ska inte se det. Tills det finns är `VECKANS` null
-  och sidan visar övningsfallen. `?fall=N` öppnar övningsfall N direkt.
+  så att det inte går att läsa i källkoden. Behnosh tävlar och ska inte se det. Veckans fall är skrivet och
+  förvrängt (lördag 5 juni 2027, `VECKANS_DATUM`). Det visas bara från den lördagen; före dess visar sidan övningsfallen.
+  `?fall=N` öppnar övningsfall N direkt. `?vecka=2027-06-05` låtsas att det är den veckan (för test, öppnar det riktiga fallet).
+  Klartexten finns inte sparad någonstans; `V.avkoda(VECKANS)` i node ger tillbaka den om fallet behöver ändras.
 - Varje påstående och plats har ett `logik`-uttryck om världen (vem var inne, extra sant/falskt-värden).
   `node vecka/spel/vem-gjorde-det/kontrollera.js` går igenom alla världar och kollar att exakt en kan vara skyldig när
   man vet allt, att det de säger först inte räcker, och att man behöver minst två frågor/platser. Den skriver ut hur få
@@ -24,6 +26,3 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   `forvrang.js fall.json` och klistra in raden som `VECKANS` i `fall.js`.
 - Sparas i telefonen med prefixet `friends:` (`vemgjordedet:<lördagens datum>`). Övningsfallen sparas inte.
 - Kvartalets tema som i Crowns (`?kvartal=1–4`). Allt följer `--himmel`/`--accent`.
-- Hemligt: veckans innehåll står förvrängt i koden (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen.
-  Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa
-  bara övningsinnehåll på skärmdumpar. Skript som väljer nytt innehåll skriver det förvrängt och skriver inte ut det.

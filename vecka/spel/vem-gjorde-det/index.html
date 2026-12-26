@@ -177,8 +177,7 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
-<script src="../../../js/hemlig.js?v=1"></script>
-<script src="fall.js?v=2"></script>
+<script src="fall.js?v=3"></script>
 <script>
 // Who Did It?: ett litet mysterium med förhör. Fallen ligger i fall.js. Veckans fall sparas i telefonen, övningsfallen inte.
 // Varje fråga och plats lägger till STRAFF ms på tiden. Tiden som visas = klockan + strafftiden.
@@ -196,7 +195,11 @@
   }
   var vecka = veckansLordag(new Date());
   var sparNyckel = 'vemgjordedet:' + vecka;
-  var veckansFall = V.veckans();
+  // Veckans fall visas bara från sin lördag, så att ingen (inte heller Behnosh) ser det i förväg.
+  // ?vecka=ÅÅÅÅ-MM-DD låtsas att det är den veckan (för test).
+  var lat = /[?&]vecka=(\d{4}-\d\d-\d\d)/.exec(location.search);
+  if (lat) { vecka = lat[1]; sparNyckel = 'vemgjordedet:' + vecka; }
+  var veckansFall = vecka >= V.VECKANS_DATUM ? V.veckans() : null;
   var ovning = false, ovningsNr = 0;
   // s = { fall: id, startad, start, tidFore, gjort: ['rose:sag', 'plats:matta', …], strukna: { id: true },
   //       gissning: id | null, slut: null | 'ratt' | 'fel' | 'gavupp' }
@@ -314,7 +317,7 @@
     $('tid').textContent = tidText(totalt());
     $('antal').textContent = s.gjort.length;
     $('under').textContent = ovning
-      ? 'Practice case ' + (ovningsNr + 1) + ' of ' + V.OVNING.length + (veckansFall ? '' : ' · this week’s case isn’t written yet')
+      ? 'Practice case ' + (ovningsNr + 1) + ' of ' + V.OVNING.length + (veckansFall ? '' : ' · no case this week yet')
       : 'This week’s case · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning;
     $('reglerInfo').textContent = ovning ? 'Practice cases don’t count.' : 'Everyone gets the same case this week. Only your first try counts.';
@@ -324,7 +327,7 @@
     // Övning går före och efter veckans fall, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = ovning ? !s.slut : (s.startad && !s.slut);
     $('igen').textContent = ovning ? 'Next practice case' : 'Practice';
-    $('tillVeckans').hidden = !ovning || !veckansFall || !Hemlig.vecka;
+    $('tillVeckans').hidden = !ovning || !veckansFall;
     ritaSlut();
   }
 
@@ -433,8 +436,7 @@
 
   // ?fall=N öppnar övningsfall N direkt (för test).
   var valt = /[?&]fall=(\d+)/.exec(location.search);
-  // Provsidan öppnar övningen. Veckans fall bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar det.
-  if (valt) visaOvning(+valt[1] - 1); else if (Hemlig.vecka) tillVeckans(); else visaOvning(0);
+  if (valt) visaOvning(+valt[1] - 1); else tillVeckans();
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
     flytta: function (ms) { s.start += ms; sparaVeckans(); },
