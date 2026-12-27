@@ -1,6 +1,7 @@
 // The Weekly Kerfuffle 2027: årets 52 veckor. Varje vecka öppnar lördag 00.00 i telefonens tidszon och räknas t.o.m. fredag 23.59.
 // datum = veckans lördag. spel = mappen under vecka/spel/ (saknas för foto och final). Kvartalen syns inte för vännerna,
 // de styr bara bakgrunden. Ändra här om ett spel byts eller flyttas.
+// hogre: true = högre värde är bättre på veckans tavla (standard: lägre är bättre, t.ex. tid eller drag).
 var VECKOR = [
   { datum: '2027-01-02', spel: 'hogre-eller-lagre', namn: 'Higher or Lower', ikon: '⬆️', om: 'Which is bigger? Keep the streak going.' },
   { datum: '2027-01-09', spel: 'knack-koden', namn: 'Crack the Code', ikon: '🔐', om: 'Find the secret colour code in as few guesses as you can.' },

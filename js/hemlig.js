@@ -3,7 +3,7 @@
 // mot att råka se det. Samma metod som Who Did It? (vecka/spel/vem-gjorde-det/fall.js).
 //   Hemlig.gom(värde)  -> text (base64)   används av valj-banor.js och vid byte av innehåll (node)
 //   Hemlig.las(text)   -> värdet
-//   Hemlig.vecka       -> true om sidan öppnats med ?vecka=1. Utan den öppnar provsidorna bara övningen,
+//   Hemlig.vecka       -> true om sidan öppnats med ?vecka=1 eller ?vecka=<lördagens datum>. Utan den öppnar provsidorna bara övningen,
 //                         så att en testlänk aldrig visar veckans omgång.
 (function (rot) {
   var NYCKEL = 'veckospelen-2027';
@@ -41,7 +41,7 @@
   var Hemlig = {
     gom: function (varde) { return tillBase64(blanda(new TextEncoder().encode(JSON.stringify(varde)))); },
     las: function (text) { return JSON.parse(new TextDecoder().decode(blanda(franBase64(text)))); },
-    vecka: typeof location !== 'undefined' && /[?&]vecka=1(&|$)/.test(location.search)
+    vecka: typeof location !== 'undefined' && /[?&]vecka=(1|\d{4}-\d{2}-\d{2})(&|$)/.test(location.search)
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Hemlig;
   else rot.Hemlig = Hemlig;
