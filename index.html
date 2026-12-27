@@ -20,6 +20,13 @@
   h1 { margin: 4px 0 0; font-size: 30px; line-height: 1.1; }
   .resultatlank { display: inline-block; margin-top: 4px; padding: 6px 4px; font-size: 14px; font-weight: 600; }
 
+  /* Knappen till vännernas veckokalender 2027 (vecka/). */
+  .kerfuffle { display: flex; align-items: center; gap: 12px; margin: 14px 16px 0; padding: 12px 16px; border-radius: 18px;
+    background: #0F2038; color: #F4F1EA; text-decoration: none; border: 1px solid rgba(127,224,192,.45); box-shadow: 0 4px 0 rgba(0,0,0,.18); text-align: left; }
+  .kerfuffle .i { font-size: 30px; line-height: 1; }
+  .kerfuffle b { display: block; font-size: 17px; }
+  .kerfuffle small { display: block; font-size: 13px; color: #B9C4D6; margin-top: 2px; }
+  .kerfuffle .pil { margin-left: auto; font-size: 22px; color: #7FE0C0; }
   #kalender { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
 
   .gran { cursor: pointer; outline: none; }
@@ -75,6 +82,11 @@
     <h1>Advent Calendar 2026</h1>
     <a class="resultatlank" href="resultat/">Results</a>
   </header>
+  <a class="kerfuffle" href="vecka/">
+    <span class="i" aria-hidden="true">🗓️</span>
+    <span><b>The Weekly Kerfuffle</b><small id="kerfuffleText">A new game every Saturday in 2027. The first one opens January 2.</small></span>
+    <span class="pil" aria-hidden="true">→</span>
+  </a>
   <svg id="kalender" viewBox="0 0 390 620" role="list" aria-label="Days 1 to 24"></svg>
 </div>
 
@@ -94,6 +106,7 @@
   var oppenTill = window.oppnaTill(nu);
   var idag = nu.getFullYear() === window.KALENDER.ar && nu.getMonth() === window.KALENDER.manad && nu.getDate() <= 24 ? nu.getDate() : null;
 
+  if (nu >= new Date(2027, 0, 2)) document.getElementById('kerfuffleText').textContent = 'A new game every Saturday. This week’s is open.';
   document.getElementById('datum').textContent =
     nu.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 

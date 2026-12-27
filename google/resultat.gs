@@ -11,6 +11,8 @@
 //   Familjen: Behnoshs rader från familjens ark, samma kolumner. Behnosh klistrar in dem själv när hon vill
 //             (kopiera hennes rader ur familjens flik Resultat, som de är, på svenska). Inget script eller
 //             någon formel kommer åt familjens ark; det här scriptet läser bara fliken.
+//   Veckor:   The Weekly Kerfuffle 2027. Tidsstämpel | Vecka | Spel | Spelare | Status | Värde | Medalj | Text
+//             Vecka = veckans lördag som text, t.ex. 2027-01-02. Se "The Weekly Kerfuffle" längre ned.
 //
 // Behnosh spelar bara familjens kalender. Hennes jämförbara dagar läses från fliken Familjen (texten görs om
 // till engelska), och dagar som inte går att jämföra (STRECK_DAGAR) får en rad "–" åt henne. Hon kan aldrig
@@ -19,6 +21,7 @@
 var FLIK_SPELARE = 'Spelare';
 var FLIK_RESULTAT = 'Resultat';
 var FLIK_FAMILJEN = 'Familjen';
+var FLIK_VECKOR = 'Veckor';
 var BEHNOSH = 'Behnosh';            // namnet i fliken Spelare (och i familjens ark)
 var STRECK_DAGAR = [16, 21];     // Kodkryss, Wordle: annat innehåll än familjens
 var MAX_FEL_PER_TIMME = 10;
@@ -38,6 +41,11 @@ function installera() {
   }
   if (!ark.getSheetByName(FLIK_RESULTAT)) ark.insertSheet(FLIK_RESULTAT).appendRow(KOLUMNER);
   if (!ark.getSheetByName(FLIK_FAMILJEN)) ark.insertSheet(FLIK_FAMILJEN).appendRow(KOLUMNER);
+  if (!ark.getSheetByName(FLIK_VECKOR)) {
+    var v = ark.insertSheet(FLIK_VECKOR);
+    v.getRange('B:B').setNumberFormat('@');   // veckans datum ska stå som text, inte bli ett datum
+    v.appendRow(['Tidsstämpel', 'Vecka', 'Spel', 'Spelare', 'Status', 'Värde', 'Medalj', 'Text']);
+  }
 }
 
 // Sidan skickar allt som POST med JSON i kroppen (text/plain, så att webbläsaren inte gör en förfrågan i förväg).
@@ -71,6 +79,17 @@ function hantera(in_) {
     var alla = lasResultat(), dagar = {}, allt = arJulafton();
     for (var d = 1; d <= 24; d++) dagar[d] = tavlaForDag(d, jag.namn, alla, allt);
     return { ok: true, namn: jag.namn, spelare: namnen, dagar: dagar };
+  }
+  if (in_.atgard === 'vecka-hamta') {
+    var vecka = giltigVecka(in_.vecka);
+    if (!vecka) return { ok: false, fel: 'Wrong week.' };
+    return { ok: true, namn: jag.namn, spelare: namnen, vecka: tavlaForVecka(vecka, jag.namn, lasVeckor()) };
+  }
+  if (in_.atgard === 'vecka-alla') {
+    return { ok: true, namn: jag.namn, spelare: namnen, veckor: allaVeckor(jag.namn, in_.lagre) };
+  }
+  if (in_.atgard === 'vecka-skicka') {
+    return skickaVecka(in_, jag.namn, namnen);
   }
   if (in_.atgard === 'skicka') {
     if (jag.namn === BEHNOSH) return { ok: false, fel: 'Behnosh’s results are copied from the family calendar.' };
@@ -199,6 +218,106 @@ function engelskText(t) {
   ORD.forEach(function (o) { t = t.replace(o[0], o[1]); });
   return t;
 }
+
+// ---- The Weekly Kerfuffle 2027 ----
+// En vecka börjar lördag 00.00 i telefonens tidszon och slutar fredag 23.59. Resultat tas emot när som helst
+// efter att veckan har börjat någonstans i världen, även långt efteråt (banorna ändras aldrig). Ett sent
+// resultat räknas fullt ut och märks inte (Behnosh: alla ska känna sig välkomna när de har tid).
+// Behnosh tävlar själv i veckorna och skickar med sin egen kod.
+// Andras resultat för en vecka lämnas bara ut till den som själv har skickat in den veckan. Vilka som har
+// spelat (namnen) syns för alla. Medaljer och placeringar för Standings räknas här, utan tider och poäng.
+
+var FORSTA_VECKAN = '2027-01-02';
+var SISTA_VECKAN = '2027-12-25';
+var TIMME = 3600 * 1000;
+
+function skickaVecka(in_, namn, namnen) {
+  var vecka = giltigVecka(in_.vecka);
+  if (!vecka) return { ok: false, fel: 'Wrong week.' };
+  if (Date.now() < veckaStart(vecka)) return { ok: false, fel: 'This week hasn’t started yet.' };
+  var spel = kortText(in_.spel, 40);
+  var status = STATUSAR.indexOf(in_.status) !== -1 ? in_.status : null;
+  var medalj = MEDALJER.indexOf(in_.medalj || '') !== -1 ? (in_.medalj || '') : null;
+  var text = kortText(in_.text, 200);
+  var varde = status === 'klar' ? Number(in_.varde) : '';
+  if (!spel || !status || medalj === null) return { ok: false, fel: 'That result looks odd.' };
+  if (status === 'klar' && !(isFinite(varde) && varde >= 0 && varde < 1e12)) return { ok: false, fel: 'That result looks odd.' };
+
+  var las = LockService.getScriptLock();
+  las.waitLock(10000);
+  try {
+    var alla = lasVeckor();
+    var redan = alla.some(function (r) { return r.vecka === vecka && r.spelare === namn; });
+    if (!redan) {
+      arket(FLIK_VECKOR).appendRow([new Date(), vecka, skyddaCell(spel), namn, status, varde, medalj, skyddaCell(text)]);
+      alla = lasVeckor();
+    }
+    return { ok: true, redanSkickat: redan, namn: namn, spelare: namnen, vecka: tavlaForVecka(vecka, namn, alla) };
+  } finally {
+    las.releaseLock();
+  }
+}
+
+// En veckas tavla. rader (med tider och text) bara om man själv har skickat in veckan.
+function tavlaForVecka(vecka, namn, alla) {
+  var rader = alla.filter(function (r) { return r.vecka === vecka; });
+  var spelade = rader.map(function (r) { return r.spelare; });
+  var harSpelat = spelade.indexOf(namn) !== -1;
+  var ut = { vecka: vecka, harSpelat: harSpelat, antal: rader.length, spelade: spelade };
+  if (harSpelat) ut.rader = rader.map(function (r) {
+    return { spelare: r.spelare, status: r.status, varde: r.varde, medalj: r.medalj, text: r.text, tid: r.tid };
+  });
+  return ut;
+}
+
+// Hela årets veckor som har resultat. lagre = { '2027-01-02': true, ... } från sidan (vecka/veckor.js):
+// true om lägre värde är bättre. Med den räknas placeringen, som lämnas ut för alla veckor men utan värden.
+function allaVeckor(namn, lagre) {
+  var alla = lasVeckor(), ut = {};
+  var veckor = [];
+  alla.forEach(function (r) { if (veckor.indexOf(r.vecka) === -1) veckor.push(r.vecka); });
+  veckor.forEach(function (v) {
+    var t = tavlaForVecka(v, namn, alla);
+    var lagreBattre = !(lagre && lagre[v] === false);
+    var klara = alla.filter(function (r) { return r.vecka === v && r.status === 'klar'; })
+      .sort(function (a, b) { return lagreBattre ? a.varde - b.varde : b.varde - a.varde; });
+    var plats = 0, forra = null;
+    t.placering = klara.map(function (r, i) {
+      if (r.varde !== forra) plats = i + 1;
+      forra = r.varde;
+      return { spelare: r.spelare, plats: plats, medalj: r.medalj };
+    });
+    ut[v] = t;
+  });
+  return ut;
+}
+
+function lasVeckor() {
+  var flik = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FLIK_VECKOR);
+  if (!flik) throw new Error('The ' + FLIK_VECKOR + ' tab is missing. Run installera().');
+  var v = flik.getDataRange().getValues().slice(1);
+  return v.map(function (r) {
+    var vecka = r[1] instanceof Date ? Utilities.formatDate(r[1], 'Europe/Stockholm', 'yyyy-MM-dd') : String(r[1]).trim();
+    var tid = r[0] instanceof Date ? r[0] : null;
+    return {
+      tid: tid ? tid.toISOString() : String(r[0]),
+      vecka: vecka, spel: String(r[2]), spelare: String(r[3]).trim(), status: String(r[4]),
+      varde: r[5] === '' ? null : Number(r[5]), medalj: String(r[6]), text: String(r[7])
+    };
+  }).filter(function (r) { return giltigVecka(r.vecka) && r.spelare; });
+}
+
+// En lördag 2027 som text (ÅÅÅÅ-MM-DD), annars null.
+function giltigVecka(v) {
+  v = String(v == null ? '' : v).trim();
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m || v < FORSTA_VECKAN || v > SISTA_VECKAN) return null;
+  var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (d.getUTCDay() !== 6 || Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd') !== v) return null;
+  return v;
+}
+// Lördag 00.00 där det blir lördag först (UTC+14).
+function veckaStart(v) { var p = v.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) - 14 * TIMME; }
 
 function arket(namn) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(namn);
