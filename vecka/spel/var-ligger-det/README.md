@@ -2,11 +2,15 @@
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
-- Fem platser, en i taget: städer och kända platser (natur och byggnader). Namn och land visas. Man trycker på
+- Fem platser, en i taget: städer och kända platser (natur och byggnader). Medan man letar visas bara namnet och
+  sortens plats ("A city", "A natural wonder", "A famous landmark"), landet visas först i facit. Man trycker på
   världskartan där man tror att platsen ligger, kan flytta nålen genom att trycka igen, och låser den med
   "Place the pin". Sedan visas den rätta platsen, en streckad linje och hur många km fel det blev.
 - Kartan: land och landsgränser utan namn, Millers projektion, 84° N – 57° S. Zooma med två fingrar, hjulet eller
   +/−, dra med ett finger. Ett kort tryck utan att dra sätter nålen. Kartan går ut till skärmkanterna på telefonen.
+- Ledtråd: "Hint: which continent? +500 km" visar världsdelen ("A city in Asia") och lägger till 500 km (`STRAFF`)
+  på den platsen. En per plats. Världsdelen (`del`) kommer från GeoNames kontinentkod för landet, med Ryssland öster
+  om Ural som Asien, Istanbul som Europa och Hawaii/Påskön som Oceanien (`varldsdel` i platser.js).
 - Lägst summa km för alla fem vinner, sedan lägst tid. Klockan går bara medan man letar (inte medan facit visas),
   startar med Start och pausas när man lämnar sidan (`Advent.pausKlocka`).
 - Medaljer (gissade): guld ≤ 1 500 km, silver ≤ 4 000 km, brons ≤ 8 000 km totalt. Ändras i `GULD`, `SILVER`, `BRONS`.
