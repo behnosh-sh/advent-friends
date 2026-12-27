@@ -15,7 +15,6 @@
 
   header { text-align: center; padding: 8px 0 4px; }
   header h1 { margin: 0; font-size: 34px; line-height: 1.1; }
-  header p { margin: 4px 0 0; font-size: 14px; color: var(--himmel-dampad); }
 
   /* Veckans lucka: ett stort kort. */
   .veckan {
@@ -29,10 +28,10 @@
   }
   .veckan .nr { margin: 0; font-size: 14px; font-weight: 600; color: var(--accent); }
   .veckan .ikon { font-size: 56px; line-height: 1; margin: 14px 0 8px; }
-  .veckan h2 { margin: 0; font: 700 30px/1.15 var(--rubrik-typsnitt); }
+  .veckan h2 { margin: 0 0 20px; font: 700 30px/1.15 var(--rubrik-typsnitt); }
   .veckan .om { margin: 8px auto 18px; max-width: 320px; color: var(--himmel-dampad); line-height: 1.45; }
   .veckan .uppdrag { font: 700 22px/1.3 var(--rubrik-typsnitt); color: var(--himmel-text); margin: 8px auto 12px; max-width: 340px; }
-  .veckan .frist { margin: 12px 0 0; font-size: 14px; color: var(--himmel-dampad); }
+  .veckan .frist { margin: 16px 0 0; font-size: 14px; color: var(--himmel-dampad); }
   .mitt { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 14px; }
   .mitt .medalj { font-size: 40px; width: auto; }
   .mitt b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; text-align: left; }
@@ -48,8 +47,6 @@
 
   .tavla-liten { margin: 16px 0 0; }
 
-  .nasta { margin: 26px 0 0; text-align: center; font-size: 14px; color: var(--himmel-dampad); }
-  .nasta b { color: var(--himmel-text); }
 
   /* Past weeks och Standings: rader som fälls ut. */
   .fall { margin-top: 26px; border-top: 1px solid rgba(255,255,255,.14); }
@@ -69,7 +66,7 @@
   .forra .n { font-weight: 600; }
   .forra .d { font-size: 13px; color: var(--himmel-dampad); }
   .forra .m { grid-row: span 2; text-align: right; font-size: 14px; color: var(--himmel-dampad); }
-  .forra .m em { font-style: normal; font-size: 20px; }
+  .forra .m em { font-style: normal; font-size: 24px; }
   .forra .foto .n { font-weight: 400; font-style: italic; }
 
   .stallning { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -86,7 +83,6 @@
 <main class="spalt">
   <header>
     <h1>The Weekly</h1>
-    <p id="datumrad"></p>
   </header>
 
   <section class="veckan" id="veckan" aria-live="polite"></section>
@@ -96,7 +92,6 @@
     <ul id="vilkaLista"></ul>
   </section>
 
-  <p class="nasta" id="nasta"></p>
 
   <div class="fall">
     <details id="forraRuta" hidden>
@@ -154,10 +149,8 @@
     document.querySelector('meta[name=theme-color]').content = T[0];
   })();
 
-  var DAG = { weekday: 'long', month: 'long', day: 'numeric' };
   var KORT = { month: 'short', day: 'numeric' };
   function fmt(d, o) { return d.toLocaleDateString('en-US', o); }
-  $('datumrad').textContent = fmt(nu, DAG);
 
   function omHurLange(till) {
     var ms = till - nu, h = Math.round(ms / 36e5), d = Math.round(ms / 864e5);
@@ -203,9 +196,8 @@
     kort.appendChild(el('h2', null, v.namn));
     if (v.foto) {
       kort.appendChild(el('p', 'uppdrag', v.om));
-      kort.appendChild(el('p', 'om', 'Take a photo and share it in the Signal chat. No winner this week.'));
+      kort.appendChild(el('p', 'om', 'Share a photo in the Signal chat.'));
     } else {
-      kort.appendChild(el('p', 'om', v.om));
       if (demo && jagSpelat && !v.final) {
         var mitt = el('div', 'mitt');
         mitt.appendChild(el('span', 'medalj', '🥈'));
@@ -215,9 +207,7 @@
       } else {
         var spela = el('a', 'knapp', v.final ? 'Open the finale' : 'Play'); spela.href = lank(v, true); kort.appendChild(spela);
       }
-      kort.appendChild(el('p', 'frist', 'Counts until Friday 23:59 · ' + (function () {
-        var d = Math.ceil((v.slut - nu) / 864e5); return d <= 1 ? 'last day' : d + ' days left';
-      })()));
+      if (demo && jagSpelat && nasta) kort.appendChild(el('p', 'frist', 'Next game ' + omHurLange(nasta.start) + '.'));
     }
 
     // Vilka har spelat.
@@ -230,15 +220,6 @@
       });
       $('vilka').hidden = false;
     }
-  }
-
-  // ---- Nästa vecka: bara när, inte vad. ----
-  if (nasta && idx !== -1) {
-    $('nasta').innerHTML = 'Next game opens <b>Saturday</b>, ' + omHurLange(nasta.start) + '.';
-  } else if (!nasta) {
-    $('nasta').hidden = true;
-  } else {
-    $('nasta').textContent = 'Opens ' + omHurLange(nasta.start) + '.';
   }
 
   // ---- Past weeks: alla veckor som har passerat, nyast först. ----
@@ -254,14 +235,14 @@
       a.appendChild(el('span', 'i', v.ikon));
       a.appendChild(el('span', 'n', v.foto ? '“' + v.om + '”' : v.namn));
       var mm = el('span', 'm');
+      var under = 'Week ' + v.nr + ' · ' + fmt(v.start, KORT) + (v.foto ? ' · Photo week' : '');
       if (!v.foto && demo) {
         var dv = demoVecka(v);
         if (dv.min) mm.appendChild(el('em', null, MED[dv.min]));
-        mm.appendChild(document.createElement('br'));
-        mm.appendChild(document.createTextNode('🏆 ' + dv.vinnare));
+        under += ' · ' + (dv.vinnare === jag ? 'You won 🏆' : dv.vinnare + ' won');
       }
       a.appendChild(mm);
-      a.appendChild(el('span', 'd', 'Week ' + v.nr + ' · ' + fmt(v.start, KORT) + (v.foto ? ' · Photo week' : '')));
+      a.appendChild(el('span', 'd', under));
       li.appendChild(a); lista.appendChild(li);
     });
   }
