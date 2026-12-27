@@ -104,7 +104,7 @@
 
   <div class="titta" id="titta" hidden>
     <button class="knapp ljus" id="tittKnapp" type="button">Hold to peek at the picture</button>
-    <p class="liten">Each peek costs 2 swaps.</p>
+    <p class="liten">Each peek adds 30 seconds to your time.</p>
   </div>
 
   <div class="avslojad kort" id="avslojad" hidden>
@@ -127,10 +127,10 @@
       <li>Each picture is cut into squares and mixed up. No piece starts in the right place.</li>
       <li>Tap a piece, then tap another one, and they swap places. You can also drag a piece onto another. Tap a chosen piece again to let go of it.</li>
       <li>Every swap counts, also a swap back. There is no undo. A piece flashes briefly when it lands in its right place.</li>
-      <li>Stuck? Hold the Peek button to see the whole picture. Each peek adds 2 swaps.</li>
+      <li>Stuck? Hold the peek button to see the whole picture. Each peek adds 30 seconds to your time, and the clock keeps running while you look.</li>
       <li>There are three pictures: 4×4, 5×5 and 6×6. The clock stops between them.</li>
-      <li>Fewest swaps in total wins. If two players have the same number, the faster one wins.</li>
-      <li>Afterwards you see the fewest swaps possible. Gold if you match it, silver for up to 5 extra swaps, bronze for up to 15.</li>
+      <li>Fastest total time wins. The swap counter is just for fun, and afterwards you see the fewest swaps possible.</li>
+      <li>Gold for 5:00 or less, silver for 9:00, bronze for 15:00.</li>
     </ol>
     <p class="liten">Everyone gets the same three pictures, mixed the same way, this week. Only your first try counts. Practice as much as you like, before or after.</p>
   </details></div>
@@ -171,12 +171,13 @@
 <script src="bilder.js?v=1"></script>
 <script src="bildpusslet.js?v=1"></script>
 <script>
-// Picture Swap: tre bilder (4×4, 5×5, 6×6), färst byten sammanlagt, sedan tid. Logiken i bildpusslet.js, bilderna i bilder.js.
+// Picture Swap: tre bilder (4×4, 5×5, 6×6), snabbast sammanlagd tid (tittar inräknade). Logiken i bildpusslet.js, bilderna i bilder.js.
 (function () {
   if (/[?&]bara-logik=1/.test(location.search)) return;
   var $ = function (id) { return document.getElementById(id); };
   var P = window.Bildpusslet, BILDER = window.BildpussletBilder;
-  var SILVER = 5, BRONS = 15;   // byten över minimum sammanlagt (guld = minimum), se README
+  var GULD = 300, SILVER = 540, BRONS = 900;   // sekunder sammanlagt, tittar inräknade (gissade, se README)
+  var TITT = 30;                               // sekunder som läggs på klockan för varje Peek
   var STORLEKAR = [4, 5, 6];    // övningens bilder har samma storlekar som veckans
 
   // Lördagen som veckan började (telefonens datum), t.ex. 2027-05-01. Veckan räknas lördag–fredag.
@@ -288,7 +289,7 @@
     $('start').hidden = !visaStart;
     if (visaStart) {
       $('startRubrik').textContent = lage === 'vecka' ? 'Three mixed-up pictures' : lage === 'ovning' ? 'Practice: three new pictures' : 'A tiny one to try';
-      $('startText').textContent = lage === 'vecka' ? 'Swap two pieces at a time until each picture is whole again. Fewest swaps wins, and time breaks a tie. The clock starts when you tap Start.' :
+      $('startText').textContent = lage === 'vecka' ? 'Swap two pieces at a time until each picture is whole again. Fastest total time wins. The clock starts when you tap Start.' :
         lage === 'ovning' ? 'Mixed up just for you. Practice rounds don’t count. The clock starts when you tap Start.' : 'Three by three, no clock. Tap Start when you’re ready.';
       $('forklaringKnapp').hidden = lage === 'forklaring';
     }
@@ -334,8 +335,9 @@
     var text = '';
     if (lage === 'forklaring') text = 'That’s all there is to it. The real pictures have more pieces, and every swap counts.';
     else if (visad && s.mellan) text = 'The next picture has more pieces. The clock starts when you tap the button.';
-    else if (!visad) text = s.byten[i] + ' swaps' + (s.tittar && s.tittar[i] ? ', including ' + 2 * s.tittar[i] + ' for ' + (s.tittar[i] === 1 ? 'one peek' : s.tittar[i] + ' peeks') : '') +
-      ' (fewest possible: ' + s.minsta[i] + ') in ' + tidText(s.tider[i]) + '.' +
+    else if (!visad) text = 'Solved in ' + tidText(s.tider[i]) +
+      (s.tittar && s.tittar[i] ? ', including ' + TITT * s.tittar[i] + ' seconds for ' + (s.tittar[i] === 1 ? 'one peek' : s.tittar[i] + ' peeks') : '') +
+      '. ' + s.byten[i] + ' swaps (fewest possible: ' + s.minsta[i] + ').' +
       (s.mellan ? ' The clock is stopped. The next picture has more pieces, and the clock starts when you tap the button.' : '');
     $('avslojadText').textContent = text;
     $('avslojadText').hidden = !text;
@@ -360,14 +362,16 @@
     $('slutRubrik').textContent = lage === 'ovning' ? 'Practice done' : 'All three pictures done';
     if (visade) {
       // Övning där man tittade på en eller flera bilder: ingen medalj.
-      $('slutPoang').textContent = byten + ' swaps · ' + tidText(s.tidFore);
+      $('slutPoang').textContent = tidText(s.tidFore);
       $('slutText').textContent = 'You looked at ' + (visade === 1 ? 'one picture' : visade + ' pictures') + ', so no medal this time.';
       $('slutInfo').textContent = 'Practice rounds don’t count.';
       return;
     }
-    $('slutPoang').textContent = byten + ' swaps · ' + tidText(s.tidFore);
-    $('slutText').textContent = 'The fewest possible was ' + minsta + '. ' +
-      (over <= 0 ? '🥇 Gold, not a single extra swap!' : over <= SILVER ? '🥈 Silver!' : over <= BRONS ? '🥉 Bronze!' : 'No medal this time.');
+    var sek = Math.floor(s.tidFore / 1000), tittar = summa(s.tittar || []);
+    $('slutPoang').textContent = tidText(s.tidFore);
+    $('slutText').textContent = (s.tider.length > 1 ? '(' + s.tider.map(tidText).join(' + ') + ') ' : '') +
+      (sek <= GULD ? '🥇 Gold!' : sek <= SILVER ? '🥈 Silver!' : sek <= BRONS ? '🥉 Bronze!' : 'No medal this time.') +
+      ' ' + byten + ' swaps (fewest possible: ' + minsta + ')' + (tittar ? ', ' + (tittar === 1 ? 'one peek' : tittar + ' peeks') : '') + '.';
     $('slutInfo').textContent = lage === 'ovning' ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
   }
 
@@ -384,7 +388,7 @@
     s.byten[s.nr] = (s.byten[s.nr] || 0) + 1;
     vald = -1;
     if (P.lost(b0)) {
-      s.tider[s.nr] = stoppaKlockan();
+      s.tider[s.nr] = stoppaKlockan() + TITT * 1000 * ((s.tittar || [])[s.nr] || 0);
       if (s.nr === s.bilder.length - 1) s.slut = 'klar'; else s.mellan = true;
       setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
     }
@@ -458,7 +462,7 @@
     rita();
   });
 
-  // Peek: håll in knappen så ligger alla bitar på sin rätta plats. Varje titt räknas som 2 byten. Klockan går.
+  // Peek: håll in knappen så ligger alla bitar på sin rätta plats. Varje titt lägger 30 sekunder på klockan, som går under tiden.
   function borjaTitt(e) {
     if (e) e.preventDefault();
     if (titt || !aktiv()) return;
@@ -466,7 +470,7 @@
     vald = -1;
     s.tittar = s.tittar || [];
     s.tittar[s.nr] = (s.tittar[s.nr] || 0) + 1;
-    s.byten[s.nr] = (s.byten[s.nr] || 0) + 2;
+    s.tidFore += TITT * 1000;   // syns direkt på klockan
     sparaVeckans();
     rita();
   }
@@ -510,7 +514,7 @@
   // Övning: "Show the picture" lägger den här bilden rätt och går vidare till nästa, som när man löser den själv.
   function visaBilden() {
     if (!aktiv()) return;
-    s.tider[s.nr] = stoppaKlockan();
+    s.tider[s.nr] = stoppaKlockan() + TITT * 1000 * ((s.tittar || [])[s.nr] || 0);
     s.visade = s.visade || [];
     s.visade[s.nr] = true;
     var b0 = bradet();
