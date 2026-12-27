@@ -34,7 +34,12 @@
   .veckan h2 { margin: 0 0 20px; font-size: 28px; line-height: 1.15; }
   .veckan .om { margin: 8px auto 18px; max-width: 320px; color: var(--himmel-dampad); line-height: 1.45; }
   .veckan .uppdrag { font: 700 22px/1.3 var(--rubrik-typsnitt); color: var(--himmel-text); margin: 8px auto 12px; max-width: 340px; }
-  .veckan .vinst { margin: -10px 0 14px; font-size: 15px; color: var(--himmel-dampad); font-variant-numeric: tabular-nums; }
+  .veckan .vinst { margin: 0; font-size: 15px; color: var(--himmel-dampad); font-variant-numeric: tabular-nums; }
+  .final-del { margin: 22px 0 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.14); }
+  .final-del h3 { margin: 0 0 6px; font: 800 22px/1.2 'Bricolage Grotesque', var(--text-typsnitt); }
+  .final-del .final-ikon { font-size: 40px; line-height: 1; margin-bottom: 8px; }
+  .final-del .vinst { margin: 0; }
+  .final-del .basta { margin: 14px 0 14px; font-weight: 600; }
   .veckan .frist { margin: 16px 0 0; font-size: 14px; color: var(--himmel-dampad); }
   .mitt { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 14px; }
   .mitt .medalj { font-size: 40px; width: auto; }
@@ -259,25 +264,64 @@
     }
   }
 
-  // ---- The Grand Finale (25 dec 2027 och efter året): årets vinnare och tack. Tabellen fälls ut under.
+  // ---- The Grand Finale (25 dec 2027 och efter året). Först det gemensamma tacket, sedan årets vinnare,
+  // sedan ens eget år med bästa veckan och en länk för att spela den igen (övningen).
   // Räknas från samma data som Standings, inget eget i arket. Kiva m.m. kan läggas till här senare. ----
+  var LANKSPEL = ['travle', 'nerdle', 'timeguessr', 'wikispeedruns'];   // spelas på en annan sida, ingen egen övning
+  var MEDALJ_RANG = { guld: 3, silver: 2, brons: 1 };
+  function basta(svar) {
+    var bast = null;
+    VECKOR.forEach(function (v) {
+      var d = svar.veckor[v.datum];
+      if (!v.spel || !d || LANKSPEL.indexOf(v.spel) !== -1) return;
+      var p = (d.placering || []).filter(function (x) { return x.spelare === svar.namn; })[0];
+      if (!p) return;
+      var k = { v: v, plats: p.plats, medalj: p.medalj, rang: MEDALJ_RANG[p.medalj] || 0 };
+      if (!bast || k.plats < bast.plats || (k.plats === bast.plats && k.rang >= bast.rang)) bast = k;   // vid lika: den senaste
+    });
+    return bast;
+  }
   function ritaFinal(svar) {
     kort.appendChild(el('p', 'nr', 'The Grand Finale · 2027'));
-    kort.appendChild(el('div', 'ikon', '🏆'));
+    kort.appendChild(el('div', 'ikon', '🎉'));
+    kort.appendChild(el('h2', null, 'That was 2027'));
     var tabell = svar ? Advent.Vecka.stallning(svar) : [];
-    var etta = tabell.filter(function (x) { return x.plats === 1 && (x.vann || x.guld || x.silver || x.brons); });
-    if (etta.length) {
-      var namn = etta.map(function (x) { return x.namn === svar.namn ? 'You' : x.namn; });
-      kort.appendChild(el('h2', null, etta.length === 1 ? (namn[0] === 'You' ? 'You won 2027!' : namn[0] + ' won 2027!') : lista(namn) + ' share the win!'));
-      var x = etta[0];
-      kort.appendChild(el('p', 'vinst', x.vann + (x.vann === 1 ? ' win' : ' wins') + ' · 🥇 ' + x.guld + ' · 🥈 ' + x.silver + ' · 🥉 ' + x.brons));
-    } else {
-      kort.appendChild(el('h2', null, 'That was 2027'));
-    }
     var medaljer = tabell.reduce(function (s, x) { return s + x.guld + x.silver + x.brons; }, 0);
     kort.appendChild(el('p', 'uppdrag', '52 weeks' + (medaljer ? ', ' + medaljer + ' medals' : '') + '. Thank you for sharing your time!'));
     kort.appendChild(el('p', 'om', 'Happy Holidays!'));
-    if (svar) $('stallningRuta').open = true;
+    if (!svar) return;
+    $('stallningRuta').open = true;
+
+    var etta = tabell.filter(function (x) { return x.plats === 1 && (x.vann || x.guld || x.silver || x.brons); });
+    if (etta.length) {
+      var del = el('div', 'final-del');
+      del.appendChild(el('div', 'final-ikon', '🏆'));
+      var namn = etta.map(function (x) { return x.namn === svar.namn ? 'you' : x.namn; });
+      var rubrik = etta.length === 1 ? (namn[0] === 'you' ? 'You won the year!' : namn[0] + ' won the year!')
+        : 'Shared win: ' + lista(namn.map(function (n) { return n === 'you' ? 'You' : n; })) + '!';
+      del.appendChild(el('h3', null, rubrik));
+      var x = etta[0];
+      del.appendChild(el('p', 'vinst', x.vann + (x.vann === 1 ? ' win' : ' wins') + ' · 🥇 ' + x.guld + ' · 🥈 ' + x.silver + ' · 🥉 ' + x.brons));
+      kort.appendChild(del);
+    }
+
+    var jag = tabell.filter(function (x) { return x.namn === svar.namn; })[0];
+    if (!jag || !jag.spelade) return;
+    var mitt = el('div', 'final-del');
+    mitt.appendChild(el('h3', null, 'Your year'));
+    var spelveckor = VECKOR.filter(function (v) { return v.spel; }).length;
+    var mina = jag.guld + jag.silver + jag.brons;
+    mitt.appendChild(el('p', 'vinst', 'You finished ' + ordinal(jag.plats) + ' · ' + jag.vann + (jag.vann === 1 ? ' win' : ' wins') + ' · ' +
+      mina + (mina === 1 ? ' medal' : ' medals') + ' · played ' + jag.spelade + ' of ' + spelveckor + ' weeks'));
+    var b = basta(svar);
+    if (b) {
+      var text = 'Your best week: ' + b.v.ikon + ' ' + b.v.namn + (b.medalj ? ' ' + MED[b.medalj] : '') +
+        ' (' + (b.plats === 1 ? 'you won' : ordinal(b.plats)) + ')';
+      mitt.appendChild(el('p', 'basta', text));
+      var igen = el('a', 'knapp', 'Play it again'); igen.href = lank(b.v, false);
+      mitt.appendChild(igen);
+    }
+    kort.appendChild(mitt);
   }
 
   // ---- Played this week: alla namn, de som har skickat är tända. ----
