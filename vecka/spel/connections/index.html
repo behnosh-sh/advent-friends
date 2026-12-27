@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connections</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+  html[data-kvartal] .bricka.vald { background: var(--accent); color: var(--accent-text); }
+
+  /* Startskärmen: reglerna och Start. Inga ord syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+  #reglerNere { margin-top: 16px; }
+
+  :root {
+    --grupp-0: #F6D66B;
+    --grupp-1: #A9CF6B;
+    --grupp-2: #A9C3EE;
+    --grupp-3: #C79BD6;
+    --grupp-text: #22302A;
+  }
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+
+  .start { display: grid; gap: 12px; margin-bottom: 16px; text-align: center; }
+  .start p { margin: 0; line-height: 1.4; }
+
+  .status { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 10px; font-weight: 600; color: var(--himmel-dampad); }
+  .liv { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 6px; }
+  .liv span { width: 13px; height: 13px; border-radius: 50%; background: var(--himmel-text); transition: background .3s, transform .3s; }
+  .liv span.borta { background: transparent; box-shadow: inset 0 0 0 2px var(--himmel-dampad); transform: scale(.8); }
+  .klocka { font-variant-numeric: tabular-nums; }
+
+  .bord { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .grupp {
+    grid-column: 1 / -1; border-radius: 14px; padding: 10px 8px; min-height: 66px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    color: var(--grupp-text); animation: fram .35s ease-out;
+  }
+  .grupp b { font: 600 16px var(--text-typsnitt); line-height: 1.15; }
+  .grupp span { font-size: 14px; font-weight: 400; margin-top: 2px; }
+  .grupp.g0 { background: var(--grupp-0); }
+  .grupp.g1 { background: var(--grupp-1); }
+  .grupp.g2 { background: var(--grupp-2); }
+  .grupp.g3 { background: var(--grupp-3); }
+  .grupp.missad { opacity: .8; }
+  @keyframes fram { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .bricka {
+    aspect-ratio: 1 / .78; min-width: 0; border: 0; border-radius: 12px; padding: 0 3px;
+    background: var(--kort); color: var(--text); box-shadow: 0 3px 0 rgba(0,0,0,.25);
+    font: 600 15px var(--text-typsnitt);
+    cursor: pointer; overflow: hidden; white-space: nowrap; transition: background .15s, color .15s, transform .15s;
+  }
+  .bricka.delad { white-space: normal; hyphens: manual; line-height: 1.1; }
+  .bricka.vald { background: var(--gron-mork); color: #fff; transform: translateY(1px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .bricka:disabled { cursor: default; }
+  .bricka.hopp { animation: hopp .3s ease-out; }
+  .bord.skaka .bricka.vald { animation: skaka .4s ease-in-out; }
+  @keyframes hopp { 50% { transform: translateY(-6px); } }
+  @keyframes skaka { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .grupp, .bricka.hopp, .bord.skaka .bricka.vald { animation: none; }
+  }
+
+  .besked { min-height: 26px; margin: 10px 0 4px; text-align: center; font-weight: 600; color: var(--glod); }
+  .kontroller { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin: 6px 0 16px; }
+  .kontroller .knapp { padding: 12px 8px; font-size: 16px; }
+  .knapp:disabled { opacity: .5; cursor: default; filter: none; }
+
+  .slut { display: grid; gap: 8px; margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0; font-size: 18px; }
+  .slut p { margin: 0; }
+  .rutor { font-size: 22px; line-height: 1.25; letter-spacing: 2px; }
+  .slut .info { font-size: 14px; color: var(--dampad); }
+  .slut .info:empty { display: none; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Connections <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Sixteen words, four secret groups of four. Select four words that belong together and tap <b>Submit</b>.</li>
+        <li>Watch out for words that seem to fit in more than one group. Only one solution works.</li>
+        <li>The groups get harder from yellow to purple. Four misses and the game is over.</li>
+        <li>Fewer mistakes wins, and time breaks ties. The clock starts when you tap Start.</li>
+        <li>Gold for 0 mistakes, silver for 1, bronze for 2–3.</li>
+      </ol>
+      <p class="liten" id="reglerVecka"></p>
+    </details>
+    <button class="knapp" id="startknapp" type="button">Start</button>
+  </div>
+
+  <section id="spel" hidden>
+    <div class="status">
+      <span>Mistakes left<span class="liv" id="liv" aria-hidden="true"><span></span><span></span><span></span><span></span></span></span>
+      <span class="klocka" id="klocka">0:00</span>
+    </div>
+    <div class="bord" id="bord"></div>
+    <p class="besked" id="besked" aria-live="polite"></p>
+    <div class="kontroller" id="kontroller">
+      <button class="knapp ljus" id="blanda" type="button">Shuffle</button>
+      <button class="knapp ljus" id="avmarkera" type="button">Deselect all</button>
+      <button class="knapp" id="gissa" type="button" disabled>Submit</button>
+    </div>
+  </section>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutrubrik"></h2>
+    <p class="rutor" id="rutor"></p>
+    <p id="sluttext"></p>
+    <p class="info" id="skickat"></p>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="visaSvar" type="button" hidden>Show the answer</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s grid</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="connections.js?v=1"></script>
+<script>
+// Connections: 16 ord, fyra hemliga grupper. Logiken och rutnäten ligger i connections.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var C = window.Connections;
+  var prov = Advent.Prov.aktiv;
+  var FARG = ['🟨', '🟩', '🟦', '🟪'];
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-11-20. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'connections:' + vecka;
+  var REGLER_SEDDA = 'connections:regler-sedda';
+
+  // s = { rutnat: null (veckans) | index i OVNING, ordning, losta, gissningar, start, slut, gavUpp }
+  var s, rutnat, ovning = false, vald = [], klockTimer = null, senasteOvning = -1;
+
+  function blanda(lista) {
+    lista = lista.slice();
+    for (var i = lista.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = lista[i];
+      lista[i] = lista[j]; lista[j] = t;
+    }
+    return lista;
+  }
+  function rutnatFor(l) { return l.rutnat === null ? C.veckans() : C.OVNING[l.rutnat]; }
+  function nyttLage(idx) {
+    var r = idx === null ? C.veckans() : C.OVNING[idx], ord = [];
+    r.forEach(function (g) { ord = ord.concat(g[1]); });
+    return { rutnat: idx, ordning: blanda(ord), losta: [], gissningar: [], start: null, slut: null, gavUpp: false };
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function gruppFor(ordet) { return C.gruppFor(rutnat, ordet); }
+  function arRatt(g) { return C.arRatt(rutnat, g); }
+  function misstag() { return C.misstag(rutnat, s.gissningar); }
+  function arKlart() { return s.losta.length === 4 || misstag() >= C.MAX_MISSTAG || s.gavUpp; }
+  function sekunder() { return s.start ? Math.round(((s.slut || Date.now()) - s.start) / 1000) : 0; }
+
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // ===== Ritning =====
+  function ritaGrupp(i, missad) {
+    var g = rutnat[i], rad = el('div', 'grupp g' + i + (missad ? ' missad' : ''));
+    rad.appendChild(el('b', null, g[0]));
+    rad.appendChild(el('span', null, g[1].join(', ')));
+    return rad;
+  }
+
+  function ritaBord() {
+    var bord = $('bord');
+    bord.textContent = '';
+    s.losta.forEach(function (i) { bord.appendChild(ritaGrupp(i)); });
+    if (arKlart()) {
+      // Visa de grupper man inte hann hitta.
+      for (var i = 0; i < 4; i++) if (s.losta.indexOf(i) === -1) bord.appendChild(ritaGrupp(i, true));
+    } else {
+      s.ordning.forEach(function (ordet) {
+        if (s.losta.indexOf(gruppFor(ordet)) !== -1) return;
+        var b = el('button', 'bricka' + (vald.indexOf(ordet) !== -1 ? ' vald' : ''), ordet);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', vald.indexOf(ordet) !== -1);
+        b.addEventListener('click', function () { valj(ordet, b); });
+        bord.appendChild(b);
+      });
+      passaText();
+    }
+    var kvar = C.MAX_MISSTAG - misstag();
+    Array.prototype.forEach.call($('liv').children, function (p, i) { p.classList.toggle('borta', i >= kvar); });
+    $('gissa').disabled = vald.length !== 4 || arKlart();
+    $('avmarkera').disabled = !vald.length;
+    $('kontroller').hidden = arKlart();
+  }
+
+  // Långa ord får mindre text så att de ryms i brickan. Räcker inte det delas ordet på två rader.
+  function passaText() {
+    Array.prototype.forEach.call($('bord').querySelectorAll('.bricka'), function (b) {
+      var ordet = b.dataset.ord || b.textContent;
+      b.dataset.ord = ordet;
+      b.textContent = ordet;
+      b.classList.remove('delad');
+      var storlek = 15;
+      b.style.fontSize = storlek + 'px';
+      while (b.scrollWidth > b.clientWidth && storlek > 11) {
+        storlek -= 0.5;
+        b.style.fontSize = storlek + 'px';
+      }
+      if (b.scrollWidth > b.clientWidth) {
+        var mellan = ordet.indexOf(' ');
+        var mitt = mellan > 0 ? mellan : Math.ceil(ordet.length / 2);
+        b.textContent = mellan > 0 ? ordet : ordet.slice(0, mitt) + '\u00AD' + ordet.slice(mitt);
+        b.classList.add('delad');
+        b.style.fontSize = '13px';
+      }
+    });
+  }
+  function passaOm() { if (s && s.start && !arKlart()) passaText(); }
+  window.addEventListener('resize', passaOm);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(passaOm);
+
+  function visaKlocka() { $('klocka').textContent = Advent.formateraTid(sekunder()); }
+  function startaKlocka() {
+    clearInterval(klockTimer);
+    visaKlocka();
+    if (!arKlart()) klockTimer = setInterval(visaKlocka, 1000);
+  }
+
+  var beskedTimer;
+  function besked(text) {
+    $('besked').textContent = text;
+    clearTimeout(beskedTimer);
+    beskedTimer = setTimeout(function () { $('besked').textContent = ''; }, 2200);
+  }
+
+  // Reglerna står på startskärmen före rundan och fällda längst ner under den.
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.start;
+    if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startknapp'));
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    var startat = !!s.start;
+    $('start').hidden = startat;
+    $('spel').hidden = !startat;
+    placeraRegler();
+    $('under').textContent = prov ? 'Four groups' : ovning ? 'Practice grid' :
+      'This week’s grid · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'Practice grids are from December. They don’t count.' :
+      'Everyone gets the same grid this week. Only your first try counts. Practice as much as you like, before or after.';
+    if (startat) {
+      ritaBord();
+      startaKlocka();
+    }
+    ritaSlut();
+    // Övning går före och efter veckans rutnät, men inte mitt i.
+    var klart = startat && arKlart();
+    $('igen').hidden = prov ? !klart : ovning ? !klart : (startat && !klart);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    $('visaSvar').hidden = !ovning || prov || !startat || klart;
+  }
+
+  // ===== Spelandet =====
+  function valj(ordet, knapp) {
+    if (arKlart()) return;
+    var i = vald.indexOf(ordet);
+    if (i !== -1) vald.splice(i, 1);
+    else if (vald.length < 4) vald.push(ordet);
+    else return;
+    knapp.classList.toggle('vald', i === -1);
+    knapp.setAttribute('aria-pressed', i === -1);
+    $('gissa').disabled = vald.length !== 4;
+    $('avmarkera').disabled = !vald.length;
+  }
+
+  function samma(a, b) { return a.slice().sort().join() === b.slice().sort().join(); }
+
+  function gissa() {
+    if (vald.length !== 4 || arKlart()) return;
+    if (s.gissningar.some(function (g) { return samma(g, vald); })) { besked('You’ve already guessed that one.'); return; }
+    var gissning = vald.slice(), ratt = arRatt(gissning);
+    s.gissningar.push(gissning);
+    if (ratt) {
+      s.losta.push(gruppFor(gissning[0]));
+      vald = [];
+    } else {
+      if (misstag() < C.MAX_MISSTAG) besked(C.enIfran(rutnat, gissning) ? 'One away!' : 'Not quite.');
+      $('bord').classList.remove('skaka');
+      void $('bord').offsetWidth;
+      $('bord').classList.add('skaka');
+    }
+    if (arKlart()) avsluta();
+    sparaVeckans();
+    setTimeout(function () {
+      $('bord').classList.remove('skaka');
+      rita();
+    }, ratt ? 0 : 450);
+  }
+
+  function avsluta() {
+    s.slut = Date.now();
+    vald = [];
+    clearInterval(klockTimer);
+    if (prov && !s.gavUpp) { var r = resultatet(); Advent.Prov.runda(r.varde, r.text); }
+  }
+
+  // ===== Slut och resultat =====
+  // Varje gissning blir en ruta: gruppens färg om den var rätt, annars ett kryss.
+  function rutorText() {
+    return s.gissningar.map(function (g) { return arRatt(g) ? FARG[gruppFor(g[0])] : '❌'; }).join('');
+  }
+  function resultatet() {
+    var m = misstag(), sek = sekunder(), vann = s.losta.length === 4;
+    return {
+      varde: C.varde(s.losta.length, m, sek),
+      medalj: C.medalj(s.losta.length, m),
+      text: vann ? rutorText() + ' · ' + Advent.formateraTid(sek) : '4 misses · ' + rutorText()
+    };
+  }
+
+  function ritaSlut() {
+    var klart = !!s.start && arKlart();
+    $('slut').hidden = !klart;
+    if (!klart) return;
+    var vann = s.losta.length === 4, m = misstag(), med = C.medalj(s.losta.length, m);
+    $('slutrubrik').textContent = s.gavUpp ? 'Here’s the answer' : vann ? (m === 0 ? 'Perfect!' : 'Solved!') : '4 misses';
+    $('rutor').textContent = rutorText();
+    $('sluttext').textContent = s.gavUpp ? 'The groups you didn’t find are shown above.' : vann
+      ? Advent.formateraTid(sekunder()) + ' and ' + (m === 1 ? '1 mistake' : m + ' mistakes') + (med ? ' · ' + { guld: '🥇 Gold', silver: '🥈 Silver', brons: '🥉 Bronze' }[med] : '')
+      : 'The groups you didn’t find are shown above.';
+    $('skickat').textContent = prov ? '' : ovning ? 'Practice grids don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  // ===== Knappar =====
+  $('startknapp').addEventListener('click', function () {
+    if (s.start) return;
+    s.start = Date.now();
+    Advent.spara(REGLER_SEDDA, true);
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  });
+  $('gissa').addEventListener('click', gissa);
+  $('avmarkera').addEventListener('click', function () { vald = []; ritaBord(); });
+  $('blanda').addEventListener('click', function () {
+    s.ordning = blanda(s.ordning);
+    sparaVeckans();
+    ritaBord();
+  });
+  $('visaSvar').addEventListener('click', function () {
+    if (!ovning || arKlart()) return;
+    s.gavUpp = true;
+    avsluta();
+    rita();
+  });
+
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  // ?rutnat=N (1–30) öppnar övningsrutnät N först, för test.
+  var fast = /[?&]rutnat=(\d+)/.exec(location.search);
+  function nyOvning() {
+    ovning = true;
+    vald = [];
+    var idx;
+    if (fast && +fast[1] >= 1 && +fast[1] <= C.OVNING.length) idx = +fast[1] - 1;
+    else do { idx = Math.floor(Math.random() * C.OVNING.length); } while (idx === senasteOvning && C.OVNING.length > 1);
+    fast = null;
+    senasteOvning = idx;
+    s = nyttLage(idx);
+    rutnat = rutnatFor(s);
+    rita();
+    visaStart();
+    window.scrollTo(0, 0);
+  }
+  function tillVeckans() {
+    ovning = false;
+    vald = [];
+    var sparat = Advent.lasa(sparNyckel, null);
+    s = sparat && Array.isArray(sparat.gissningar) && sparat.rutnat === null ? sparat : nyttLage(null);
+    rutnat = rutnatFor(s);
+    rita();
+    if (!s.start) visaStart();
+    window.scrollTo(0, 0);
+  }
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+
+  // Provsidan öppnar övningen. Veckans rutnät bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar det.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+
+  // Klockan står still medan man är borta från sidan, och brädet döljs (js/gemensam.js).
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start && !s.slut); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>
