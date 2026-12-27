@@ -25,7 +25,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Medaljer (gissade): guld ≤ 1 500 km, silver ≤ 4 000 km, brons ≤ 8 000 km totalt, ledtrådar inräknade.
   Ändras i `GULD`, `SILVER`, `BRONS`.
 - `platser.js`: avstånd (haversine), storcirkel, ledtrådens cirkel, 64 övningssevärdheter i klartext (`OVNING`,
-  Behnosh får se dem, lägena handskrivna och jämförda med Wikipedias koordinater 2026-12-27) och veckans fem förvrängda (`VECKANS`). Övningen tar fem slumpade, inte samma
+  Behnosh får se dem, inget i USA, Storbritannien eller Sverige där vännerna bor, lägena handskrivna och jämförda med Wikipedias koordinater 2026-12-27) och veckans fem förvrängda (`VECKANS`). Övningen tar fem slumpade, inte samma
   som förra.
 - `karta.js` byggs av `bygg-karta.js` från Natural Earth 1:50m (world-atlas 2.0.2), förenklad till ca 190 kB,
   med Antarktis. Ändra inte karta.js för hand.
@@ -41,6 +41,6 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   övningen. Veckans omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med
   `?vecka=1`, och visa bara övningsinnehåll på skärmdumpar. Nya sevärdheter: lägg kandidater som JSON utanför repot
   och kör `node vecka/spel/var-ligger-det/valj-platser.js kandidater.json`. Skriptet väljer med en hemlig slump fem
-  som inte är övningssevärdheter, från minst tre kontinenter och minst 1 500 km från varandra, och skriver dem
-  förvrängda utan att skriva ut dem. Nuvarande (2026-12-27) valdes så bland 42 handskrivna kandidater, så inte heller
+  som inte är övningssevärdheter (lägg inga kandidater i USA, Storbritannien eller Sverige), från minst tre kontinenter och minst 1 500 km från varandra, och skriver dem
+  förvrängda utan att skriva ut dem. Nuvarande (2026-12-27) valdes så bland 39 handskrivna kandidater (utan USA, Storbritannien och Sverige), så inte heller
   Claude vet vilka det är.

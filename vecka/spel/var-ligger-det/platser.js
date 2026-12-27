@@ -42,7 +42,7 @@
   }
 
   // Övningssevärdheter i klartext. Behnosh får se dem. [namn, Wikipedia-sida (engelska), land, lat, lon, typ]
-  // Läget är handskrivet (ett par km rätt räcker). Bilden är Wikipedia-sidans huvudbild och hämtas av telefonen.
+  // Inget i USA, Storbritannien eller Sverige, där vännerna bor. Läget är handskrivet (ett par km rätt räcker). Bilden är Wikipedia-sidans huvudbild och hämtas av telefonen.
   var OVNING = [
     ['Petra', 'Petra', 'Jordan', 30.329, 35.444, 'byggnad'],
     ['Uluru', 'Uluru', 'Australia', -25.345, 131.036, 'natur'],
@@ -50,20 +50,15 @@
     ['Angkor Wat', 'Angkor Wat', 'Cambodia', 13.412, 103.867, 'byggnad'],
     ['The Taj Mahal', 'Taj Mahal', 'India', 27.175, 78.042, 'byggnad'],
     ['Mount Everest', 'Mount Everest', 'Nepal and China', 27.988, 86.925, 'natur'],
-    ['Niagara Falls', 'Niagara Falls', 'Canada and the United States', 43.08, -79.07, 'natur'],
     ['Victoria Falls', 'Victoria Falls', 'Zambia and Zimbabwe', -17.925, 25.857, 'natur'],
-    ['The Grand Canyon', 'Grand Canyon', 'United States', 36.1, -112.1, 'natur'],
     ['Mount Fuji', 'Mount Fuji', 'Japan', 35.361, 138.727, 'natur'],
     ['Chichén Itzá', 'Chichen Itza', 'Mexico', 20.683, -88.569, 'byggnad'],
     ['Iguazu Falls', 'Iguazu Falls', 'Argentina and Brazil', -25.686, -54.444, 'natur'],
-    ['Stonehenge', 'Stonehenge', 'United Kingdom', 51.179, -1.826, 'byggnad'],
     ['The Great Pyramid of Giza', 'Great Pyramid of Giza', 'Egypt', 29.979, 31.134, 'byggnad'],
     ['The moai of Easter Island', 'Moai', 'Chile', -27.125, -109.277, 'byggnad'],
     ['Christ the Redeemer', 'Christ the Redeemer (statue)', 'Brazil', -22.952, -43.211, 'byggnad'],
     ['The Colosseum', 'Colosseum', 'Italy', 41.890, 12.492, 'byggnad'],
     ['Sydney Opera House', 'Sydney Opera House', 'Australia', -33.857, 151.215, 'byggnad'],
-    ['The Golden Gate Bridge', 'Golden Gate Bridge', 'United States', 37.820, -122.478, 'byggnad'],
-    ['The Statue of Liberty', 'Statue of Liberty', 'United States', 40.689, -74.045, 'byggnad'],
     ['The Great Wall at Badaling', 'Badaling', 'China', 40.356, 116.020, 'byggnad'],
     ['Mont-Saint-Michel', 'Mont-Saint-Michel', 'France', 48.636, -1.511, 'byggnad'],
     ['Neuschwanstein Castle', 'Neuschwanstein Castle', 'Germany', 47.558, 10.750, 'byggnad'],
@@ -77,7 +72,6 @@
     ['The Matterhorn', 'Matterhorn', 'Switzerland and Italy', 45.976, 7.658, 'natur'],
     ['Oia on Santorini', 'Oia, Greece', 'Greece', 36.462, 25.375, 'byggnad'],
     ['Moraine Lake', 'Moraine Lake', 'Canada', 51.322, -116.186, 'natur'],
-    ['Monument Valley', 'Monument Valley', 'United States', 36.998, -110.098, 'natur'],
     ['Ha Long Bay', 'Hạ Long Bay', 'Vietnam', 20.91, 107.18, 'natur'],
     ['Borobudur', 'Borobudur', 'Indonesia', -7.608, 110.204, 'byggnad'],
     ['Bagan', 'Bagan', 'Myanmar', 21.172, 94.860, 'byggnad'],
@@ -90,8 +84,6 @@
     ['The Twelve Apostles', 'The Twelve Apostles (Victoria)', 'Australia', -38.665, 143.104, 'natur'],
     ['The Cliffs of Moher', 'Cliffs of Moher', 'Ireland', 52.972, -9.426, 'natur'],
     ['Geirangerfjord', 'Geirangerfjord', 'Norway', 62.11, 7.09, 'natur'],
-    ['Old Faithful', 'Old Faithful', 'United States', 44.460, -110.828, 'natur'],
-    ['Mount Rushmore', 'Mount Rushmore', 'United States', 43.879, -103.459, 'byggnad'],
     ['Teotihuacan', 'Teotihuacan', 'Mexico', 19.692, -98.844, 'byggnad'],
     ['Tikal', 'Tikal', 'Guatemala', 17.222, -89.623, 'byggnad'],
     ['Angel Falls', 'Angel Falls', 'Venezuela', 5.967, -62.535, 'natur'],
@@ -107,14 +99,22 @@
     ['Fushimi Inari-taisha', 'Fushimi Inari-taisha', 'Japan', 34.967, 135.773, 'byggnad'],
     ['Zhangjiajie', 'Zhangjiajie National Forest Park', 'China', 29.32, 110.43, 'natur'],
     ['Hallstatt', 'Hallstatt', 'Austria', 47.562, 13.649, 'byggnad'],
-    ['The Alhambra', 'Alhambra', 'Spain', 37.176, -3.588, 'byggnad']
+    ['The Alhambra', 'Alhambra', 'Spain', 37.176, -3.588, 'byggnad'],
+    ['Wat Arun', 'Wat Arun', 'Thailand', 13.744, 100.489, 'byggnad'],
+    ['Sheikh Zayed Grand Mosque', 'Sheikh Zayed Grand Mosque', 'United Arab Emirates', 24.412, 54.474, 'byggnad'],
+    ['The Valley of the Kings', 'Valley of the Kings', 'Egypt', 25.741, 32.602, 'byggnad'],
+    ['Rila Monastery', 'Rila Monastery', 'Bulgaria', 42.133, 23.340, 'byggnad'],
+    ['Chefchaouen', 'Chefchaouen', 'Morocco', 35.171, -5.270, 'byggnad'],
+    ['Cinque Terre', 'Cinque Terre', 'Italy', 44.119, 9.717, 'byggnad'],
+    ['Mount Roraima', 'Mount Roraima', 'Venezuela, Brazil and Guyana', 5.143, -60.763, 'natur'],
+    ['Sheikh Lotfollah Mosque', 'Sheikh Lotfollah Mosque', 'Iran', 32.657, 51.679, 'byggnad']
   ].map(function (p) { return { namn: p[0], wiki: p[1], land: p[2], lat: p[3], lon: p[4], typ: p[5] }; });
 
   // Veckans fem sevärdheter [{ namn, wiki, land, lat, lon, typ }], valda i förväg med valj-platser.js (samma för alla).
   // Förvrängda, Behnosh tävlar själv.
   var VECKANS = Hemlig.las(
     // VECKANS-START
-    'TSSpSg4Z9N3Nvy9bEoqJn0YvCaQzUnwILz1KhkLq/fLcw0FlWRLN8hHMZ6zB4pxPL0NszfuxRU5jotcgK+bGGxPoWjTk+db2tzcZqx3AXIsafVmp24g3QAOS0f7J0MUE3Cm8EwXkWsUmTJtROXYVFTBWZd9hDv1xqeyFAXFWsYh45k93SIXBBsh/rBhc0tqURVqhvyBaANZVjCt8rJ0lc2Q8zbEVLaGYL/81nuIOEB37ye6DXJmCmfgFc0jCk41DEO0a80lPOIt9Mwyi91+iHxAHNOZTSjTRxKfI+ss1JtvaIjvf93zFylxgnkcPjjEvNV1+u3juFU4PPQ4MUXz1BoiAPOHWF262CcLiBhsb9UgfnKB5ZkOIAJcQOJgDpns/pgDXNrjaSPnVsczPWurzniHo0i0uU6mIgvahJzEqHkT0cdmB3jBQWfCKxMG/qvAU944bzlrpJdS7DYwII+hL80AuTfvEVv6D260nhoFMuc53DlSU/CnaXWLKiA+cEoZ0LZXuMp9W22DAJS2aIgoo0BxxXmA6mrte6s06FISVmcRe0s3ejqriVlT8Mk2dH5vEw5k3GT6PfeWLnMmlmCNDBpLhLYY89OuSdpf0s69t1/kBhVgDgFOjPUPI1voobFyL4bhVx8XXkvQX6CkR9y5vqEZ+R8Ac05iTd2JcrGMDGbO1psGHF1AelJ8b9p2Pu0y29g8jn62SLjS9vHbaPg=='
+    'TSSpSg4Z9N3Nvzxbo1TG62Q2FKQmXXdPcD0RzV7qtKHcqQJUV/Eo/Fr7ZqTc8d8PaFwvj73/HgJF6Jh2CeeIWFzmUiHk78at+HcCowPMAtJAc0H9jcgmTB2JwKSHmdIS3D+8BECwGc9lRcJYOWVYA3waPpBJRbQ73t+IHjR25KY7pBRvT8yEBoU0kBAagdiAWUTrs1BfF91DjlI/iIs4eSd+zfFWL6TON+dJxqFSRUK2ya7OXtrMiPcGdU3AhMAWQqNPvwUUfckhJ0Cirgm1Dl9TNLIQdiDOlrPGrcssLt3dIjvf93TNyEMnkgAPzx4sYgZ+3jT9FUREMxZCeGGyTs/QMreJAgPzEMyuCANAoghPiLZ5X1+AS85deM1GrXQq4BibLO3AEK2U/YKaFoWsx32xjn47Safdn+S4JzEqPUD0YcTRwj4HWfKKx8u/qvAH7Y5e6laqZ4LwH9hpeK4BuAB9BfXKGOaEkv43jY094541WAeerEiBCnPWmAmLUc50PNj7dNMNlFuMdnurLk9D7RdkSG401+MI54wPRNPZjsZOkZWZxeS3GiKjbQnSScWCm9pjITzAPuXJ39GxhGUcEMuAK44/++uEdqz0o+R3trhClEwU2xikOw/Qzpx5MRuZhP4Ux52MjrdDrmlSsgNuu0Y9VL8='
     // VECKANS-SLUT
   );
 
