@@ -22,10 +22,12 @@
   }
 
   // Världsdelen till ledtråden. kod är GeoNames kontinentkod för landet (EU, AS, AF, NA, SA, OC).
-  // Ryssland öster om Ural räknas till Asien, Istanbul till Europa, Hawaii och Påskön till Oceanien.
+  // Ryssland öster om Ural räknas till Asien, Istanbul till Europa, Hawaii och Påskön till Oceanien,
+  // europeiska länders öar i Amerika (Franska Guyana, Karibien) till Amerika.
   var VARLDSDELAR = { EU: 'Europe', AS: 'Asia', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Oceania' };
   function varldsdel(kod, lat, lon) {
     if (kod === 'EU' && lon > 60) kod = 'AS';
+    if (kod === 'EU' && lon < -35) kod = lat < 12 && lon > -60 ? 'SA' : 'NA';   // Franska Guyana och Karibien
     if (kod === 'AS' && lon < 29.1 && lat > 35) kod = 'EU';
     if ((kod === 'NA' || kod === 'SA') && lon < -105 && lat < 30) kod = 'OC';
     return VARLDSDELAR[kod];
