@@ -2,7 +2,10 @@
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
-- Banan uppifrån på en stående canvas (värld 10 × 18 enheter), kägglorna upptill. Dra kulan i sidled längs
+- Fysiken räknas uppifrån (värld 10 × 18 enheter, kägglorna upptill), men visas i perspektiv snett bakifrån.
+  Kameran följer kulan fram till kägglorna och åker tillbaka efter kastet. Kägglor som faller flyger och snurrar
+  (bara utseende), första träffen ger kort slowmotion, skakning och vibration, strike ger konfetti. Allt visas i
+  1,5 × fart (`TEMPO`), fysiken är densamma. Dra kulan i sidled längs
   foul-linjen för att välja var man står, svep sedan uppåt. Svepets riktning siktar (högst ±6,9° på banan),
   farten de sista 120 ms ger kraften, och en böj i svepet ger skruv (böj ut åt höger = kulan svänger åt vänster).
   Tipsraden visar efter kastet hur svepet tolkades (fart, vinkel, skruv), så att man kan lära sig.
