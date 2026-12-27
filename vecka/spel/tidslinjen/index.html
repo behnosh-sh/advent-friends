@@ -22,48 +22,59 @@
   .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
   .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
   .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
-  #liv { letter-spacing: 2px; color: var(--accent); }
-  #liv .borta { color: rgba(255,255,255,.22); }
+  #liv { display: flex; justify-content: center; align-items: center; gap: 6px; height: 1.25em; }
+  #liv i { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  #liv i.borta { background: transparent; opacity: .7; }
 
   /* Startskärmen: reglerna och Start. Inga kort syns förrän man trycker Start. */
   .startskarm { margin: 0 0 16px; }
   .startskarm .regler { margin: 0 0 14px; }
   .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
 
-  /* Nästa kort sitter fast upptill medan man scrollar längs tidslinjen. */
-  .nasta {
-    position: sticky; top: 0; z-index: 2;
-    margin: 0 -16px 10px; padding: 10px 16px 8px;
-    background: var(--himmel);
-    box-shadow: 0 8px 12px -8px rgba(0,0,0,.45);
+  /* Korten (som i Behnoshs tidslinje i mina-varden): pastellfärg efter tidsålder, rubrik upptill, bild nertill. */
+  .handelse {
+    flex: 0 0 112px; width: 112px; height: 150px; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 6px; padding: 10px;
+    border-radius: 14px; color: #262626; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
-  .nasta .etikett { margin: 0 0 4px; font-size: 13px; color: var(--himmel-dampad); text-align: center; }
-  .nasta .handelse { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
-  .nasta .handelse .ar { color: inherit; opacity: .7; }
-  .besked { margin: 8px 0 0; min-height: 1.35em; text-align: center; font-size: 15px; line-height: 1.35; }
+  .handelse .titel { flex: 1; font-size: 12.5px; font-weight: 600; line-height: 1.22; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+  .handelse .bild { flex: 0 0 62px; position: relative; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.06); font-size: 30px; line-height: 1; }
+  .handelse .bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; pointer-events: none; }
+  .era0 { background: #EDDEBD; } .era1 { background: #D6E3C2; } .era2 { background: #C7D9ED; } .era3 { background: #EDCFD1; } .era4 { background: #D9D1F0; }
+
+  /* Nästa kort: det man drar ner till tidslinjen. */
+  .nasta { margin: 0 0 6px; text-align: center; }
+  .nasta .handelse { margin: 0 auto; width: 128px; height: 170px; cursor: grab; touch-action: none; box-shadow: 0 4px 10px rgba(0,0,0,.3); transition: box-shadow .25s; position: relative; z-index: 3; }
+  .nasta .handelse .titel { font-size: 13.5px; }
+  .nasta .handelse .bild { flex-basis: 70px; }
+  .nasta .handelse.drar { cursor: grabbing; transition: none; box-shadow: 0 14px 28px rgba(0,0,0,.45); }
+  .nasta .etikett { margin: 8px 0 0; font-size: 13px; color: var(--himmel-dampad); }
+  .besked { margin: 6px 0 0; min-height: 1.35em; text-align: center; font-size: 15px; line-height: 1.35; }
   .besked.ratt { color: var(--accent); }
   .besked.fel { color: var(--glod); }
 
-  .tidslinje { display: grid; gap: 0; margin: 0 0 12px; }
-  .handelse { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 2px rgba(255,255,255,.14); }
-  .handelse .ar { font: 600 20px/1.1 var(--text-typsnitt); font-variant-numeric: tabular-nums; color: var(--accent); text-align: center; }
-  .handelse .titel { font-size: 16px; line-height: 1.3; }
-  .handelse .fakta { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.35; color: var(--himmel-dampad); }
-  .handelse.fel { box-shadow: inset 0 0 0 2px var(--glod); }
-  .handelse.fel .ar { color: var(--glod); }
-  .handelse.ny { animation: in .6s ease-out; }
-  @keyframes in { from { filter: brightness(1.6); transform: scale(1.04); } to { filter: none; transform: none; } }
+  /* Tidslinjen: en vågrät rad, tidigast till vänster. Årtalet står på en bricka under varje kort. */
+  .tidslinje-ram { margin: 0 -16px 6px; }
+  .tidslinje { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; padding: 8px 20px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .tidslinje::-webkit-scrollbar { display: none; }
+  .plats { flex: 0 0 112px; display: grid; justify-items: center; gap: 8px; cursor: pointer; }
+  .plats .handelse { transition: box-shadow .2s; }
+  .plats.vald .handelse { box-shadow: inset 0 0 0 3px var(--himmel-text); }
+  .plats.ny .handelse { animation: in .6s ease-out; }
+  @keyframes in { from { transform: scale(1.08); filter: brightness(1.15); } to { transform: none; filter: none; } }
+  .bricka { padding: 4px 10px; border-radius: 999px; font: 700 13px var(--text-typsnitt); font-variant-numeric: tabular-nums; color: #fff; background: #666; white-space: nowrap; }
+  .bricka.ratt { background: #5A9A6B; }
+  .bricka.fel { background: #C7544D; }
+  .lucka { flex: 0 0 112px; height: 150px; box-sizing: border-box; border: 2px dashed var(--accent); border-radius: 14px; animation: oppna .2s ease-out; }
+  @keyframes oppna { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+  .pilar { display: flex; justify-content: space-between; padding: 0 20px; font-size: 13px; color: var(--himmel-dampad); }
 
-  /* Luckorna mellan korten. Under rundan går de att trycka på, annars är de bara ett tunt streck. */
-  .lucka { display: grid; place-items: center; height: 14px; }
-  .lucka::before { content: ""; width: 2px; height: 100%; background: rgba(255,255,255,.22); }
-  button.lucka {
-    width: 100%; height: 38px; margin: 4px 0; padding: 0; border: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 12px;
-    background: transparent; color: var(--accent); font: 600 15px var(--text-typsnitt); cursor: pointer; touch-action: manipulation;
-  }
-  button.lucka::before { display: none; }
-  button.lucka:hover, button.lucka:focus-visible { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: none; }
-  button.lucka:active { transform: scale(.98); }
+  /* Förklaringen till kortet man just lade, eller kortet man tryckte på. */
+  .fakta-ruta { margin: 0 0 12px; }
+  .fakta-ruta h3 { margin: 0 0 4px; font-size: 16px; }
+  .fakta-ruta h3 span { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .fakta-ruta p { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--himmel-dampad); }
 
   .slut { margin-bottom: 16px; text-align: center; }
   .slut h2 { margin: 0 0 4px; font-size: 18px; }
@@ -75,7 +86,8 @@
   .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
   #reglerNere { margin-top: 16px; }
   .knappar { display: grid; gap: 12px; margin: 16px 0; }
-  @media (max-width: 360px) { .handelse { grid-template-columns: 58px 1fr; gap: 8px; } .handelse .ar { font-size: 17px; } .handelse .titel { font-size: 15px; } }
+  @media (max-height: 640px) { h1 { font-size: 24px; margin: 0; } .ovning { font-size: 12px; } .under { margin: 0 0 8px; } .matare div { padding: 4px 6px; } .matare b { font-size: 20px; } .nasta .etikett { display: none; } .besked { margin-top: 4px; } .tidslinje { padding-top: 4px; } }
+  @media (max-height: 700px) { .nasta .handelse { width: 112px; height: 150px; } .nasta .handelse .bild { flex-basis: 56px; } .matare { margin-bottom: 8px; } }
 </style>
 </head>
 <body>
@@ -85,7 +97,7 @@
 
   <div class="matare">
     <div><span>Score</span><b id="poang">0</b></div>
-    <div><span>Lives</span><b id="liv" aria-label="3 lives">♥♥♥</b></div>
+    <div><span>Lives</span><b id="liv" aria-label="3 lives"></b></div>
     <div><span>Cards left</span><b id="kvar">44</b></div>
   </div>
 
@@ -93,11 +105,11 @@
     <details class="regler kort" id="regler" open>
       <summary><h2>How to play</h2></summary>
       <ol>
-        <li>One card is already on the timeline, with its year.</li>
-        <li>Each new card shows something that happened: an invention, a word, a song, an odd moment in history. Tap the gap on the timeline where you think it goes.</li>
-        <li>Right spot: you score a point and the year is shown.</li>
-        <li>Wrong spot: you lose one of three lives, and the card moves to where it belongs.</li>
+        <li>One card is already on the timeline, with its year. The timeline runs left to right, earliest first.</li>
+        <li>Each new card shows something that happened: an invention, a word, a song, an odd moment in history. Drag it down to the timeline and drop it where you think it belongs.</li>
+        <li>Right spot: you score a point. Wrong spot: you lose one of three lives, and the card moves to where it belongs. Either way you see the year.</li>
         <li>The round ends after three mistakes, or when all 45 cards are placed.</li>
+        <li>Tap a card on the timeline to read about it.</li>
         <li>Most cards placed correctly wins. A tie means a shared place.</li>
         <li>Gold for 15 or more, silver for 10, bronze for 5.</li>
       </ol>
@@ -107,8 +119,8 @@
   </div>
 
   <div class="nasta" id="nasta" hidden>
-    <p class="etikett">Where does this go? Tap a gap on the timeline.</p>
-    <div class="handelse" id="nastaKort"><span class="ar">?</span><span class="titel" id="nastaTitel"></span></div>
+    <div class="handelse" id="nastaKort" aria-describedby="nastaHjalp"></div>
+    <p class="etikett" id="nastaHjalp">Drag the card down to the timeline</p>
     <p class="besked" id="besked" aria-live="polite"></p>
   </div>
 
@@ -119,7 +131,15 @@
     <p class="info" id="slutInfo"></p>
   </div>
 
-  <div class="tidslinje" id="tidslinje" aria-label="The timeline, earliest first"></div>
+  <div class="tidslinje-ram" id="tidslinjeRam" hidden>
+    <div class="tidslinje" id="tidslinje" aria-label="The timeline, earliest first"></div>
+    <div class="pilar" aria-hidden="true"><span>← Earlier</span><span>Later →</span></div>
+  </div>
+
+  <div class="fakta-ruta kort" id="fakta" hidden>
+    <h3><span id="faktaAr"></span> · <b id="faktaTitel"></b></h3>
+    <p id="faktaText"></p>
+  </div>
 
   <div id="reglerNere"></div>
 
@@ -128,7 +148,7 @@
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s cards</button>
   </div>
-  <p class="liten">Inspired by Wikitrivia by Tom Watson.</p>
+  <p class="liten">Pictures: Wikipedia</p>
   <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
 </main>
 
@@ -157,10 +177,11 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="kort.js?v=1"></script>
-<script src="tidslinjen.js?v=1"></script>
+<script src="kort.js?v=2"></script>
+<script src="tidslinjen.js?v=2"></script>
 <script>
-// Which Came First?: lägg korten i rätt ordning på tidslinjen. Logiken och lekarna ligger i tidslinjen.js och kort.js.
+// Which Came First?: dra korten till rätt plats på tidslinjen. Logiken och lekarna ligger i tidslinjen.js och kort.js.
+// Utseendet och dra-och-släpp följer Behnoshs tidslinje i mina-varden (app/MinaVarden/Timeline.swift).
 (function () {
   if (/[?&]bara-logik=1/.test(location.search)) return;
   var $ = function (id) { return document.getElementById(id); };
@@ -178,7 +199,7 @@
   var REGLER_SEDDA = 'tidslinjen:regler-sedda';
   var ovning = false;
   // s = T.nytt() + { startad, gavupp }. lek = korten i den ordning de kommer.
-  var s, lek, senast = null;
+  var s, lek, senast = null, visad = null;   // senast = kortet man just lade, visad = kortet vars förklaring syns
 
   function nyttLage() { var l = T.nytt(); l.startad = false; l.gavupp = false; return l; }
   function veckansLage() {
@@ -197,29 +218,79 @@
     return e;
   }
 
+  // ---- Bilder från engelska Wikipedia: två anrop per lek, sparas medan sidan är öppen. Saknas en bild syns emojin.
+  var bilder = {}, hamtade = {};
+  function hamtaBilder(kort) {
+    var titlar = kort.map(function (k) { return k.w; }).filter(function (w) { return w && !hamtade[w]; });
+    titlar.forEach(function (w) { hamtade[w] = true; });
+    for (var i = 0; i < titlar.length; i += 45) (function (del) {
+      var url = 'https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&redirects=1&pithumbsize=300&format=json&formatversion=2&origin=*&titles=' +
+        encodeURIComponent(del.join('|'));
+      fetch(url).then(function (r) { return r.json(); }).then(function (svar) {
+        var q = svar.query || {}, tillbaka = {};
+        (q.normalized || []).concat(q.redirects || []).forEach(function (h) { tillbaka[h.to] = tillbaka[h.from] || h.from; });
+        (q.pages || []).forEach(function (p) {
+          if (p.thumbnail && p.thumbnail.source) bilder[tillbaka[p.title] || p.title] = bilder[p.title] = p.thumbnail.source;
+        });
+        document.querySelectorAll('.bild[data-w]').forEach(sattBild);
+      }).catch(function () {});
+    })(titlar.slice(i, i + 45));
+  }
+  function sattBild(ruta) {
+    var src = bilder[ruta.dataset.w];
+    if (!src || ruta.querySelector('img')) return;
+    var img = new Image();
+    img.alt = '';
+    img.onload = function () { ruta.appendChild(img); };
+    img.src = src;
+  }
+
+  // Pastellfärg per tidsålder, som hjälp för ögat (som i mina-varden).
+  function era(y) { return y < 0 ? 0 : y < 1500 ? 1 : y < 1800 ? 2 : y < 1900 ? 3 : 4; }
+
+  function fyllKort(h, kort) {
+    h.className = 'handelse era' + era(kort.y) + (h.classList.contains('drar') ? ' drar' : '');
+    h.innerHTML = '';
+    h.appendChild(el('span', 'titel', kort.t));
+    var b = el('span', 'bild', kort.b);
+    b.setAttribute('aria-hidden', 'true');
+    if (kort.w) { b.dataset.w = kort.w; sattBild(b); }
+    h.appendChild(b);
+  }
+
   function ritaTidslinje() {
     var c = $('tidslinje');
     c.innerHTML = '';
+    lucka = null;
+    $('tidslinjeRam').hidden = !s.startad && !s.slut;
+    $('fakta').hidden = true;
     if (!s.startad && !s.slut) return;
-    var luckor = aktiv(), n = s.tidslinje.length;
-    for (var i = 0; i <= n; i++) {
-      if (luckor) {
-        var b = el('button', 'lucka', i === 0 ? 'Earlier than everything' : i === n ? 'Later than everything' : 'Here');
-        b.type = 'button';
-        b.dataset.plats = i;
-        c.appendChild(b);
-      } else if (i > 0 && i < n) c.appendChild(el('div', 'lucka'));
-      if (i === n) break;
-      var rad = s.tidslinje[i], kort = lek[rad.k];
-      var h = el('div', 'handelse' + (rad.ok ? '' : ' fel') + (i === senast ? ' ny' : ''));
-      h.appendChild(el('span', 'ar', T.ar(kort.y)));
-      var titel = el('span', 'titel', (rad.ok ? '' : '✗ ') + kort.t);
-      // Förklaringen syns på kortet man just lade, och på alla kort när rundan är slut.
-      if (s.slut || i === senast || rad.start) titel.appendChild(el('span', 'fakta', kort.f));
-      h.appendChild(titel);
-      h.setAttribute('aria-label', T.ar(kort.y) + ': ' + kort.t + (rad.ok ? '' : ' (wrong spot)'));
-      c.appendChild(h);
+    s.tidslinje.forEach(function (rad, i) {
+      var kort = lek[rad.k];
+      var p = el('div', 'plats' + (i === senast ? ' ny' : '') + (i === visad ? ' vald' : ''));
+      p.dataset.i = i;
+      var h = el('div');
+      fyllKort(h, kort);
+      p.appendChild(h);
+      p.appendChild(el('span', 'bricka' + (rad.start ? '' : rad.ok ? ' ratt' : ' fel'), T.ar(kort.y)));
+      p.setAttribute('aria-label', T.ar(kort.y) + ': ' + kort.t + (rad.start ? '' : rad.ok ? ' (right)' : ' (wrong spot)'));
+      p.setAttribute('role', 'button');
+      c.appendChild(p);
+    });
+    // Förklaringen till kortet man just lade (eller tryckte på) står under tidslinjen.
+    if (visad != null && s.tidslinje[visad]) {
+      var vk = lek[s.tidslinje[visad].k];
+      $('faktaAr').textContent = T.ar(vk.y);
+      $('faktaTitel').textContent = vk.t;
+      $('faktaText').textContent = vk.f;
+      $('fakta').hidden = false;
     }
+  }
+
+  // Scrollar raden så att kort nr i syns mitt i.
+  function visaIRad(i) {
+    var c = $('tidslinje'), p = c.querySelector('.plats[data-i="' + i + '"]');
+    if (p) c.scrollLeft = p.offsetLeft - (c.clientWidth - p.offsetWidth) / 2;
   }
 
   // Reglerna står på startskärmen före rundan och fällda längst ner under den.
@@ -234,13 +305,13 @@
     placeraRegler();
     ritaTidslinje();
     $('poang').textContent = s.poang;
-    var liv = '';
-    for (var i = 0; i < T.LIV; i++) liv += i < s.liv ? '♥' : '<span class="borta">♥</span>';
-    $('liv').innerHTML = liv;
-    $('liv').setAttribute('aria-label', s.liv + (s.liv === 1 ? ' life' : ' lives'));
+    var liv = $('liv');
+    liv.innerHTML = '';
+    for (var i = 0; i < T.LIV; i++) liv.appendChild(el('i', i < s.liv ? '' : 'borta'));
+    liv.setAttribute('aria-label', s.liv + (s.liv === 1 ? ' life' : ' lives'));
     $('kvar').textContent = Math.max(0, lek.length - s.nasta);
     $('nasta').hidden = !aktiv();
-    if (aktiv()) $('nastaTitel').textContent = lek[s.nasta].t;
+    if (aktiv()) fyllKort($('nastaKort'), lek[s.nasta]);
     $('under').textContent = prov ? 'One round' : ovning ? 'Practice round' : 'This week’s cards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning || prov;
     $('reglerVecka').textContent = ovning ? 'These are practice cards. Practice rounds don’t count.' :
@@ -256,19 +327,20 @@
   function ritaSlut() {
     $('slut').hidden = !s.slut;
     if (!s.slut) return;
+    var ratt = s.poang + ' card' + (s.poang === 1 ? '' : 's') + ' right';
     if (s.gavupp) {
       $('slutRubrik').textContent = 'You gave up';
-      $('slutPoang').textContent = s.poang + ' card' + (s.poang === 1 ? '' : 's') + ' right';
+      $('slutPoang').textContent = ratt;
       $('slutText').textContent = 'This week’s try doesn’t count.';
       $('slutInfo').textContent = '';
       return;
     }
     var m = medalj(s.poang);
     $('slutRubrik').textContent = s.liv > 0 ? 'You placed every card!' : 'Three mistakes, that’s the end';
-    $('slutPoang').textContent = s.poang + ' card' + (s.poang === 1 ? '' : 's') + ' right';
+    $('slutPoang').textContent = ratt;
     $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
-    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count. The whole timeline is below.' :
-      'Results aren’t saved anywhere yet. This is a test page. The whole timeline is below.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count. Tap a card to read about it.' :
+      'Results aren’t saved anywhere yet. This is a test page. Tap a card to read about it.';
   }
 
   function besked(text, typ) {
@@ -280,25 +352,85 @@
     if (!aktiv()) return;
     var kort = lek[s.nasta], r = T.lagg(lek, s, plats);
     if (!r) return;
-    senast = r.plats;
-    besked(r.ratt ? '✓ Right! ' + T.ar(kort.y) + '.' : '✗ Not quite. It was ' + T.ar(kort.y) + '.', r.ratt ? 'ratt' : 'fel');
+    senast = visad = r.plats;
+    besked(r.ratt ? 'Right! ' + T.ar(kort.y) + '.' : 'Not quite, it was ' + T.ar(kort.y) + '.', r.ratt ? 'ratt' : 'fel');
     if (s.slut) { besked(''); if (prov) Advent.Prov.runda(T.varde(s), s.poang + ' right'); }
     sparaVeckans();
     rita();
-    if (s.slut) { window.scrollTo(0, 0); return; }
-    // Visa kortet man just lade, under nästa kort som sitter fast upptill.
-    var nytt = document.querySelector('.handelse.ny');
-    if (nytt) {
-      var r2 = nytt.getBoundingClientRect(), tak = $('nasta').getBoundingClientRect().bottom;
-      if (r2.top < tak + 8 || r2.bottom > window.innerHeight - 8) window.scrollBy(0, r2.top - tak - (window.innerHeight - tak) / 3);
-    }
+    visaIRad(r.plats);
+    if (s.slut) window.scrollTo(0, 0);
   }
+
+  // ---- Dra och släpp. Kortet följer fingret. Över raden öppnas en lucka där kortet hamnar,
+  // räknat från kortens mittpunkter som om luckan inte fanns. Nära radens kanter rullar raden av sig själv.
+  var drag = null, lucka = null, LUCKA_BREDD = 122;
+  function luckIndex(x) {
+    var index = 0, gap = lucka ? +lucka.dataset.i : null;
+    $('tidslinje').querySelectorAll('.plats').forEach(function (p, i) {
+      var r = p.getBoundingClientRect(), mitt = r.left + r.width / 2;
+      if (gap != null && i >= gap) mitt -= LUCKA_BREDD;
+      if (x > mitt) index = i + 1;
+    });
+    return index;
+  }
+  function oppnaLucka(i) {
+    if (lucka && +lucka.dataset.i === i) return;
+    if (lucka) lucka.remove();
+    lucka = el('div', 'lucka');
+    lucka.dataset.i = i;
+    lucka.setAttribute('aria-hidden', 'true');
+    var platser = $('tidslinje').querySelectorAll('.plats');
+    $('tidslinje').insertBefore(lucka, platser[i] || null);
+  }
+  function stangLucka() { if (lucka) { lucka.remove(); lucka = null; } }
+  function overRaden(y) {
+    var r = $('tidslinje').getBoundingClientRect();
+    return y > r.top - 50 && y < r.bottom + 50;
+  }
+  function uppdateraDrag() {
+    if (!drag) return;
+    if (!overRaden(drag.y)) { stangLucka(); drag.kant = 0; return; }
+    oppnaLucka(luckIndex(drag.x));
+    var r = $('tidslinje').getBoundingClientRect(), kant = 50;
+    drag.kant = drag.x < r.left + kant ? -1 : drag.x > r.right - kant ? 1 : 0;
+  }
+  function rulla() {
+    if (!drag) return;
+    if (drag.kant) { $('tidslinje').scrollLeft += drag.kant * 9; uppdateraDrag(); }
+    requestAnimationFrame(rulla);
+  }
+  $('nastaKort').addEventListener('pointerdown', function (e) {
+    if (!aktiv() || drag) return;
+    e.preventDefault();
+    this.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, kant: 0 };
+    this.classList.add('drar');
+    requestAnimationFrame(rulla);
+  });
+  $('nastaKort').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    this.style.transform = 'translate(' + (drag.x - drag.x0) + 'px,' + (drag.y - drag.y0) + 'px) scale(1.06)';
+    uppdateraDrag();
+  });
+  function slapp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var plats = lucka ? +lucka.dataset.i : null;
+    drag = null;
+    var k = $('nastaKort');
+    k.classList.remove('drar');
+    k.style.transform = '';
+    stangLucka();
+    if (plats != null && e.type === 'pointerup') lagg(plats);
+  }
+  $('nastaKort').addEventListener('pointerup', slapp);
+  $('nastaKort').addEventListener('pointercancel', slapp);
 
   function starta() {
     if (s.startad) return;
     s.startad = true;
     Advent.spara(REGLER_SEDDA, true);
-    senast = null;
+    senast = null; visad = 0;
     besked('');
     sparaVeckans();
     rita();
@@ -323,8 +455,9 @@
     ovning = true;
     lek = T.blandad(T.OVNING, testFro ? Advent.skapaSlump(+testFro[1]) : null);
     s = nyttLage();
-    senast = null;
+    senast = visad = null;
     besked('');
+    hamtaBilder(lek);
     rita();
     visaStart();
     window.scrollTo(0, 0);
@@ -334,16 +467,21 @@
     ovning = false;
     lek = T.veckans();
     s = veckansLage();
-    senast = null;
+    senast = visad = null;
     besked('');
+    hamtaBilder(lek);
     rita();
     if (!s.startad) visaStart();
     window.scrollTo(0, 0);
   }
 
   $('tidslinje').addEventListener('click', function (e) {
-    var b = e.target.closest('button.lucka');
-    if (b) lagg(+b.dataset.plats);
+    var p = e.target.closest('.plats');
+    if (!p) return;
+    visad = +p.dataset.i; senast = null;
+    var x = $('tidslinje').scrollLeft;
+    rita();
+    $('tidslinje').scrollLeft = x;
   });
   $('startKnapp').addEventListener('click', starta);
   $('igen').addEventListener('click', nyOvning);
