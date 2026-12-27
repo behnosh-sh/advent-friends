@@ -1,4 +1,4 @@
-# Closest Relative / Närmaste släkting (vännernas veckokalender 2027, Q2, lördag 15 maj)
+# Closest Relative / Närmaste släkting (vännernas veckokalender 2027, Q3 vecka 3, lördag 17 juli)
 
 Eget djurspel som ersätter länkveckan Metazooa (Metazooa har inget arkiv, så alla kan inte få samma djur hela veckan).
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.

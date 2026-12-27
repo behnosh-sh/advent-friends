@@ -1,4 +1,4 @@
-# Picture Cross / Bildkrysset (vännernas veckokalender 2027, Q1 vecka 10)
+# Picture Cross / Bildkrysset (vännernas veckokalender 2027, Q1 vecka 10, lördag 6 mars, och igen med nya bilder Q3 vecka 12, lördag 18 september)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 

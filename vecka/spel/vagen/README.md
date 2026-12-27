@@ -1,4 +1,4 @@
-# The Scale / Vågen (vännernas veckokalender 2027, Q1, lördag 13 februari)
+# The Scale / Vågen (vännernas veckokalender 2027, Q4 vecka 11, lördag 11 december)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
