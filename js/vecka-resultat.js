@@ -9,6 +9,13 @@
 //   Advent.Vecka.skicka({ vecka, spel, status: 'klar' | 'gav upp', varde, medalj, text })
 // vecka är veckans lördag, t.ex. '2027-01-02'. varde är talet som tavlan sorteras på. Lägre är bättre,
 // utom för veckor med hogre: true i vecka/veckor.js. Lika värde = delad plats.
+// Enklast för ett spel (skickar själv, även efter inloggning eller om nätet var borta):
+//   var vecka = Advent.Vecka.veckan('mappnamn');          // lördagens datum från ?vecka=…, annars spelets vecka i VECKOR
+//   var koppling = Advent.Vecka.koppla({ elem, vecka, spel: 'Word Search', sparNyckel, resultat: function () {
+//     return null | { status: 'klar' | 'gav upp', varde, medalj, text };   // veckans omgång, när den är slut
+//   } });
+//   koppling.klar();   // när veckans omgång just har tagit slut
+// Spelet sparar sin omgång under sparNyckel (ett objekt). Där sätts skickad: true när arket har tagit emot den.
 // Startsidan: Advent.Vecka.alla() -> { namn, spelare, veckor: { '2027-01-02': { harSpelat, antal, spelade,
 //   rader (bara om man själv har spelat), placering: [{ spelare, plats, medalj }] } } }
 (function () {
@@ -177,7 +184,47 @@
     return lista;
   }
 
+  // Veckans lördag för ett spel: ?vecka=ÅÅÅÅ-MM-DD om den veckan har det här spelet, annars den senaste
+  // veckan med spelet som har börjat (eller den första, om ingen har börjat). ?vecka=1 ger alltså spelets vecka.
+  function veckan(spel, nu) {
+    var mina = (window.VECKOR || []).filter(function (v) { return v.spel === spel; });
+    var m = /[?&]vecka=(\d{4}-\d{2}-\d{2})(&|$)/.exec(location.search);
+    if (m && mina.some(function (v) { return v.datum === m[1]; })) return m[1];
+    nu = nu || new Date();
+    var idag = nu.getFullYear() + '-' + String(nu.getMonth() + 1).padStart(2, '0') + '-' + String(nu.getDate()).padStart(2, '0');
+    var borjat = mina.filter(function (v) { return v.datum <= idag; });
+    return (borjat.length ? borjat[borjat.length - 1] : mina[0] || {}).datum || null;
+  }
+
+  function koppla(val) {
+    var skickar = false;
+    function sparat() { return Advent.lasa(val.sparNyckel, null); }
+    function forsok() {
+      var res = val.resultat();
+      var s = sparat();
+      if (!res || skickar || (s && s.skickad) || !R.kod() || !R.arInkopplad()) return;
+      skickar = true;
+      skicka({ vecka: val.vecka, spel: val.spel, status: res.status, varde: res.varde, medalj: res.medalj || '', text: res.text || '' })
+        .then(function () {
+          var s2 = sparat();
+          if (s2 && typeof s2 === 'object') { s2.skickad = true; Advent.spara(val.sparNyckel, s2); }
+          if (val.vidSkickat) val.vidSkickat();
+        }, function () { /* tavlan visar felet; nästa gång sidan öppnas försöker den igen */ })
+        .then(function () { skickar = false; });
+    }
+    var m = tavla(val.elem, val.vecka, {
+      sparNyckel: val.sparNyckel,
+      vidStatus: function (data, svar) {
+        // Inte skickat än (t.ex. utan nät, eller nyss inloggad): skicka nu.
+        if (data && !data.harSpelat) forsok();
+        if (val.vidStatus) val.vidStatus(data, svar);
+      }
+    });
+    return { klar: function () { var s = sparat(); if (s && s.skickad) return; if (R.kod()) forsok(); else ladda(m); }, montering: m };
+  }
+
   Advent.Vecka = {
+    veckan: veckan, koppla: koppla,
     hamta: hamta, alla: alla, skicka: skicka, tavla: tavla, ordna: ordna, ritaRader: ritaRader,
     kodruta: kodruta, stallning: stallning, lagreArBattre: lagreArBattre
   };
