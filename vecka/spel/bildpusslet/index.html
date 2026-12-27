@@ -35,9 +35,15 @@
     position: absolute; left: 0; top: 0; width: calc(var(--s) / var(--n)); height: calc(var(--s) / var(--n));
     padding: 0; border: 0; margin: 0; cursor: pointer;
     background-image: var(--bild); background-size: var(--s) var(--s); background-repeat: no-repeat;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.12);
     transition: transform .18s ease-out, box-shadow .6s, filter .15s;
   }
+  /* Kanten runt varje bit. Den försvinner på de sidor där biten sitter ihop med sin granne från bilden
+     (kh = höger, kv = vänster, ko = ovan, kn = nedan), som pusselbitar som klickat ihop. */
+  .bit::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    border: 1px solid rgba(0,0,0,.55); transition: border-color .35s; }
+  .bit.kh::before { border-right-color: transparent; } .bit.kv::before { border-left-color: transparent; }
+  .bit.ko::before { border-top-color: transparent; } .bit.kn::before { border-bottom-color: transparent; }
+  .bradet.lost .bit::before, .bradet.titt .bit::before { border-color: transparent; }
   .bit:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 3; }
   .bit.vald { z-index: 2; box-shadow: inset 0 0 0 3px var(--accent), 0 6px 16px rgba(0,0,0,.5); filter: brightness(1.12); }
   .bit.drar { z-index: 4; transition: box-shadow .6s, filter .15s; box-shadow: inset 0 0 0 3px var(--accent), 0 10px 24px rgba(0,0,0,.55); }
@@ -126,7 +132,7 @@
     <ol>
       <li>Each picture is cut into squares and mixed up. No piece starts in the right place.</li>
       <li>Tap a piece, then tap another one, and they swap places. You can also drag a piece onto another. Tap a chosen piece again to let go of it.</li>
-      <li>Every swap counts, also a swap back. There is no undo. A piece flashes briefly when it lands in its right place.</li>
+      <li>When two pieces that belong together end up side by side the right way round, anywhere on the board, the line between them disappears and they flash. A piece also flashes when it lands in its right place.</li>
       <li>Stuck? Hold the peek button to see the whole picture. Each peek adds 30 seconds to your time, and the clock keeps running while you look.</li>
       <li>There are three pictures: 4×4, 5×5 and 6×6. The clock stops between them.</li>
       <li>Fastest total time wins. The swap counter is just for fun, and afterwards you see the fewest swaps possible.</li>
@@ -266,13 +272,18 @@
     var lostNu = facit || P.lost(b);
     p.classList.toggle('lost', lostNu && !(titt && aktiv()));
     p.classList.toggle('facit', facit);
-    var bitar = p.children;
+    var bitar = p.children, kanter = P.ihop(b, nn);
     for (var cell = 0; cell < b.length; cell++) {
       var t = facit ? cell : b[cell], el = bitar[t];
       if (!el.classList.contains('drar')) el.style.transform = 'translate(' + (cell % nn) * r + 'px,' + Math.floor(cell / nn) * r + 'px)';
       el.dataset.cell = cell;
       el.classList.toggle('vald', cell === vald && !lostNu);
       el.disabled = !aktiv();
+      var vanster = cell % nn > 0 && kanter.hoger[cell - 1], ovan = cell >= nn && kanter.under[cell - nn];
+      el.classList.toggle('kh', !facit && kanter.hoger[cell]);
+      el.classList.toggle('kv', !facit && vanster);
+      el.classList.toggle('kn', !facit && kanter.under[cell]);
+      el.classList.toggle('ko', !facit && ovan);
       el.setAttribute('aria-label', 'Piece in row ' + (Math.floor(cell / nn) + 1) + ', column ' + (cell % nn + 1) + (cell === vald ? ', chosen' : ''));
       if (glimt[t]) {
         el.classList.remove('glimt');
@@ -384,7 +395,14 @@
   function byt(a, b) {
     if (!aktiv() || a === b || a < 0 || b < 0) return;
     var b0 = bradet();
+    var fore = P.ihop(b0, bild.n);
     P.byt(b0, a, b).forEach(function (cell) { glimt[b0[cell]] = true; });
+    // Bitar som nyss klickade ihop med en granne från bilden lyser också till.
+    var efter = P.ihop(b0, bild.n);
+    for (var c = 0; c < b0.length; c++) {
+      if (efter.hoger[c] && !fore.hoger[c]) { glimt[b0[c]] = glimt[b0[c + 1]] = true; }
+      if (efter.under[c] && !fore.under[c]) { glimt[b0[c]] = glimt[b0[c + bild.n]] = true; }
+    }
     s.byten[s.nr] = (s.byten[s.nr] || 0) + 1;
     vald = -1;
     if (P.lost(b0)) {

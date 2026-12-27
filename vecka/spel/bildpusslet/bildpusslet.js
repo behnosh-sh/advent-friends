@@ -50,7 +50,19 @@
     return [a, b].filter(function (i) { return bradet[i] === i; });
   }
 
-  var Bildpusslet = { minstaByten: minstaByten, lost: lost, brakigt: brakigt, blanda: blanda, byt: byt };
+  // Vilka bitar som sitter ihop som i bilden, var de än ligger på brädet: höger[ruta] = biten till höger är
+  // bildens granne till höger, under[ruta] = biten under är bildens granne under.
+  function ihop(bradet, n) {
+    var hoger = [], under = [];
+    for (var i = 0; i < bradet.length; i++) {
+      var t = bradet[i];
+      hoger.push(i % n < n - 1 && t % n < n - 1 && bradet[i + 1] === t + 1);
+      under.push(i + n < bradet.length && t + n < bradet.length && bradet[i + n] === t + n);
+    }
+    return { hoger: hoger, under: under };
+  }
+
+  var Bildpusslet = { minstaByten: minstaByten, lost: lost, brakigt: brakigt, blanda: blanda, byt: byt, ihop: ihop };
   if (typeof module !== 'undefined' && module.exports) module.exports = Bildpusslet;
   else rot.Bildpusslet = Bildpusslet;
 })(typeof window !== 'undefined' ? window : globalThis);

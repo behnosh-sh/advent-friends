@@ -8,6 +8,8 @@ Planen: `vanner/vecka/bildpusslet-plan.md` i projektets filer (godkänd av Behno
 - Tre bilder i rad: 4×4, 5×5 och 6×6. Snabbast sammanlagd tid vinner (ändrat 27 dec, Behnoshs val). Antal byten och minimum visas bara som kuriosa. Klockan står still mellan
   bilderna och pausas när man lämnar sidan (`Advent.pausKlocka`). Ge upp via `Advent.fraga` (veckans omgång tar slut). I övningen lägger "Show the picture" den bilden rätt och man går vidare till nästa (ingen medalj då).
 - Ingen ångra-knapp: att byta tillbaka är ett nytt byte. En bit som hamnar rätt lyser till kort (ingen bestående markering).
+- Bitar som hör ihop (Behnoshs idé 27 dec): ligger två grannar från bilden bredvid varandra åt rätt håll, var som helst på
+  brädet, försvinner kanten mellan dem och de lyser till (`Bildpusslet.ihop`). Från början sitter inga ihop (`brakigt`).
 - Peek (Behnoshs val 27 dec): håll in knappen under brädet så ligger alla bitar rätt och hela bilden syns. Varje titt
   lägger 30 sekunder på klockan (`TITT`, `s.tittar`), och klockan går under tiden. Finns i övningen och veckans omgång.
 - Ingen bit ligger rätt från början, och inga två grannar ligger bredvid varandra som i bilden (`Bildpusslet.brakigt`).
