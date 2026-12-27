@@ -219,10 +219,9 @@
   function ritaKort(svar) {
     kort.textContent = '';
     if (idx === -1) {
-      kort.appendChild(el('p', 'nr', 'Coming soon'));
-      kort.appendChild(el('div', 'ikon', '🗓️'));
-      kort.appendChild(el('h2', null, 'A new game every Saturday'));
-      kort.appendChild(el('p', 'om', 'The first one opens Saturday, January 2, at midnight wherever you are.'));
+      kort.appendChild(el('div', 'ikon', '🏆'));
+      kort.appendChild(el('h2', null, 'Coming soon'));
+      kort.appendChild(el('p', 'om', 'Opens Saturday, January 2.'));
       return;
     }
     if (idx === -2) {
