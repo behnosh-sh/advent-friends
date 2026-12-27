@@ -6,7 +6,7 @@ Planen: `vanner/vecka/bildpusslet-plan.md` i projektets filer (godkänd av Behno
 - Ett foto delas i rutor som blandas. Tryck på en bit och sedan på en annan så byter de plats, eller dra en bit till
   en annan. Tryck på den valda biten igen för att släppa den (eller Esc). Enter/mellanslag fungerar som tryck.
 - Tre bilder i rad: 4×4, 5×5 och 6×6. Färst byten sammanlagt vinner, vid lika kortast tid. Klockan står still mellan
-  bilderna och pausas när man lämnar sidan (`Advent.pausKlocka`). Ge upp via `Advent.fraga`, "Show the picture" i övningsläget.
+  bilderna och pausas när man lämnar sidan (`Advent.pausKlocka`). Ge upp via `Advent.fraga` (veckans omgång tar slut). I övningen lägger "Show the picture" den bilden rätt och man går vidare till nästa (ingen medalj då).
 - Ingen ångra-knapp: att byta tillbaka är ett nytt byte. En bit som hamnar rätt lyser till kort (ingen bestående markering).
 - Ingen bit ligger rätt från början, och inga två grannar ligger bredvid varandra som i bilden (`Bildpusslet.brakigt`).
   Minsta möjliga antal byten = rutor minus cykler (`Bildpusslet.minstaByten`) och visas efter varje bild.
