@@ -43,6 +43,20 @@
     'Jordan': 'AS', 'Cambodia': 'AS', 'Ecuador': 'SA', 'Argentina and Brazil': 'SA', 'United Kingdom': 'EU', 'Norway': 'EU'
   };
 
+  // n + 1 punkter [lat, lon] längs storcirkeln (kortaste vägen) mellan två platser.
+  function storcirkel(lat1, lon1, lat2, lon2, n) {
+    var r = Math.PI / 180;
+    function vek(lat, lon) { return [Math.cos(lat * r) * Math.cos(lon * r), Math.cos(lat * r) * Math.sin(lon * r), Math.sin(lat * r)]; }
+    var a = vek(lat1, lon1), b = vek(lat2, lon2);
+    var d = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))), ut = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, fa = d < 1e-9 ? 1 - t : Math.sin((1 - t) * d) / Math.sin(d), fb = d < 1e-9 ? t : Math.sin(t * d) / Math.sin(d);
+      var x = fa * a[0] + fb * b[0], y = fa * a[1] + fb * b[1], z = fa * a[2] + fb * b[2];
+      ut.push([Math.atan2(z, Math.hypot(x, y)) / r, Math.atan2(y, x) / r]);
+    }
+    return ut;
+  }
+
   // Övningsplatser i klartext. Behnosh får se dem. Städernas läge kommer från GeoNames (geonamescache 3.0.2),
   // de andra är handskrivna. typ: stad, natur eller byggnad (ger ikonen).
   var OVNING = [
@@ -100,7 +114,7 @@
 
   var P = {
     ANTAL: ANTAL, BREDD: BREDD, HOJD: HOJD, NORR: NORR, SODER: SODER, OVNING: OVNING,
-    projicera: projicera, tillbaka: tillbaka, avstand: avstand, normalisera: normalisera, varldsdel: varldsdel,
+    projicera: projicera, tillbaka: tillbaka, avstand: avstand, normalisera: normalisera, varldsdel: varldsdel, storcirkel: storcirkel,
     ovningsomgang: ovningsomgang,
     veckans: function () { return VECKANS; }
   };

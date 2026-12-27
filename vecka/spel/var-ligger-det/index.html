@@ -34,15 +34,16 @@
   .kartram { position: relative; width: min(100vw, 820px); margin-left: 50%; transform: translateX(-50%); }
   .karta { display: block; width: 100%; aspect-ratio: 360 / 178.87; background: var(--hav); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .karta.drar { cursor: grabbing; }
-  .karta .land { fill: var(--land); transition: fill .3s, opacity .3s; }
+  /* Klasserna har prefixet k- och står utan .karta framför, så att de gäller även i kopiorna (<use>) av världen. */
+  .k-land { fill: var(--land); transition: fill .3s, opacity .3s; }
   /* Ledtråden: världsdelen färgas in och resten blir svagare. */
-  .karta.ledtrad .land { opacity: .3; }
-  .karta.ledtrad .land.markerad { opacity: 1; fill: var(--accent); }
-  .karta .granser { fill: none; stroke: var(--grans); stroke-width: .8px; vector-effect: non-scaling-stroke; }
-  .karta .linje { stroke: var(--glod); stroke-width: 2px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
-  .karta .gissning { fill: #fff; stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
-  .karta .ratt { fill: var(--glod); stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
-  .karta .namn { font-family: var(--text-typsnitt); font-weight: 600; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.7); }
+  .k-land.dampad { opacity: .3; }
+  .k-land.markerad { fill: var(--accent); }
+  .k-granser { fill: none; stroke: var(--grans); stroke-width: .8px; vector-effect: non-scaling-stroke; }
+  .k-linje { fill: none; stroke: var(--glod); stroke-width: 2px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+  .k-gissning { fill: #fff; stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
+  .k-ratt { fill: var(--glod); stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
+  .k-namn { font-family: var(--text-typsnitt); font-weight: 600; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.7); }
   .zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 6px; }
   .zoom button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; font: 600 22px/1 var(--text-typsnitt); cursor: pointer; }
   .zoom button:focus-visible { outline: 3px solid var(--glod); }
@@ -97,9 +98,13 @@
 
   <div class="kartram">
     <svg class="karta" id="karta" viewBox="0 0 360 178.87" role="img" aria-label="World map. Tap where you think the place is.">
-      <g id="land"></g>
-      <path class="granser" id="granser"></path>
+      <!-- Kartan går runt: världen och markeringarna ritas en gång till ett varv åt höger och åt vänster. -->
+      <g id="varld"><g id="land"></g><path class="k-granser" id="granser"></path></g>
+      <use href="#varld" x="360"></use>
+      <use href="#varld" x="-360"></use>
       <g id="lager"></g>
+      <use href="#lager" x="360"></use>
+      <use href="#lager" x="-360"></use>
     </svg>
     <p class="tips" id="tips">Pinch or scroll to zoom</p>
     <div class="zoom">
@@ -173,7 +178,7 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="platser.js?v=4"></script>
+<script src="platser.js?v=5"></script>
 <script src="karta.js?v=3"></script>
 <script>
 // Where Is It?: pricka in fem platser på världskartan. Platserna och avstånden ligger i platser.js, kartan i karta.js.
@@ -229,7 +234,7 @@
   // ---- Kartan: zoom och panorering med viewBox ----
   Object.keys(VarLiggerKarta.land).forEach(function (del) {
     var e = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    e.setAttribute('class', 'land');
+    e.setAttribute('class', 'k-land');
     e.setAttribute('d', VarLiggerKarta.land[del]);
     e.dataset.del = del;
     $('land').appendChild(e);
@@ -239,7 +244,8 @@
   function hojdFor(b) { return b * P.HOJD / P.BREDD; }
   function begransa() {
     vy.b = Math.min(P.BREDD, Math.max(P.BREDD / MAXZOOM, vy.b));
-    vy.x = Math.min(P.BREDD - vy.b, Math.max(0, vy.x));
+    // Kartan går runt i sidled, så x hålls inom ett varv.
+    vy.x = ((vy.x % P.BREDD) + P.BREDD) % P.BREDD;
     vy.y = Math.min(P.HOJD - hojdFor(vy.b), Math.max(0, vy.y));
   }
   function ritaVy() {
@@ -337,10 +343,23 @@
   $('zoomIn').addEventListener('click', function () { zoomaMitt(2); });
   $('zoomUt').addEventListener('click', function () { zoomaMitt(0.5); });
 
+  // Kortaste vägen (storcirkeln) från gissningen till platsen i kartenheter. x vecklas ut så att linjen är
+  // sammanhängande även när den går över kartans kant; kopiorna ett varv bort ritar resten.
+  function vag(fran, till) {
+    var forra = null;
+    return P.storcirkel(fran.lat, fran.lon, till.lat, till.lon, 48).map(function (ll) {
+      var xy = P.projicera(ll[0], ll[1]);
+      if (forra !== null) while (xy[0] - forra > 180) xy[0] -= P.BREDD;
+      if (forra !== null) while (xy[0] - forra < -180) xy[0] += P.BREDD;
+      forra = xy[0];
+      return xy;
+    });
+  }
+
   function sattPin(xy) {
     if (!aktiv()) return;
     if (xy[1] < 0 || xy[1] > P.HOJD) return;
-    pin = [Math.min(P.BREDD, Math.max(0, xy[0])), xy[1]];
+    pin = [((xy[0] % P.BREDD) + P.BREDD) % P.BREDD, xy[1]];
     $('tips').hidden = true;
     rita();
   }
@@ -360,20 +379,20 @@
     function text(xy, t) {
       // Namnet till höger om pricken, eller till vänster om det inte får plats.
       var vanster = xy[0] > vy.x + vy.b * 0.62;
-      var e = el('text', { x: xy[0] + (vanster ? -9 : 9) * skala, y: xy[1] + 4 * skala, class: 'namn', 'font-size': 13 * skala, 'stroke-width': 3 * skala, 'text-anchor': vanster ? 'end' : 'start' });
+      var e = el('text', { x: xy[0] + (vanster ? -9 : 9) * skala, y: xy[1] + 4 * skala, class: 'k-namn', 'font-size': 13 * skala, 'stroke-width': 3 * skala, 'text-anchor': vanster ? 'end' : 'start' });
       e.textContent = t;
       g.appendChild(e);
     }
     var visa = s.slut ? s.gissningar.map(function (_, i) { return i; }) : s.visar ? [s.nr] : [];
     visa.forEach(function (i) {
       var gis = s.gissningar[i], pl = s.platser[i];
-      var a = P.projicera(gis.lat, gis.lon), b = P.projicera(pl.lat, pl.lon);
-      g.appendChild(el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'linje' }));
-      prick(a, 'gissning', 6);
-      prick(b, 'ratt', 7);
+      var bage = vag(gis, pl), a = bage[0], b = bage[bage.length - 1];
+      g.appendChild(el('polyline', { points: bage.map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(' '), class: 'k-linje' }));
+      prick(a, 'k-gissning', 6);
+      prick(b, 'k-ratt', 7);
       text(b, s.slut ? String(i + 1) : pl.namn);
     });
-    if (aktiv() && pin) prick(pin, 'gissning', 7);
+    if (aktiv() && pin) prick(pin, 'k-gissning', 7);
   }
 
   // ---- Spelet ----
@@ -397,8 +416,10 @@
     $('satt').disabled = !pin;
     $('ledtrad').hidden = !aktiv() || s.ledtrad;
     var del = aktiv() && s.ledtrad && pl ? pl.del : null;
-    svg.classList.toggle('ledtrad', !!del);
-    document.querySelectorAll('#land .land').forEach(function (e) { e.classList.toggle('markerad', e.dataset.del === del); });
+    document.querySelectorAll('#land .k-land').forEach(function (e) {
+      e.classList.toggle('markerad', !!del && e.dataset.del === del);
+      e.classList.toggle('dampad', !!del && e.dataset.del !== del);
+    });
     $('nasta').hidden = !s.visar || s.slut;
     $('nasta').textContent = s.nr + 1 >= P.ANTAL ? 'See your total' : 'Next place';
     $('meddelande').textContent = aktiv() ? (pin ? 'Tap again to move the pin.' : 'Tap the map where you think it is.') : s.visar ? avstandText(s.gissningar[s.nr].km) : '';
@@ -454,7 +475,7 @@
     s.visar = true;
     pin = null;
     sparaVeckans();
-    visaPunkter([P.projicera(ll[0], ll[1]), P.projicera(pl.lat, pl.lon)]);
+    visaPunkter(vag({ lat: ll[0], lon: ll[1] }, pl));
     rita();
     $('nasta').focus();
   }
@@ -504,7 +525,7 @@
     vy = { x: 0, y: 0, b: P.BREDD };
     if (s.visar) {
       var g = s.gissningar[s.nr], pl = s.platser[s.nr];
-      visaPunkter([P.projicera(g.lat, g.lon), P.projicera(pl.lat, pl.lon)]);
+      visaPunkter(vag(g, pl));
     } else ritaVy();
     rita();
     window.scrollTo(0, 0);
