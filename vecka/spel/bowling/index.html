@@ -221,7 +221,7 @@
     else { stor = r.nere + (r.nere === 1 ? ' pin' : ' pins'); text = r.staende.length + ' left standing.'; }
     if (s.slut) text = 'That was the last ball.';
     mellan = true;
-    var ms = helt && r.nere === 10 ? 1400 : 1000;
+    var ms = helt && r.nere === 10 ? 1700 : 1300;
     if (helt && r.nere === 10) fest();
     visaLager(stor, text, ms);
     uppdatera();
@@ -622,7 +622,7 @@
 
   // ---------- Loopen ----------
   // Går hela tiden medan banan syns: kastet (fysiken i fasta steg), kameran och effekterna.
-  var TEMPO = 1.5;            // spelets sekunder per verklig sekund (fysiken är densamma, den visas bara fortare)
+  var TEMPO = 0.9;            // spelets sekunder per verklig sekund (fysiken är densamma, den visas bara i annan fart)
   var SLOW = 0.3, SLOW_TID = 0.45;
   var slowKvar = 0;
   function gang(nu) {
