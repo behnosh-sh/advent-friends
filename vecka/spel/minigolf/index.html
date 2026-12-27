@@ -85,7 +85,7 @@
 
   <div class="start kort" id="start" hidden>
     <h2>Mini golf on a summer evening</h2>
-    <p>Three short holes, each with something in the way. Pull back from the ball and let go to putt. Fewest strokes wins. You only see this week’s holes when you tap Start.</p>
+    <p>Three holes, each harder than the last. Pull back from the ball and let go to putt. Fewest strokes wins. You only see this week’s holes when you tap Start.</p>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
 
@@ -110,10 +110,11 @@
       <li>Pull back on the course and let go, like a slingshot. The ball goes the other way. The longer you pull, the harder the putt.</li>
       <li>The ball bounces off the walls and posts. Sand slows it down.</li>
       <li>Water costs one extra stroke, and the ball goes back to where you hit it from.</li>
+      <li>Slopes (the darker grass with arrows) pull a rolling ball the way the arrows point.</li>
       <li>The windmill sails keep turning and knock the ball away. Time your putt.</li>
       <li>A ball that rolls too fast skips over the hole.</li>
       <li>After 6 strokes on a hole the ball is picked up, and the hole counts as 7.</li>
-      <li>Fewest strokes in total wins. Gold for 7 or fewer, silver for 9, bronze for 11. Par is 8.</li>
+      <li>The holes get harder: par 3, 4 and 5. Fewest strokes in total wins. Gold for 12 or fewer, silver for 15, bronze for 18.</li>
     </ol>
     <p class="liten">Everyone gets the same three holes this week. Only your first try counts. Practice as much as you like before and after, on other holes.</p>
   </details>
@@ -149,13 +150,13 @@
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="minigolf.js?v=2"></script>
+<script src="minigolf.js?v=3"></script>
 <script>
 // Mini Golf: tre hål, färst slag vinner. Logiken och hålen ligger i minigolf.js.
 (function () {
   var M = window.Minigolf;
   var $ = function (id) { return document.getElementById(id); };
-  var GULD = 7, SILVER = 9, BRONS = 11;   // högsta totala antal slag för medaljen (gissade, se README)
+  var GULD = 12, SILVER = 15, BRONS = 18;   // högsta totala antal slag för medaljen (gissade, se README)
   var DRAG_LANGD = 0.42;                  // så långt (andel av banans höjd) man drar för full kraft
   var MIN_DRAG = 12;                      // pixlar: kortare drag avbryter
 
@@ -314,6 +315,28 @@
         ctx.stroke();
       }
     });
+    // Backar: mörkare nedför, med pilar som visar åt vilket håll bollen dras.
+    h.backar.forEach(function (bk) {
+      var mitt = [bk[0] + bk[2] / 2, bk[1] + bk[3] / 2], l = Math.sqrt(bk[4] * bk[4] + bk[5] * bk[5]) || 1;
+      var ux = bk[4] / l, uy = bk[5] / l;
+      var g = ctx.createLinearGradient(X(mitt[0] - ux * bk[2] / 2), X(mitt[1] - uy * bk[3] / 2), X(mitt[0] + ux * bk[2] / 2), X(mitt[1] + uy * bk[3] / 2));
+      g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,40,10,.22)');
+      ctx.fillStyle = g;
+      ctx.fillRect(X(bk[0]), X(bk[1]), X(bk[2]), X(bk[3]));
+      ctx.strokeStyle = 'rgba(255,255,255,.4)';
+      ctx.lineWidth = X(0.07);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (var ax = bk[0] + 0.7; ax < bk[0] + bk[2] - 0.3; ax += 1.4) {
+        for (var ay = bk[1] + 0.7; ay < bk[1] + bk[3] - 0.3; ay += 1.4) {
+          var k = 0.28, px = -uy, py = ux;
+          ctx.beginPath();
+          ctx.moveTo(X(ax - ux * k + px * k), X(ay - uy * k + py * k));
+          ctx.lineTo(X(ax + ux * k * 0.4), X(ay + uy * k * 0.4));
+          ctx.lineTo(X(ax - ux * k - px * k), X(ay - uy * k - py * k));
+          ctx.stroke();
+        }
+      }
+    });
     ctx.restore();
     // Inre väggar och stolpar.
     h.block.forEach(function (p) {
@@ -378,9 +401,9 @@
     ctx.closePath();
   }
 
-  function ritaSnurr(t) {
-    if (!h.snurr) return;
-    var a = M.snurrArm(h, t), tj = X(M.SNURR_TJ);
+  function ritaSnurror(t) { h.snurror.forEach(function (sn) { ritaSnurr(sn, t); }); }
+  function ritaSnurr(sn, t) {
+    var a = M.snurrArm(sn, t), tj = X(M.SNURR_TJ);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(0,0,0,.22)';
@@ -391,11 +414,11 @@
     // Röda ändar så att man ser hur den snurrar.
     ctx.strokeStyle = '#E5484D';
     [[a[0], a[1]], [a[2], a[3]]].forEach(function (e) {
-      var mx = h.snurr.x + (e[0] - h.snurr.x) * 0.7, my = h.snurr.y + (e[1] - h.snurr.y) * 0.7;
+      var mx = sn.x + (e[0] - sn.x) * 0.7, my = sn.y + (e[1] - sn.y) * 0.7;
       ctx.beginPath(); ctx.moveTo(X(mx), X(my)); ctx.lineTo(X(e[0]), X(e[1])); ctx.stroke();
     });
     ctx.beginPath();
-    ctx.arc(X(h.snurr.x), X(h.snurr.y), X(M.NAV), 0, Math.PI * 2);
+    ctx.arc(X(sn.x), X(sn.y), X(M.NAV), 0, Math.PI * 2);
     ctx.fillStyle = '#7A4E33';
     ctx.fill();
     ctx.restore();
@@ -436,7 +459,7 @@
     ritaBana();
     var t = b ? b.t : 0;
     if (b && !mellan) ritaBoll(b.x, b.y);
-    ritaSnurr(t);
+    ritaSnurror(t);
     ritaFlagga();
     ritaSikte();
   }
@@ -466,7 +489,7 @@
     $('totalt').textContent = total();
     $('under').textContent = ovning ? 'Practice round' : 'This week’s holes · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning;
-    $('tips').textContent = !spelar ? '' : mellan ? '' : rullar() ? (h.snurr ? 'Watch out for the windmill.' : '') :
+    $('tips').textContent = !spelar ? '' : mellan ? '' : rullar() ? (h.snurror.length ? 'Watch out for the windmill.' : '') :
       siktar && siktar.ok ? 'Power ' + Math.round(siktar.kraft * 100) + '%. Let go to putt.' :
       siktar ? 'Pull further.' : (h.namn + ' · Pull back and let go to putt.');
     $('igen').hidden = !ovning && s.startad && !s.slut;
@@ -528,7 +551,7 @@
     var dt = Math.min(0.1, (nu - senast) / 1000);
     senast = nu;
     if (mellan || !b) return;
-    if (!rullar() && !h.snurr) { rita(); return; }
+    if (!rullar() && !h.snurror.length) { rita(); return; }
     overSteg += dt / M.STEG;
     var stot = false;
     while (overSteg >= 1) {

@@ -2,19 +2,19 @@
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
-- Tre korta hål sedda uppifrån, par 2, 3 och 3 (par 8). Dra bakåt var som helst på banan som en slangbella:
-  bollen går åt andra hållet, längden ger kraften. En prickad linje visar riktningen och kraften.
-- Bollen studsar mot kanter, väggar och stolpar. Sand bromsar. Vatten ger ett straffslag och bollen läggs tillbaka
+- Tre hål sedda uppifrån som blir svårare och skiljer sig åt, par 3, 4 och 5 (par 12). Dra bakåt var som helst på banan som en slangbella:
+  bollen går åt andra hållet, längden ger kraften. Kraften styr sträckan (inte farten), så dubbelt så långt drag ger ungefär dubbelt så lång rullning. En prickad linje visar riktningen och kraften.
+- Bollen studsar mot kanter, väggar och stolpar. Sand bromsar. Backar (mörkare gräs med pilar) drar i en boll som rullar, men en boll som ligger still ligger kvar. Vatten ger ett straffslag och bollen läggs tillbaka
   där slaget togs. Utanför banan (ska inte hända) läggs den tillbaka utan straff. För snabb boll rullar över hålet.
 - Väderkvarnen (snurran) går hela tiden medan hålet spelas och knuffar bollen. Knuffar den en boll som ligger still
   ut i vattnet blir det inget straffslag.
 - Efter 6 slag (straffslag inräknade) tas bollen upp och hålet räknas som 7.
-- Färst slag totalt vinner, lika är lika. Medaljer (gissade): guld högst 7, silver 9, brons 11. Ändras i `GULD`, `SILVER`, `BRONS`.
-  En dator som känner fysiken exakt men darrar på handen (vinkel ±3°, kraft ±8 %) gick runt på ungefär 5–6,
+- Färst slag totalt vinner, lika är lika. Medaljer (gissade): guld högst 12 (par), silver 15, brons 18. Ändras i `GULD`, `SILVER`, `BRONS`.
+  En dator som känner fysiken exakt men darrar på handen (vinkel ±3°, kraft ±8 %) gick runt på ungefär 11–12,
   människor som inte vet hur bollen studsar blir sämre.
 - Hålen och fysiken ligger i `minigolf.js` (`window.Minigolf`) utan ritning, så att den kan testas i node.
   Fasta steg på 1/240 s: samma slag vid samma tidpunkt ger samma resultat.
-- Veckans hål står i `VECKANS`, samma för alla. Sex övningshål i `OVNING`, två per nivå; en övningsrunda tar ett
+- Veckans hål står i `VECKANS`, samma för alla. Sex övningshål i `OVNING`, två per nivå och svårare för varje nivå; en övningsrunda tar ett
   ur varje nivå. Övning går före och efter veckans runda, inte mitt i. Veckans hål syns först när man trycker Start.
   Behnosh tävlar själv, så skärmdumpar visar bara övningshål.
 - Sparas i telefonen med prefixet `friends:` (`minigolf:<lördagens datum>`) vid varje slag. Stängs sidan medan
