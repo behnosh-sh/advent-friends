@@ -287,20 +287,31 @@
   // Fingret fångas av hela planen (inte av biten), så att det inte tappas när biten flyttas överst i ritordningen.
   // Ett drag som av någon anledning aldrig avslutades (fingret släpptes utanför) får aldrig spärra nästa.
   $('plan').addEventListener('pointerdown', function (e) {
-    var g = e.target.closest && e.target.closest('.bit');
-    if (!g || !aktiv()) return;
+    if (!aktiv() || e.isPrimary === false) return;
+    var g = e.target.closest && e.target.closest('.bit'), p = iPlan(e);
+    if (!g || !s.lagen[+g.dataset.i] && p[1] > matt.hyllaY) g = hyllBit(p) || g;
+    if (!g) return;
     if (drag) avbrytDrag();
-    if (e.isPrimary === false) return;
     e.preventDefault();
-    var i = +g.dataset.i, p = iPlan(e);
+    var i = +g.dataset.i;
     senast = i;
-    drag = { i: i, id: e.pointerId, start: p, tid: Date.now(), flyttad: false, fran: s.lagen[i] };
+    drag = { i: i, id: e.pointerId, start: p, skarm: [e.clientX, e.clientY], tid: Date.now(), flyttad: false, fran: s.lagen[i] };
     try { $('plan').setPointerCapture(e.pointerId); } catch (x) {}
     $('plan').appendChild(g);   // överst
   });
+  // I hyllan är bitarna små: ett tryck var som helst i en bits fack tar den biten.
+  function hyllBit(p) {
+    var bast = null, bastD = 0.62;
+    for (var i = 0; i < 7; i++) {
+      if (s.lagen[i]) continue;
+      var c = hyllPlats(i), d = Math.abs(p[0] - c[0]);
+      if (d < bastD) { bastD = d; bast = grupper[i]; }
+    }
+    return bast;
+  }
   // iPhone: hindra att webbläsaren börjar scrolla (och avbryter draget) när fingret börjar på en bit.
   $('plan').addEventListener('touchstart', function (e) {
-    if (aktiv() && e.target.closest && e.target.closest('.bit')) e.preventDefault();
+    if (aktiv() && e.target.closest && (e.target.closest('.bit') || e.target.closest('.hylla'))) e.preventDefault();
   }, { passive: false });
   $('plan').addEventListener('touchmove', function (e) { if (drag) e.preventDefault(); }, { passive: false });
   function avbrytDrag() {
@@ -312,7 +323,8 @@
   $('plan').addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
     var p = iPlan(e), dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
-    if (!drag.flyttad && Math.hypot(dx, dy) < 0.18) return;
+    // Ett tryck får glida lite (fingret är inte stilla) utan att bli ett drag: 12 pixlar på skärmen.
+    if (!drag.flyttad && Math.hypot(e.clientX - drag.skarm[0], e.clientY - drag.skarm[1]) < 12) return;
     if (!drag.flyttad) {
       drag.flyttad = true;
       grupper[drag.i].classList.add('drar');
@@ -332,7 +344,7 @@
     grupper[i].classList.remove('drar');
     if (!aktiv()) return;
     if (!d.flyttad) {
-      if (Date.now() - d.tid < 600) vridBit(i);
+      if (Date.now() - d.tid < 700) vridBit(i);
       return;
     }
     var l = d.nu, m = S.mitt(i, l);
