@@ -10,6 +10,7 @@
   var STEG = 1 / 240;
   var BROMS = 2.6;            // inbromsning på gräset, enheter/s²
   var SAND = 11;              // inbromsning i sanden
+  var BROMS_BACKE = 0.9;      // inbromsning i en backe (mindre än alla backar, så att bollen alltid rullar nedför)
   var MIN_FART = 0.5, MAX_FART = 13;
   var VILA = 0.06;            // under den farten ligger bollen still
   var STUDS_VAGG = 0.72, STUDS_STOLPE = 0.85, STUDS_SNURR = 0.8;
@@ -25,7 +26,7 @@
 
   // Ett hål: par, utslag (boll), kopp, kant (yttre polygonen), block (inre väggar), stolpar [x, y, r],
   // sand och vatten [x, y, bredd, höjd], backar [x, y, bredd, höjd, ax, ay] (lutning: acceleration nedför,
-  // mindre än BROMS så att en boll som ligger still blir liggande), snurror [{ x, y, l (armens längd), w (rad/s), fas }]
+  // större än BROMS_BACKE så att bollen alltid rullar nedför, även när den har stannat), snurror [{ x, y, l (armens längd), w (rad/s), fas }]
   // (snurr = en enda snurra, som i de första hålen). Nytt: hojd (hålets längd, standard 16, kameran följer bollen),
   // stolpar med ett fjärde tal 1 är studsklossar (STUDS_KLOSS), tunnlar [{ in: [x, y], ut: [x, y, vinkel] }],
   // flottar [{ x, y, b, h, ax, ay, period, fas }] (flyter fram och tillbaka ax/ay från x/y, bär bollen, skyddar mot vattnet).
@@ -188,18 +189,17 @@
     }
     b.t += STEG;
     b.stot = false;
-    var fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-    if (fart > 0) {
-      var a = (iSand(h, b.x, b.y) ? SAND : BROMS) * STEG;
-      if (fart <= a || fart < VILA) { b.vx = 0; b.vy = 0; fart = 0; }
-      else {
-        var f = (fart - a) / fart; b.vx *= f; b.vy *= f; fart -= a;
-        // Lutningar drar bara i en boll som rullar.
-        for (var j = 0; j < h.backar.length; j++) {
-          var bk = h.backar[j];
-          if (iRekt(bk, b.x, b.y)) { b.vx += bk[4] * STEG; b.vy += bk[5] * STEG; }
-        }
+    var fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy), backe = null, x0 = b.x, y0 = b.y, vilade = fart === 0;
+    for (var j = 0; j < h.backar.length; j++) if (iRekt(h.backar[j], b.x, b.y)) { backe = h.backar[j]; break; }
+    if (fart > 0 || backe) {
+      var a = (iSand(h, b.x, b.y) ? SAND : backe ? BROMS_BACKE : BROMS) * STEG;
+      if (fart > 0) {
+        if (fart <= a || (!backe && fart < VILA)) { b.vx = 0; b.vy = 0; fart = 0; }
+        else { var f = (fart - a) / fart; b.vx *= f; b.vy *= f; fart -= a; }
       }
+      // En backe drar alltid i bollen, även när den har stannat: den rullar nedför tills den är nere
+      // eller ligger an mot en vägg.
+      if (backe) { b.vx += backe[4] * STEG; b.vy += backe[5] * STEG; }
       b.x += b.vx * STEG; b.y += b.vy * STEG;
     }
     for (var i = 0; i < h.vaggar.length; i++) {
@@ -227,6 +227,12 @@
       if (krockCirkel(b, sn.x, sn.y, NAV, STUDS_STOLPE)) b.stot = true;
     }
     fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+    // I en backe: ligger bollen an mot något och kommer ingenstans har den stannat.
+    var flytt2 = (b.x - x0) * (b.x - x0) + (b.y - y0) * (b.y - y0), drag = backe ? Math.sqrt(backe[4] * backe[4] + backe[5] * backe[5]) * STEG * STEG : 0;
+    if (backe && fart < VILA && (vilade || b.stot) && flytt2 < 0.25 * drag * drag) {
+      if (vilade) { b.x = x0; b.y = y0; b.stot = false; }
+      b.vx = 0; b.vy = 0; fart = 0;
+    }
     var kx = b.x - h.kopp[0], ky = b.y - h.kopp[1];
     if (kx * kx + ky * ky < KOPP * KOPP && fart < FANGA) { b.x = h.kopp[0]; b.y = h.kopp[1]; b.vx = b.vy = 0; return 'i'; }
     if (iVatten(h, b.x, b.y) && !paFlotte(h, b.x, b.y, b.t)) return 'vatten';

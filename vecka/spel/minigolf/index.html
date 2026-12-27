@@ -162,7 +162,7 @@
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="minigolf.js?v=4"></script>
+<script src="minigolf.js?v=6"></script>
 <script>
 // Mini Golf: tre hål, färst slag vinner. Logiken och hålen ligger i minigolf.js.
 (function () {
@@ -210,7 +210,7 @@
   }
 
   // Kameran visar 16 enheter av hålet; bollen hamnar en bit under mitten.
-  var kam = { y: 0, z: 1 }, flyg = 0, titta = false, skak = 0, konfetti = [], slowFran = Infinity, sistaKraft = null;
+  var kam = { y: 0, z: 1 }, flyg = 0, titta = false, konfetti = [], slowFran = Infinity, sistaKraft = null;
   function kameraMal(y) { return Math.max(0, Math.min(h.hojd - M.HOJD, y - M.HOJD * 0.62)); }
   function flyttaKamera(dt) {
     if (!h) return;
@@ -534,7 +534,6 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, bredd, hojd);
     var z = kam.z, ox = (bredd - bredd * z) / 2, oy = -X(kam.y) * z;
-    if (skak > 0.3) { ox += (Math.random() - 0.5) * skak; oy += (Math.random() - 0.5) * skak; }
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy);
     ritaBana();
     var t = b ? b.t : 0;
@@ -671,7 +670,6 @@
     var dt = Math.min(0.1, (nu - senast) / 1000);
     senast = nu;
     flyttaKamera(dt);
-    skak *= 0.85;
     if (mellan || !b) { rita(); return; }
     if (!rullar() && !h.snurror.length && !h.flottar.length) { rita(); return; }
     overSteg += dt * (b.t > slowFran ? 0.3 : 1) / M.STEG;
@@ -679,7 +677,7 @@
     while (overSteg >= 1) {
       overSteg--;
       var u = M.steg(h, b);
-      if (b.stot) { stot = true; var fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy); skak = Math.max(skak, b.stot === 2 ? 7 : fart > 5 ? fart * 0.6 : 0); }
+      if (b.stot) stot = true;
       if (s.pagaende) {
         if (u || M.stilla(b)) {
           var p = s.pagaende;
