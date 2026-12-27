@@ -7,13 +7,12 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   Look ahead (håll in) zoomar ut till hela hålet. Dra bakåt var som helst på banan som en slangbella:
   bollen går åt andra hållet, längden ger kraften. Kraften styr sträckan (inte farten), så dubbelt så långt drag ger ungefär dubbelt så lång rullning. En prickad linje visar riktningen och kraften.
 - Bollen studsar mot kanter, väggar och stolpar. Sand bromsar. Gula studsklossar ger mer fart (STUDS_KLOSS). Tunnlar (`tunnlar`) flyttar bollen
-  till utgången åt tunnelns håll. Flottar (`flottar`) flyter fram och tillbaka, bär bollen och skyddar mot vattnet. Backar (mörkare gräs med pilar) drar i en boll som rullar, men en boll som ligger still ligger kvar. Vatten ger ett straffslag och bollen läggs tillbaka
+  till utgången åt tunnelns håll. Flottar (`flottar`) flyter fram och tillbaka, bär bollen och skyddar mot vattnet. Backar (mörkare gräs med pilar) drar alltid i bollen: den rullar nedför tills den är nere eller ligger an mot en vägg. Vatten ger ett straffslag och bollen läggs tillbaka
   där slaget togs. Utanför banan (ska inte hända) läggs den tillbaka utan straff. För snabb boll rullar över hålet.
 - Väderkvarnen (snurran) går hela tiden medan hålet spelas och knuffar bollen. Knuffar den en boll som ligger still
   ut i vattnet blir det inget straffslag.
 - Efter par + 3 slag (straffslag inräknade) tas bollen upp och hålet räknas som par + 4.
-- Känsla: slowmotion på slutet när bollen går i under par (slaget räknas ut i förväg, samma fysik), konfetti,
-  skakning vid hårda studsar, och tipsraden visar kraften i förra slaget.
+- Känsla: slowmotion på slutet när bollen går i under par (slaget räknas ut i förväg, samma fysik), konfetti och tipsraden visar kraften i förra slaget.
 - Färst slag totalt vinner, lika är lika. Medaljer (gissade): guld högst 21 (par), silver 25, brons 30. Ändras i `GULD`, `SILVER`, `BRONS`.
   En dator som känner fysiken exakt men darrar på handen (vinkel ±3°, kraft ±8 %) gick runt på ungefär 20 (par 21),
   människor som inte vet hur bollen studsar blir sämre.
