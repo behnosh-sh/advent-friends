@@ -20,16 +20,17 @@ Planen: `vanner/vecka/bildpusslet-plan.md` i projektets filer (godkänd av Behno
 
 ## Bilderna
 
-- Foton från Wikimedia Commons med fri licens, beskurna till 720×720 och sparade i `bilder/` med neutrala namn.
-  Upphov, licens och länk visas när bilden är löst.
-- `python3 vecka/spel/bildpusslet/forbered-bilder.py <lista.json>` hämtar, beskär och skriver `bilder.js`.
-  Listan (vilka foton) ligger utanför repot. Se skriptets början för formatet.
-- `node vecka/spel/bildpusslet/kontrollera.js` kontrollerar filer, licenser och veckans blandning, utan att skriva ut motiven.
+- Behnoshs egna vår- och sommarfoton (skärmdumpar, så att ingen platsdata följer med), beskurna till 720×720 och
+  sparade i `bilder/` med neutrala namn. Hon har sagt att det går bra att hon själv tävlar med dem. Wikimedia används inte.
+  27 bilder: 3 veckans och 24 övningsbilder.
+- `python3 vecka/spel/bildpusslet/forbered-bilder.py <lista.json>` beskär och skriver `bilder.js` (och slumpar om
+  veckans blandning). Listan ligger utanför repot. Se skriptets början för formatet.
+- `node vecka/spel/bildpusslet/kontrollera.js` kontrollerar filerna och veckans blandning, utan att skriva ut motiven.
 
 ## Hemligt (Behnosh tävlar själv)
 
 - Veckans bildfiler ligger själva blandade: rutorna står i den ordning brädet börjar med, så filen visar bara ett virrvarr.
-  Ordningen slumpades med en hemlig slump (inget frö i repot). Ordningen, länkar och upphov står förvrängda i
+  Ordningen slumpades med en hemlig slump (inget frö i repot). Ordningen och filnamnen står förvrängda i
   `bilder.js` (`Hemlig.las`, `js/hemlig.js`).
 - Provsidan öppnar övningen. Veckans omgång nås bara med `?vecka=1`. Skicka aldrig Behnosh en länk med `?vecka=1`,
   och visa bara övningsbilder på skärmdumpar. Titta inte i `bilder/` eller bilder.js för hennes räkning.

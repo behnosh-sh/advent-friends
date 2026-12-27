@@ -4,9 +4,10 @@
 Kör:  python3 vecka/spel/bildpusslet/forbered-bilder.py <lista.json>
 
 Listan ligger utanför repot (den säger vad veckans bilder föreställer). Varje rad:
-  {"roll": "vecka" | "ovning", "n": 4, "url": "https://upload.wikimedia.org/...",
-   "sida": "https://commons.wikimedia.org/wiki/File:...", "namn": "...", "upphov": "...", "licens": "CC BY-SA 4.0",
+  {"roll": "vecka" | "ovning", "n": 4, "url": "file:///sökväg/bild.png" eller "https://...",
+   "sida": "...", "namn": "...", "upphov": "...", "licens": "...",   # valfritt, visas när bilden är löst
    "beskar": [x, y, sida]}    # valfritt: kvadrat i originalets pixlar, annars mitten
+Nu är alla bilder Behnoshs egna foton (skärmdumpar utan platsdata), så upphov och licens behövs inte.
 Veckans bilder ska stå i ordning (4×4, 5×5, 6×6). "n" behövs bara för veckans.
 
 - Bilderna beskärs till en kvadrat och krymps till 720×720 (delbart med 3, 4, 5 och 6).
@@ -89,7 +90,7 @@ def main():
     veckans, ovning = [], []
     for nr, rad in enumerate(lista):
         im = kvadrat(hamta(rad['url']), rad.get('beskar'))
-        foto = {k: rad.get(k, '') for k in ('sida', 'namn', 'upphov', 'licens')}
+        foto = {k: rad[k] for k in ('sida', 'namn', 'upphov', 'licens') if rad.get(k)} or None
         if rad['roll'] == 'vecka':
             n = rad['n']
             start = blanda(n)
@@ -98,7 +99,9 @@ def main():
         im.save(buf, 'JPEG', quality=84, progressive=True)
         namn = neutralt_namn(buf.getvalue())
         open(os.path.join(MAPP, 'bilder', namn), 'wb').write(buf.getvalue())
-        post = {'id': namn[5:11], 'fil': 'bilder/' + namn, 'foto': foto}
+        post = {'id': namn[5:11], 'fil': 'bilder/' + namn}
+        if foto:
+            post['foto'] = foto
         if rad['roll'] == 'vecka':
             post.update({'n': n, 'start': start})
             veckans.append(post)
@@ -111,7 +114,7 @@ def main():
                            os.path.join(MAPP, '..', '..', '..', 'js', 'hemlig.js')],
                           input=json.dumps(veckans, ensure_ascii=False), capture_output=True, text=True, check=True).stdout
     js = ("// Bildpusslets bilder (Picture Swap). Skrivs av forbered-bilder.py, ändra inte för hand.\n"
-          "// Foton från Wikimedia Commons, beskurna till 720×720. Veckans filer ligger blandade (se README).\n"
+          "// Behnoshs egna foton, beskurna till 720×720. Veckans filer ligger blandade (se README).\n"
           "(function (rot) {\n"
           "  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;\n"
           "  var B = {\n"
