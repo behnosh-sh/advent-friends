@@ -1,4 +1,4 @@
-# Word Wheel / Ordhjulet (vännernas veckokalender 2027, Q3 vecka 10)
+# Word Wheel / Ordhjulet (vännernas veckokalender 2027, Q2 vecka 10, lördag 5 juni)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
