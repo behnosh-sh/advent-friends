@@ -21,6 +21,26 @@
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  // Världsdelen till ledtråden. kod är GeoNames kontinentkod för landet (EU, AS, AF, NA, SA, OC).
+  // Ryssland öster om Ural räknas till Asien, Istanbul till Europa, Hawaii och Påskön till Oceanien.
+  var VARLDSDELAR = { EU: 'Europe', AS: 'Asia', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Oceania' };
+  function varldsdel(kod, lat, lon) {
+    if (kod === 'EU' && lon > 60) kod = 'AS';
+    if (kod === 'AS' && lon < 29.1 && lat > 35) kod = 'EU';
+    if ((kod === 'NA' || kod === 'SA') && lon < -105 && lat < 30) kod = 'OC';
+    return VARLDSDELAR[kod];
+  }
+  var OVNINGSLAND = {
+    'Japan': 'AS', 'Egypt': 'AF', 'Argentina': 'SA', 'Canada': 'NA', 'Australia': 'OC', 'India': 'AS', 'Turkey': 'AS',
+    'Mexico': 'NA', 'Kenya': 'AF', 'Peru': 'SA', 'Thailand': 'AS', 'Iceland': 'EU', 'South Africa': 'AF', 'Russia': 'EU',
+    'South Korea': 'AS', 'Brazil': 'SA', 'Spain': 'EU', 'Nigeria': 'AF', 'United States': 'NA', 'Indonesia': 'AS',
+    'Iran': 'AS', 'Greece': 'EU', 'Singapore': 'AS', 'Morocco': 'AF', 'New Zealand': 'OC', 'United Arab Emirates': 'AS',
+    'Cuba': 'NA', 'Italy': 'EU', 'China': 'AS', 'Chile': 'SA', 'Finland': 'EU', 'Ethiopia': 'AF', 'Philippines': 'AS',
+    'Portugal': 'EU', 'Nepal': 'AS', 'Colombia': 'SA', 'Ireland': 'EU', 'Senegal': 'AF', 'Mongolia': 'AS',
+    'Nepal and China': 'AS', 'Canada and the United States': 'NA', 'Tanzania': 'AF', 'Zambia and Zimbabwe': 'AF',
+    'Jordan': 'AS', 'Cambodia': 'AS', 'Ecuador': 'SA', 'Argentina and Brazil': 'SA', 'United Kingdom': 'EU', 'Norway': 'EU'
+  };
+
   // Övningsplatser i klartext. Behnosh får se dem. Städernas läge kommer från GeoNames (geonamescache 3.0.2),
   // de andra är handskrivna. typ: stad, natur eller byggnad (ger ikonen).
   var OVNING = [
@@ -55,13 +75,13 @@
     ['Mount Fuji', 'Japan', 35.36, 138.73, 'natur'], ['Chichén Itzá', 'Mexico', 20.68, -88.57, 'byggnad'],
     ['Iguazu Falls', 'Argentina and Brazil', -25.69, -54.44, 'natur'], ['Stonehenge', 'United Kingdom', 51.18, -1.83, 'byggnad'],
     ['Svalbard', 'Norway', 78.22, 15.65, 'natur'], ['The Great Pyramid of Giza', 'Egypt', 29.98, 31.13, 'byggnad']
-  ].map(function (p) { return { namn: p[0], land: p[1], lat: p[2], lon: p[3], typ: p[4] }; });
+  ].map(function (p) { return { namn: p[0], land: p[1], lat: p[2], lon: p[3], typ: p[4], del: varldsdel(OVNINGSLAND[p[1]], p[2], p[3]) }; });
 
-  // Veckans fem platser [{ namn, land, lat, lon, typ }], valda i förväg med valj-platser.js (samma för alla).
+  // Veckans fem platser [{ namn, land, lat, lon, typ, del }], valda i förväg med valj-platser.js (samma för alla).
   // Förvrängda, Behnosh tävlar själv.
   var VECKANS = Hemlig.las(
     // VECKANS-START
-    'TSSpSg4Z9N3Nvz5UC4TbqgVoX7szUn8IOT1pmlvourHcvwJ7V0a7qUmBOvSdqZwPYkEvmayhUVQU5oAgM/jGDRP3TyGi4Znt4iFO+FyMEt5WGwLjwsN3VmPfn+vRzcUS3CekGgaoAYNQUNlQenYdGXxYfZFGE6wjpIjCTyYIs6d25hQiFZ7DFog65QUHmNroDlq9/hYRC59cjgZ8r4poJ2RfmrwTIqHVYLoUiq1LUBj7haaDCtq0zrBDKBGNhvIOQe5XsUkZaMhxPwy8+xjsQxBReeYQBGySyO/XrcsvPsaWOiOOy3TEmlcpxQANzx0mYgZ+wzvqEUQIdlUMNTf8FZCBPr6YdlqiCNGhRlAWtgpZ0vsvCRzdXcZTONhOpDhxtQ7QLqDOXLiA44KaFqaox22s3mI1HqfEl+K/JzEqPETrYYv3ymhCGP+IyI2xsr4h8Y8ZsxHYLtLpXs0lJr16+VsmQrCJVqXI3KVxnpkm4Zo3Ql/FsAXVCiuCyVfLBIZ0NY3wdIdOl1TaOSvdO3c='
+    'TSSpSg4Z9N3Nvz5UC4TbqgVoX7szUn8IOT1pmlvourHcvwJ7V0a7qUmBOvSdqZwPYkEvmayhUVQU5oAgM/jGDRP3TyGi4cjj/WZMuwvAcZcdPkHszt0mGFHTnaiKgqNfjGugB0LZWs1lUNoINzoYGTAQfccFM+9389+CHnUGvel16UI6HIrbCock61MSh5bwFhrwsUAEWpFT1Rg/+MY5aSd0zfFWJ6DWN+dZvukVGxf7yb+NS9qY2q9GY0XO6cEOVeAR8h4SZslxKR/itEW/TQgfVP1AVSjNh/qi4Jo0ZZqWbGCJnS+RigQ2iQ5Bwh8mYgZxpnSsTwlEa01eOy+yB4qEeKaWFUu0EIH6CHgR5k8Y37gmB13SB5USdJYb6E4q91eHbv+DXODb/8HOUOrzkVmrj2trBOnDl639J2dpBAe6KZ+Rjz5HFPDJk56ppvx2s8lP8EOqcYLyH9g+ML8UtFMqWPvSVsaJ1aVr1cIprYNiWB2GsQSZEjPjngWAEP4/NZ3jN94N2xmMIDiRIghZmyJzSHp32fkYpu4hWtfWxYtOyt6ezbKvAlv3KlWLBoiagNVhWmObfunR0Z+kk3EcEMutIpMk6OuEdqTwu+R3p98D0gBJ13ulMRObl8xrdWg='
     // VECKANS-SLUT
   );
 
@@ -78,7 +98,7 @@
 
   var P = {
     ANTAL: ANTAL, BREDD: BREDD, HOJD: HOJD, NORR: NORR, SODER: SODER, OVNING: OVNING,
-    projicera: projicera, tillbaka: tillbaka, avstand: avstand, normalisera: normalisera,
+    projicera: projicera, tillbaka: tillbaka, avstand: avstand, normalisera: normalisera, varldsdel: varldsdel,
     ovningsomgang: ovningsomgang,
     veckans: function () { return VECKANS; }
   };
