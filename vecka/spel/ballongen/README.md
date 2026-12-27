@@ -1,4 +1,4 @@
-# Balloon Pop / Ballongen (vännernas veckokalender 2027, Q2 vecka 4)
+# Balloon Pop / Ballongen (vännernas veckokalender 2027, Q2 vecka 3, lördag 17 april)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 

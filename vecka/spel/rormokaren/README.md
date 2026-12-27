@@ -1,4 +1,4 @@
-# The Plumber / Rörmokaren (vännernas veckokalender 2027, Q4)
+# The Plumber / Rörmokaren (vännernas veckokalender 2027, Q1 vecka 12, lördag 20 mars)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 

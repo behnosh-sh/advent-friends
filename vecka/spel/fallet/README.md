@@ -1,4 +1,4 @@
-# Case File / Fallet (vännernas veckokalender 2027, Q2 vecka 3, lördag 17 april)
+# Case File / Fallet (vännernas veckokalender 2027, Q2 vecka 4, lördag 24 april)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 Ersätter länkveckan Murdle (murdle.com har inget arkiv). Planen: projektmappen `vanner/vecka/murdle-plan.md`.

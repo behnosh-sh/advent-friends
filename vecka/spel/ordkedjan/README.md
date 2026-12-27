@@ -1,4 +1,4 @@
-# Word Chain / Ordkedjan (vännernas veckokalender 2027, Q2 vecka 9, lördag 29 maj)
+# Word Chain / Ordkedjan (vännernas veckokalender 2027, Q3 vecka 9, lördag 28 augusti)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 Planen: projektmappen `vanner/vecka/ordkedjan-plan.md`.

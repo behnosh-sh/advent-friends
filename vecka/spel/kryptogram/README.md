@@ -1,4 +1,4 @@
-# Cryptogram / Kryptogrammet (vännernas veckokalender 2027, Q3 vecka 12, lördag 18 september)
+# Cryptogram / Kryptogrammet (vännernas veckokalender 2027, Q3 vecka 11, lördag 11 september)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 

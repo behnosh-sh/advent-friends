@@ -1,4 +1,4 @@
-# Sink the Fleet / Sänka skepp (vännernas veckokalender 2027, Q3)
+# Sink the Fleet / Sänka skepp (vännernas veckokalender 2027, Q1 vecka 5, lördag 30 januari)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 

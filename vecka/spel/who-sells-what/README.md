@@ -1,4 +1,4 @@
-# Who Sells What? (vännernas veckokalender 2027, Q4, lördag 11 december)
+# Who Sells What? (vännernas veckokalender 2027, Q1 vecka 7, lördag 13 februari)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 Ersätter länkveckan med Tradle, som visar riktning och avstånd efter varje gissning och därför blir ett geografipussel.

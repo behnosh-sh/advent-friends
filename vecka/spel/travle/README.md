@@ -1,4 +1,4 @@
-# Travle (vännernas veckokalender 2027, Q3, lördag 17 juli)
+# Travle (vännernas veckokalender 2027, Q2 vecka 7, lördag 15 maj)
 
 Länkvecka till travle.earth. Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 Planen (godkänd 2026-12-26): projektmappen `vanner/vecka/travle-plan.md`.

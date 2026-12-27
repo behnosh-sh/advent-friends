@@ -1,4 +1,4 @@
-# Sky Hop / Hoppet (vännernas veckokalender 2027, Q3 vecka 28 aug)
+# Sky Hop / Hoppet (vännernas veckokalender 2027, Q2 vecka 9, lördag 29 maj)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
