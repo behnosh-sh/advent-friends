@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Weekly</title>
+<title>The Weekly Kerfuffle</title>
 <meta name="theme-color" content="#0F2038">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,8 @@
   .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
 
   header { text-align: center; padding: 8px 0 4px; }
-  header h1 { margin: 0; font-size: 34px; line-height: 1.1; }
+  header h1 { margin: 0; font-size: 40px; line-height: 1.05; }
+  header h1 .forst { display: block; font: 600 14px var(--text-typsnitt); letter-spacing: .02em; color: var(--accent); }
 
   /* Veckans lucka: ett stort kort. */
   .veckan {
@@ -82,7 +83,7 @@
 <body>
 <main class="spalt">
   <header>
-    <h1>The Weekly</h1>
+    <h1><span class="forst">The Weekly</span> Kerfuffle</h1>
   </header>
 
   <section class="veckan" id="veckan" aria-live="polite"></section>
@@ -111,7 +112,7 @@
 <script src="../js/gemensam.js?v=6"></script>
 <script src="veckor.js?v=1"></script>
 <script>
-// The Weekly: bara veckans lucka syns. Tidigare veckor under Past weeks, kommande syns inte alls.
+// The Weekly Kerfuffle: bara veckans lucka syns. Tidigare veckor under Past weeks, kommande syns inte alls.
 // Test: ?datum=ÅÅÅÅ-MM-DD låtsas att det är den dagen. ?demo=1 visar påhittade resultat (resultaten finns inte än),
 // ?demo=spelat som om man själv har spelat veckan.
 (function () {

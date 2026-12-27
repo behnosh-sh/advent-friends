@@ -1,4 +1,4 @@
-// The Weekly 2027: årets 52 veckor. Varje vecka öppnar lördag 00.00 i telefonens tidszon och räknas t.o.m. fredag 23.59.
+// The Weekly Kerfuffle 2027: årets 52 veckor. Varje vecka öppnar lördag 00.00 i telefonens tidszon och räknas t.o.m. fredag 23.59.
 // datum = veckans lördag. spel = mappen under vecka/spel/ (saknas för foto och final). Kvartalen syns inte för vännerna,
 // de styr bara bakgrunden. Ändra här om ett spel byts eller flyttas.
 var VECKOR = [
