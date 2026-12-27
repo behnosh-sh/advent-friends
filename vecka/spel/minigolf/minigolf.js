@@ -15,7 +15,10 @@
   var STUDS_VAGG = 0.72, STUDS_STOLPE = 0.85, STUDS_SNURR = 0.8;
   var SNURR_TJ = 0.12;        // snurrans halva tjocklek
   var NAV = 0.22;             // snurrans nav
-  var MAX_SLAG = 6;           // efter 6 slag (straffslag inräknade) tas bollen upp och hålet räknas som 7
+  var OVER_PAR = 3;           // efter par + 3 slag (straffslag inräknade) tas bollen upp och hålet räknas som par + 4
+  var STUDS_KLOSS = 1.3;      // studsklossar ger bollen mer fart än den hade
+  var TUNNEL_R = 0.42;        // tunnelns öppning: bollens mitt innanför = in i tunneln
+  var TUNNEL_MIN = 1.6;       // så fort kommer bollen åtminstone ut ur tunneln
   var MAX_TID = 60;           // säkerhet: ett slag simuleras högst så här länge
 
   function rekt(x, y, b, h) { return [[x, y], [x + b, y], [x + b, y + h], [x, y + h]]; }
@@ -23,44 +26,76 @@
   // Ett hål: par, utslag (boll), kopp, kant (yttre polygonen), block (inre väggar), stolpar [x, y, r],
   // sand och vatten [x, y, bredd, höjd], backar [x, y, bredd, höjd, ax, ay] (lutning: acceleration nedför,
   // mindre än BROMS så att en boll som ligger still blir liggande), snurror [{ x, y, l (armens längd), w (rad/s), fas }]
-  // (snurr = en enda snurra, som i de första hålen).
+  // (snurr = en enda snurra, som i de första hålen). Nytt: hojd (hålets längd, standard 16, kameran följer bollen),
+  // stolpar med ett fjärde tal 1 är studsklossar (STUDS_KLOSS), tunnlar [{ in: [x, y], ut: [x, y, vinkel] }],
+  // flottar [{ x, y, b, h, ax, ay, period, fas }] (flyter fram och tillbaka ax/ay från x/y, bär bollen, skyddar mot vattnet).
   // Veckans hål: samma för alla den veckan. Visas inte på skärmdumpar (Behnosh tävlar själv).
-  var VECKANS = Hemlig.las('TSSpTQtWoN2BrF0WQovIpklmR/UIVXxQYngfwwvzvrrcqRM7FFD2/xaaLpadqY9XUAMvyPDjD04bkZV6cqTWGQXZF2Ktooq1uzl7wgHMBshEcVXMzv09WASSw6SG/ctlx2XxWFO/FZVZHewaNS5YSWtaa6B6S6x75dGPHDYeypBCuBguCpbdCopL6ypJxMniAhyUsykEWoIWgllA7r96M3A83uxacpjnOYYgzKNSXEDHx5mYHszajuwcHFO3n5pbHrcosTBGJYoOWGCi91ivAF5Nd/oQBBr40/bcr9t3d5iAXVzRnXfB20FkzABZ9St7bAxyoXavUhFKKxoWNTihWsvJLNnnSgOqXsqkCANV4hRZkrg1SkueS85dTtxE6lYq71/ELLSSH77bqZSMFqqm33T8xkQrS7CGx7uMKSljH1XwJpH4ljAZVay2hY328bw0vdFg0gOmfYysUJoWbsYBuANjBPfeKaWxieoxkJI+/ptEVijX8lyXGSSByzO4HIg0LZvjPZ9Wom71fHfJah5Njy86YTt5jbtIqJoTGuWUgt9A09LDlf+0AU//JkKKE5PP1oIeTBWdafHJyJPh0zgHE9D6et5oo/CRbfnIiuoW3rlCklgV2QyVeDrL2pllPBud7uFj3MfB0qBXvTIS7F054xsmENsJyM3LXmw9q3QYALGtu9rSQQcFl5UX4ZCErlf70iJcia2POy+kvjXVQWubRtcQkYlGJmJ4YyERCOiQaGCPKlSJqYxRXd7BoJ25zZS9C9jbnCIKdQikKLo7gF5ZExA2nvcMVfG5w2ffMVZk5VovsxUu4Yz4CAUfG0zXoBqY977EJR73juqucHGuypknooanVcF1jVDN/Bf1XSLrTXmv8zNB61oQsvhrYtDDFRinQZOBexuGXbZFS4UnBXABKMPBO+t/UIxmc05pINwEZqN9Rop8sXeIpURsrXWvJaxjYHIKruxw7BHUZk7D58YkokGDNqBSOCxe9zuH0z6uGXuml6gOmvg0zBeLLk3neeEbOFQOsqV/SExzpC8MgInZYZfP7PWyA/tJUKKhvVoYHiCCUteXuGNcf5y35Dlb2hof69bGaRT9AtvcTnXNM5I0mMsredBp+YgQrtMg85Zy3+iJ48Kd7iwNlxjrBgb1+haSpJ//OApIgfrNmb2qG6wNonX6qRlOcGKu6Y5aM5MianyJAn8tqAVW0qGnb9OtJ0dK+ULLp7xqNaLHIXskobAChamqQByu7tHCMUQ5iejOggn2mPskgWeu52uSsqBsIYkR0nWvGelW8gc/848T2YUjAb+iNZ8VkBSHEE/c4ZN0E8wU6TCOazSnDVwHJGJVQq5ZMVGlsKrbug5HlGrhn3jzmYA8W0RXhs6lQAq27PknYWNPHq9H8/etZ0LEfp05jGg5KVmGs7PYgoi6PgTqVMlDWBcgOVme8GNpEn/N5WvIQXw0GqLwT4YYIlo6HOqGvF1XhT/9+IXeXg0FFP1dc6lkBKQyI7k0rOW1RjGJg27DhHJVXsBODfcJQ1MxcChhpR3KJj8jYTYJPXgi+TWwq/oixAp7/Yoh9Tp3PA==');
+  var VECKANS = Hemlig.las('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');
 
   // Övningshål, två per nivå, svårare för varje nivå. En övningsrunda tar ett ur varje nivå.
   var OVNING = [
     [
+      { id: 'o1a', namn: 'Warm-up', par: 2, boll: [5, 14], kopp: [5, 2.4],
+        kant: rekt(2.6, 0.6, 4.8, 14.8), stolpar: [[5, 8, 0.45]] },
+      { id: 'o1b', namn: 'Dogleg', par: 2, boll: [7.5, 13.8], kopp: [2.4, 2.9],
+        kant: [[5.6, 15.4], [9.4, 15.4], [9.4, 0.6], [0.6, 0.6], [0.6, 5.2], [5.6, 5.2]] }
+    ],
+    [
       { id: 'o2a', namn: 'Pinball', par: 3, boll: [5, 14], kopp: [5, 2.2],
         kant: rekt(0.6, 0.6, 8.8, 14.8),
-        stolpar: [[3, 11, 0.4], [7, 11, 0.4], [5, 8.2, 0.45], [3, 5.4, 0.4], [7, 5.4, 0.4]],
+        stolpar: [[3, 11, 0.4, 1], [7, 11, 0.4, 1], [5, 8.2, 0.45], [3, 5.4, 0.4], [7, 5.4, 0.4]],
         sand: [[3.4, 3.2, 3.2, 1]] },
-      { id: 'o4a', namn: 'Hill', par: 3, boll: [2.5, 14], kopp: [7.5, 2.5],
-        kant: rekt(1, 0.6, 8, 14.8), stolpar: [[5, 4, 0.4]],
-        backar: [[1, 6, 8, 3, -2, 0]] }
+      { id: 'o2b', namn: 'U-Turn', par: 3, boll: [2.6, 14], kopp: [7.4, 13.6],
+        kant: rekt(0.6, 0.6, 8.8, 14.8),
+        block: [rekt(4.7, 4.4, 0.6, 11)],
+        stolpar: [[7.4, 9, 0.4]],
+        sand: [[6.2, 0.6, 3.2, 1.8]] }
     ],
     [
       { id: 'o3a', namn: 'Splash', par: 3, boll: [3, 14], kopp: [3, 2.2],
         kant: rekt(1, 0.6, 8, 14.8),
         vatten: [[1, 6.5, 5.2, 3]],
         snurr: { x: 6.2, y: 3.6, l: 1.5, w: -1.1, fas: 0.6 } },
-      { id: 'o5b', namn: 'Moat', par: 3, boll: [5, 14], kopp: [5, 4],
+      { id: 'o3b', namn: 'Gatehouse', par: 3, boll: [2.4, 14], kopp: [2.4, 2.6],
         kant: rekt(0.6, 0.6, 8.8, 14.8),
-        stolpar: [[3, 10, 0.4], [7, 10, 0.4]],
-        vatten: [[2.4, 1.6, 5.2, 0.8], [2.4, 1.6, 0.8, 5], [6.8, 1.6, 0.8, 5], [2.4, 5.8, 1.8, 0.8], [5.8, 5.8, 1.8, 0.8]] }
+        block: [rekt(0.6, 7, 7, 0.6), rekt(8.6, 7, 0.8, 0.6)],
+        stolpar: [[7.2, 11, 0.4, 1]],
+        sand: [[0.6, 9.6, 3, 1.6]] }
     ],
     [
-      { id: 'o6a', namn: 'Slalom Hill', par: 4, boll: [2, 14.2], kopp: [2.2, 1.8],
-        kant: rekt(1, 0.6, 8, 14.8),
-        block: [rekt(1, 11, 5.2, 0.5), rekt(3.8, 7, 5.2, 0.5), rekt(1, 3.4, 5.2, 0.5)],
-        backar: [[1, 7.5, 8, 3.5, 0, 1.6]] },
-      { id: 'o6b', namn: 'Long Way', par: 4, boll: [2.6, 2.2], kopp: [7.4, 2.2],
-        kant: rekt(0.6, 0.6, 8.8, 14.8),
-        block: [rekt(4.7, 0.6, 0.6, 10.4)],
-        vatten: [[0.6, 6, 2.4, 1.4], [2.6, 9, 2.1, 1.2]],
-        snurr: { x: 5, y: 13.2, l: 1.5, w: 1.3, fas: 0 },
-        backar: [[5.3, 3.5, 4.1, 6, 0, 1.4]] }
+      { id: 'o4a', namn: 'Hill', par: 3, hojd: 20, boll: [2.5, 18], kopp: [7.5, 2.5],
+        kant: rekt(1, 0.6, 8, 18.8), stolpar: [[5, 4, 0.4], [6.5, 14, 0.4, 1]],
+        backar: [[1, 7, 8, 4, -2, 0]] },
+      { id: 'o4b', namn: 'Moat', par: 4, hojd: 20, boll: [5, 18], kopp: [5, 6],
+        kant: rekt(0.6, 0.6, 8.8, 18.8),
+        stolpar: [[3, 13, 0.4, 1], [7, 13, 0.4, 1]],
+        vatten: [[2.4, 3.4, 1.8, 0.8], [5.8, 3.4, 1.8, 0.8], [2.4, 3.4, 0.8, 5.2], [6.8, 3.4, 0.8, 5.2], [2.4, 7.8, 5.2, 0.8]] }
+    ],
+    [
+      { id: 'o5a', namn: 'Mill Run', par: 4, hojd: 24, boll: [5, 22.4], kopp: [5, 3],
+        kant: rekt(2, 0.6, 6, 22.8),
+        snurror: [{ x: 5, y: 17, l: 1.8, w: 1.2, fas: 0 }, { x: 5, y: 10, l: 1.8, w: -1.4, fas: 0.8 }] },
+      { id: 'o5b', namn: 'Ferry', par: 4, hojd: 24, boll: [5, 22], kopp: [5, 3],
+        kant: rekt(0.6, 0.6, 8.8, 22.8),
+        vatten: [[0.6, 9, 8.8, 5]],
+        flottar: [{ x: 3.5, y: 9, b: 3, h: 5, ax: 2.4, ay: 0, period: 6, fas: 0 }],
+        stolpar: [[3, 6, 0.4, 1], [7, 6, 0.4, 1]] }
+    ],
+    [
+      { id: 'o6a', namn: 'Slalom Hill', par: 5, hojd: 32, boll: [2, 30.4], kopp: [2.2, 2.4],
+        kant: rekt(1, 0.6, 8, 30.8),
+        block: [rekt(1, 26, 5.2, 0.5), rekt(3.8, 21, 5.2, 0.5), rekt(1, 16, 5.2, 0.5), rekt(3.8, 11, 5.2, 0.5), rekt(1, 6, 5.2, 0.5)],
+        backar: [[1, 16.5, 8, 4.5, 0, 1.6], [1, 6.5, 8, 4.5, 1.4, 0]] },
+      { id: 'o6b', namn: 'Long Way', par: 5, hojd: 32, boll: [2.6, 2.2], kopp: [7.4, 2.4],
+        kant: rekt(0.6, 0.6, 8.8, 30.8),
+        block: [rekt(4.7, 0.6, 0.6, 26)],
+        vatten: [[0.6, 8, 2.4, 1.4], [2.6, 14, 2.1, 1.4], [0.6, 20, 2.4, 1.4]],
+        snurr: { x: 5, y: 29.4, l: 1.5, w: 1.3, fas: 0 },
+        backar: [[5.3, 6, 4.1, 14, 0, 1.4]],
+        tunnlar: [{ in: [3.6, 11.5], ut: [7.4, 17, -Math.PI / 2] }] }
     ]
   ];
+
 
   var ALLA = {};
   [].concat.apply(VECKANS, OVNING).forEach(function (h) { ALLA[h.id] = forbered(h); });
@@ -68,7 +103,8 @@
   // Räknar ut väggarnas sträckor en gång.
   function forbered(h) {
     h.block = h.block || []; h.stolpar = h.stolpar || []; h.sand = h.sand || []; h.vatten = h.vatten || [];
-    h.backar = h.backar || [];
+    h.backar = h.backar || []; h.tunnlar = h.tunnlar || []; h.flottar = h.flottar || [];
+    h.hojd = h.hojd || HOJD;
     h.snurror = h.snurror || (h.snurr ? [h.snurr] : []);
     h.vaggar = [];
     [h.kant].concat(h.block).forEach(function (p) {
@@ -137,7 +173,19 @@
 
   // Ett steg för bollen b = { x, y, vx, vy, t }. Returnerar 'i' (i hålet), 'vatten', 'ute' eller null.
   // b.stot sätts till true om bollen studsade mot något i steget (för vibrationen).
+  // Flottens rektangel vid tiden t.
+  function flotte(f, t) {
+    var k = Math.sin(2 * Math.PI * t / f.period + (f.fas || 0));
+    return [f.x + f.ax * k, f.y + f.ay * k, f.b, f.h];
+  }
+  function paFlotte(h, x, y, t) { return h.flottar.some(function (f) { return iRekt(flotte(f, t), x, y); }); }
+
   function steg(h, b) {
+    // En boll på en flotte följer med den.
+    for (var fi = 0; fi < h.flottar.length; fi++) {
+      var fore = flotte(h.flottar[fi], b.t), efter = flotte(h.flottar[fi], b.t + STEG);
+      if (iRekt(fore, b.x, b.y)) { b.x += efter[0] - fore[0]; b.y += efter[1] - fore[1]; break; }
+    }
     b.t += STEG;
     b.stot = false;
     var fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
@@ -160,7 +208,18 @@
     }
     for (i = 0; i < h.stolpar.length; i++) {
       var s = h.stolpar[i];
-      if (krockCirkel(b, s[0], s[1], s[2], STUDS_STOLPE)) b.stot = true;
+      if (krockCirkel(b, s[0], s[1], s[2], s[3] ? STUDS_KLOSS : STUDS_STOLPE)) b.stot = s[3] ? 2 : true;
+    }
+    // Tunnlar: bollen går in i öppningen och kommer ut i andra änden, åt tunnelns håll.
+    for (i = 0; i < h.tunnlar.length; i++) {
+      var tu = h.tunnlar[i], tx = b.x - tu.in[0], ty = b.y - tu.in[1];
+      if ((b.vx || b.vy) && tx * tx + ty * ty < TUNNEL_R * TUNNEL_R) {
+        var tf = Math.max(TUNNEL_MIN, Math.sqrt(b.vx * b.vx + b.vy * b.vy));
+        b.x = tu.ut[0] + Math.cos(tu.ut[2]) * (TUNNEL_R + 0.05); b.y = tu.ut[1] + Math.sin(tu.ut[2]) * (TUNNEL_R + 0.05);
+        b.vx = Math.cos(tu.ut[2]) * tf; b.vy = Math.sin(tu.ut[2]) * tf;
+        b.tunnel = true;
+        break;
+      }
     }
     for (i = 0; i < h.snurror.length; i++) {
       var sn = h.snurror[i], arm = snurrArm(sn, b.t);
@@ -170,7 +229,7 @@
     fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     var kx = b.x - h.kopp[0], ky = b.y - h.kopp[1];
     if (kx * kx + ky * ky < KOPP * KOPP && fart < FANGA) { b.x = h.kopp[0]; b.y = h.kopp[1]; b.vx = b.vy = 0; return 'i'; }
-    if (iVatten(h, b.x, b.y)) return 'vatten';
+    if (iVatten(h, b.x, b.y) && !paFlotte(h, b.x, b.y, b.t)) return 'vatten';
     if (!paBanan(h, b.x, b.y)) return 'ute';
     return null;
   }
@@ -200,11 +259,12 @@
     return { utfall: 'stilla', x: b.x, y: b.y, t: b.t };
   }
 
-  // Hålets poäng: antal slag, eller MAX_SLAG + 1 om bollen togs upp.
-  function halPoang(slag, i) { return i ? slag : MAX_SLAG + 1; }
+  // Hålets poäng: antal slag, eller par + 4 om bollen togs upp.
+  function maxSlag(h) { return h.par + OVER_PAR; }
+  function halPoang(h, slag, i) { return i ? slag : maxSlag(h) + 1; }
 
   var M = {
-    BREDD: BREDD, HOJD: HOJD, R: R, KOPP: KOPP, STEG: STEG, MAX_SLAG: MAX_SLAG, NAV: NAV, SNURR_TJ: SNURR_TJ,
+    BREDD: BREDD, HOJD: HOJD, R: R, KOPP: KOPP, STEG: STEG, maxSlag: maxSlag, TUNNEL_R: TUNNEL_R, flotte: flotte, paFlotte: paFlotte, NAV: NAV, SNURR_TJ: SNURR_TJ,
     VECKANS: VECKANS.map(function (h) { return h.id; }), OVNING: OVNING,
     hal: hal, ovningsRunda: ovningsRunda, steg: steg, sla: sla, stilla: stilla, korSlag: korSlag,
     snurrArm: snurrArm, halPoang: halPoang, paBanan: paBanan, iVatten: iVatten, iSand: iSand,
