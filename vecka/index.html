@@ -285,10 +285,12 @@
   }
   var GISSNING = 'kerfuffle-final-gissning';   // vem man gissade vann året (bara i telefonen)
   var senasteSvar = null;
+  var demoGissning = null;   // i provversionen sparas gissningen inte, så att den går att prova igen
+  function lasGissning() { return demo ? demoGissning : Advent.lasa(GISSNING, null); }
   function finalensVinnare(svar) {
     return Advent.Vecka.stallning(svar).filter(function (x) { return x.plats === 1 && (x.vann || x.guld || x.silver || x.brons); });
   }
-  function harGissat(svar) { return !!svar && (!!Advent.lasa(GISSNING, null) || !finalensVinnare(svar).length); }
+  function harGissat(svar) { return !!svar && (!!lasGissning() || !finalensVinnare(svar).length); }
   function ritaFinal(svar) {
     kort.appendChild(el('p', 'nr', 'Week 52 · December 25'));
     kort.appendChild(el('div', 'ikon', '🎉'));
@@ -318,14 +320,14 @@
     var etta = finalensVinnare(svar);
     if (!etta.length) return;
     var del = el('div', 'final-del');
-    var gissning = Advent.lasa(GISSNING, null);
+    var gissning = lasGissning();
     if (!gissning) {
       del.appendChild(el('h3', null, 'Can you guess who won?'));
       var rad = el('div', 'gissa');
       svar.spelare.forEach(function (n) {
         var k = el('button', 'knapp ljus', n === svar.namn ? 'Me!' : n);
         k.type = 'button';
-        k.addEventListener('click', function () { Advent.spara(GISSNING, n); ritaAllt(senasteSvar); });
+        k.addEventListener('click', function () { if (demo) demoGissning = n; else Advent.spara(GISSNING, n); ritaAllt(senasteSvar); });
         rad.appendChild(k);
       });
       del.appendChild(rad);
