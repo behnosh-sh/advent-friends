@@ -9,6 +9,11 @@ Planen: projektmappen `vanner/vecka/narmaste-slakting-plan.md`.
 - Klockan går bara medan en fråga väntar på svar. Den står still medan förklaringen visas och startar med nästa fråga.
 - Flest rätt vinner, sedan lägst tid. Jämförbart värde `Slakting.varde`: (10 − rätt)·100000 + tiondelar.
 - Medaljer (gissade): guld 10 rätt, silver 8–9, brons 6–7. Ändras i `GULD`, `SILVER`, `BRONS`.
+- Foton (2026-12-27, Behnosh): varje djur utom människan har en 📷-knapp (och frågans djur "What does it look like?")
+  som visar ett foto i en ruta på sidan, med fotograf och licens. Klockan går som vanligt. Inga länkar till Wikipedia,
+  där släktskapen står. Fotona kommer från iNaturalist (taxonets standardfoto med fri licens, de flesta CC BY-NC),
+  400 px, `bilder/<Slakting.bildnyckel(namn)>.jpg`, fotograf i `bilder.js`. Neutrala filnamn, så att veckans djur inte syns.
+  Commons spärrade oss (429), därför iNaturalist.
 - Svarens ordning bestäms av frågan (`Slakting.ordning`), så alla ser samma ordning.
 - Startskärm med reglerna och Start, som de andra veckospelen. Reglerna är öppna tills man tryckt Start en gång
   (`friends:slakting:regler-sedda`).

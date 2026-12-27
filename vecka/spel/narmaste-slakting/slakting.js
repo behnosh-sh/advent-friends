@@ -68,6 +68,8 @@
     ovningsRunda: ovningsRunda,
     ratt: ratt,
     med: med,
+    // Fotots nyckel (bilder.js, bilder/<nyckel>.jpg).
+    bildnyckel: function (namn) { return hash(namn).toString(36); },
     // Jämförbart värde: flest rätt, sedan lägst tid (tiondelar). Lägre är bättre.
     varde: function (antalRatt, ms) { return (ANTAL - antalRatt) * 100000 + Math.min(Math.floor(ms / 100), 99999); }
   };

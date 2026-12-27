@@ -35,6 +35,21 @@
   .fraga h2 { margin: 6px 0 14px; font-size: 22px; line-height: 1.3; }
   .fraga h2 b { color: var(--accent); }
   .svar { display: grid; gap: 10px; }
+  .altrad { display: flex; gap: 8px; }
+  .altrad .alt { flex: 1; min-width: 0; }
+  .fotoruta[hidden] { display: none; }
+  .foto { flex: none; width: 52px; border: 0; border-radius: 16px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22);
+    color: var(--himmel-text); font-size: 22px; cursor: pointer; touch-action: manipulation; }
+  .foto:active { transform: scale(.95); }
+  .fotoknapp { margin: -6px 0 12px; padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.10); color: var(--himmel-text); font: 500 15px var(--text-typsnitt); cursor: pointer; }
+  .fotoruta { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.72); }
+  .fotoruta figure { margin: 0; width: min(420px, 100%); background: var(--himmel); border-radius: 18px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .fotoruta img { display: block; width: 100%; max-height: 60vh; object-fit: cover; background: rgba(255,255,255,.06); }
+  .fotoruta figcaption { padding: 10px 14px 14px; }
+  .fotoruta figcaption b { display: block; font-size: 20px; }
+  .fotoruta figcaption small { display: block; margin-top: 2px; color: var(--himmel-dampad); font-size: 12px; }
+  .fotoruta figcaption small a { color: inherit; }
+  .fotoruta .knapp { width: 100%; margin-top: 10px; }
   .alt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; border-radius: 16px;
     background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); color: var(--himmel-text);
     font: 600 20px var(--text-typsnitt); text-align: left; cursor: pointer; touch-action: manipulation; }
@@ -88,6 +103,7 @@
         <li>You get one try per question. After each answer you find out why.</li>
         <li>The clock stops while you read, and starts again with the next question.</li>
         <li>Most right answers wins. If that’s a tie, the fastest time wins.</li>
+        <li>Don’t know an animal? Tap 📷 to see a photo.</li>
         <li>Gold for 10 right, silver for 8–9, bronze for 6–7.</li>
       </ol>
       <p class="liten" id="reglerVecka">Everyone gets the same questions this week. Only your first try counts. Practice as much as you like, before or after.</p>
@@ -99,6 +115,7 @@
     <p class="nummer" id="nummer"></p>
     <div class="bild" id="bild" aria-hidden="true"></div>
     <h2 id="fragetext"></h2>
+    <button class="fotoknapp" id="fragaFoto" type="button" hidden>📷 What does it look like?</button>
     <div class="svar" id="svar"></div>
     <div class="facit" id="facit" hidden>
       <h3 id="facitRubrik"></h3>
@@ -120,6 +137,16 @@
   <div class="knappar">
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s questions</button>
+  </div>
+  <div class="fotoruta" id="fotoruta" hidden role="dialog" aria-modal="true" aria-labelledby="fotoNamn">
+    <figure>
+      <img id="fotoBild" alt="">
+      <figcaption>
+        <b id="fotoNamn"></b>
+        <small>Photo: <a id="fotoKalla" target="_blank" rel="noopener"></a>, iNaturalist</small>
+        <button class="knapp" id="fotoStang" type="button">Close</button>
+      </figcaption>
+    </figure>
   </div>
   <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
 </main>
@@ -150,7 +177,8 @@
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="fragor.js?v=1"></script>
-<script src="slakting.js?v=1"></script>
+<script src="bilder.js?v=1"></script>
+<script src="slakting.js?v=2"></script>
 <script>
 // Closest Relative: tio frågor om vilket djur som är närmast släkt. Logiken och frågorna ligger i slakting.js.
 (function () {
@@ -159,6 +187,7 @@
   var S = window.Slakting;
   var GULD = 10, SILVER = 8, BRONS = 6;   // rätt svar (gissade, se README)
   var prov = Advent.Prov.aktiv;
+  var BILDER = window.SLAKTING_BILDER || {};
 
   // Lördagen som veckan började (telefonens datum), t.ex. 2027-05-15. Veckan räknas lördag–fredag.
   function veckansLordag(nu) {
@@ -209,7 +238,12 @@
     var b = document.createElement('b'); b.textContent = S.med(q.d[0]); $('fragetext').append(b, '?');
     var c = $('svar');
     c.innerHTML = '';
+    var finnsFoto = function (namn) { return !!BILDER[S.bildnyckel(namn)]; };
+    $('fragaFoto').hidden = !finnsFoto(q.d[0]);
+    $('fragaFoto').dataset.namn = q.d[0];
     S.ordning(q).forEach(function (k) {
+      var rad = document.createElement('div');
+      rad.className = 'altrad';
       var knapp = document.createElement('button');
       knapp.type = 'button';
       knapp.className = 'alt';
@@ -225,7 +259,17 @@
         else knapp.classList.add('bort');
         knapp.append(tecken);
       }
-      c.appendChild(knapp);
+      rad.appendChild(knapp);
+      if (finnsFoto(q.a[k][0])) {
+        var f = document.createElement('button');
+        f.type = 'button';
+        f.className = 'foto';
+        f.dataset.namn = q.a[k][0];
+        f.textContent = '📷';
+        f.setAttribute('aria-label', 'Photo of the ' + q.a[k][0]);
+        rad.appendChild(f);
+      }
+      c.appendChild(rad);
     });
     $('facit').hidden = valt == null;
     if (valt != null) {
@@ -335,7 +379,27 @@
     window.scrollTo(0, 0);
   }
 
+  // Fotorutan: djurets foto, namn och fotograf. Klockan går som vanligt.
+  function visaFoto(namn) {
+    var nyckel = S.bildnyckel(namn), b = BILDER[nyckel];
+    if (!b) return;
+    $('fotoBild').src = 'bilder/' + nyckel + '.jpg';
+    $('fotoBild').alt = 'Photo of the ' + namn;
+    $('fotoNamn').textContent = namn.charAt(0).toUpperCase() + namn.slice(1);
+    $('fotoKalla').textContent = b[0];
+    $('fotoKalla').href = 'https://www.inaturalist.org/photos/' + b[1];
+    $('fotoruta').hidden = false;
+    $('fotoStang').focus();
+  }
+  function stangFoto() { $('fotoruta').hidden = true; $('fotoBild').removeAttribute('src'); }
+  $('fotoStang').addEventListener('click', stangFoto);
+  $('fotoruta').addEventListener('click', function (e) { if (e.target === $('fotoruta')) stangFoto(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('fotoruta').hidden) stangFoto(); });
+  $('fragaFoto').addEventListener('click', function () { visaFoto(this.dataset.namn); });
+
   $('svar').addEventListener('click', function (e) {
+    var f = e.target.closest('.foto');
+    if (f) { visaFoto(f.dataset.namn); return; }
     var k = e.target.closest('.alt');
     if (k && !k.disabled) svara(+k.dataset.k);
   });
