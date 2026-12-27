@@ -4,7 +4,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 Ersätter länkveckan Flagle (kräver konto). Planen: projektmappen `vanner/vecka/flag-sort-plan.md`.
 
 - Tre omgångar, var och en med sex flaggor och en egen kategori: norr–söder och väst–öst (huvudstaden),
-  folkmängd, yta, högsta berg, befolkningstäthet. Landets namn står under flaggan.
+  folkmängd, yta, högsta berg, befolkningstäthet. Landets namn syns inte förrän man har låst (Behnosh 2026-12-27), man ska känna igen flaggan.
 - Dra flaggorna i ordning, eller tryck på två för att byta plats (piltangenter flyttar den valda på datorn).
   **Lock in** visar rätt ordning med de riktiga talen och poängen per flagga.
 - 2 poäng för rätt plats, 1 för en plats fel. Max 36. Flest poäng vinner, sedan lägst tid. Klockan går bara medan
