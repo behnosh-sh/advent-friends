@@ -228,7 +228,7 @@
   var s, bild = null, kant = null, historik = [], framtid = [], verktyg = 1, nyRuta = {};
 
   function hittaBild(id) {
-    var alla = BILDER.veckans.concat(BILDER.ovning, [BILDER.forklaring]);
+    var alla = BILDER.veckans.concat(BILDER.ovning, BILDER.final, [BILDER.forklaring]);
     for (var i = 0; i < alla.length; i++) if (alla[i].id === id) return alla[i];
     return null;
   }
@@ -594,7 +594,10 @@
     window.scrollTo(0, 0);
   }
   // Övning: två bilder ur övningsbanken, en liten och en stor, i ny slumpad ordning.
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens två bilder, som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
+    if (finalOmgang) { finalOmgang = false; borjaOvning('ovning', BILDER.final.map(function (b) { return b.id; })); return; }
     var slump = Advent.nySlump();
     function valj(lista) { return lista[Math.floor(slump() * lista.length)].id; }
     var sma = BILDER.ovning.filter(function (b) { return b.rader.length <= 10; });

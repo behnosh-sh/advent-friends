@@ -192,7 +192,7 @@
     return { ovning: nr, fro: fro, gissat: {}, last: {}, ledtradar: 0, tidFore: 0, start: null, startad: false, slut: null };
   }
   function byggOmgang() {
-    omg = K.skapa(s.ovning >= 0 ? K.OVNING[s.ovning] : K.veckans(), Advent.skapaSlump(s.fro));
+    omg = K.skapa(s.ovning >= 0 ? K.OVNING[s.ovning] : s.ovning === -3 ? K.final() : K.veckans(), Advent.skapaSlump(s.fro));
     omg.givna.forEach(function (k) { s.gissat[k] = omg.fran[k]; s.last[k] = true; });
   }
   function veckansLage() {
@@ -418,12 +418,15 @@
   // Övningen tar ett annat citat än förra gången, med ett nytt chiffer.
   // ?citat=N öppnar övningscitat N (1–10) första gången, för test.
   var valt = /[?&]citat=(\d+)/.exec(location.search);
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens omgång (nr -3), som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
     ovning = true;
     var nr;
-    if (valt && +valt[1] >= 1 && +valt[1] <= K.OVNING.length) { nr = +valt[1] - 1; valt = null; }
+    if (finalOmgang) { nr = -3; finalOmgang = false; }
+    else if (valt && +valt[1] >= 1 && +valt[1] <= K.OVNING.length) { nr = +valt[1] - 1; valt = null; }
     else do nr = Math.floor(Math.random() * K.OVNING.length); while (K.OVNING.length > 1 && nr === ovningsNr);
-    ovningsNr = nr;
+    if (nr >= 0) ovningsNr = nr;
     s = nyttLage(nr, Math.floor(Math.random() * 4294967296));
     byggOmgang();
     vald = null;

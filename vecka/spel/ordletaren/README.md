@@ -32,3 +32,5 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   ord som inte är övningsteman och där rutnätet går att bygga, väljer ett med en hemlig slump och skriver det
   förvrängt utan att skriva ut det. Nuvarande tema (2026-12-26) valdes så bland sju kandidater, så inte heller Claude
   vet vilket det är.
+
+- Finalen (The Final Countdown, 25 dec 2027): `?final=1` gör första övningsrundan till finalens omgång (Play it again på Kerfuffle). Den är tagen ur övningen och står förvrängd i koden (`final`/`FINAL`), så ingen har sett den. Skriv inte tillbaka den i övningen om övningen byggs om.

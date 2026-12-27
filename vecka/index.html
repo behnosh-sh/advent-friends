@@ -269,13 +269,24 @@
   // ---- The Grand Finale (25 dec 2027 och efter året). Först det gemensamma tacket, sedan årets vinnare,
   // sedan ens bästa vecka som ett minne med en länk för att spela den igen (övningen). Ingen statistik (inte Wrapped).
   // Räknas från samma data som Standings, inget eget i arket. Kiva m.m. kan läggas till här senare. ----
-  var LANKSPEL = ['travle', 'nerdle', 'timeguessr', 'wikispeedruns'];   // spelas på en annan sida, ingen egen övning
+  // Play it again (vanner/vecka/final-spel.md): bara spel som ger nytt innehåll räknas som bästa veckan.
+  // OVNING_IGEN: övningen gör en ny bana själv. FINAL_IGEN: spelet har en egen finalomgång (?final=1) som är tagen ur övningen.
+  // Inte med: Wordle, Connections, Guessing Day, Which Came First? (övningen är decemberns innehåll), Who Did It? och länkspelen.
+  var OVNING_IGEN = ['2048', 'ballongen', 'broarna', 'curling', 'fallet', 'flag-sort', 'hogre-eller-lagre', 'hoppet', 'isbanan',
+    'isfiske', 'katapulten', 'knack-koden', 'kronorna', 'lampor', 'laserstralen', 'memory', 'minnesbilden', 'ordhjulet',
+    'rormokaren', 'sanka-skepp', 'sudoku', 'tegelkrossen', 'tornet', 'vagen', 'bildpusslet', 'minigolf', 'bowling'];
+  var FINAL_IGEN = ['bilkon', 'ladorna', 'sju-bitar', 'ordkedjan', 'ordletaren', 'kryptogram', 'bildkrysset',
+    'who-sells-what', 'real-or-fake', 'narmaste-slakting', 'var-ligger-det'];
+  function spelaIgenLank(v) {
+    var kv = 'kvartal=' + (Math.floor(v.start.getMonth() / 3) + 1);
+    return 'spel/' + v.spel + '/?' + (FINAL_IGEN.indexOf(v.spel) !== -1 ? 'final=1&' : '') + kv;
+  }
   var MEDALJ_RANG = { guld: 3, silver: 2, brons: 1 };
   function basta(svar) {
     var bast = null;
     VECKOR.forEach(function (v) {
       var d = svar.veckor[v.datum];
-      if (!v.spel || !d || LANKSPEL.indexOf(v.spel) !== -1) return;
+      if (!v.spel || !d || (OVNING_IGEN.indexOf(v.spel) === -1 && FINAL_IGEN.indexOf(v.spel) === -1)) return;
       var p = (d.placering || []).filter(function (x) { return x.spelare === svar.namn; })[0];
       if (!p) return;
       var k = { v: v, plats: p.plats, medalj: p.medalj, rang: MEDALJ_RANG[p.medalj] || 0 };
@@ -298,7 +309,6 @@
     var tabell = svar ? Advent.Vecka.stallning(svar) : [];
     var medaljer = tabell.reduce(function (s, x) { return s + x.guld + x.silver + x.brons; }, 0);
     kort.appendChild(el('p', 'uppdrag', '52 weeks' + (medaljer ? ', ' + medaljer + ' medals' : '') + '. Thank you for sharing your time!'));
-    kort.appendChild(el('p', 'om', 'Happy Holidays!'));
     if (!svar) return;
 
     // One more round? Ens bästa vecka som ett minne, och övningen.
@@ -310,8 +320,8 @@
       var vad = bv.plats === 1 ? 'you won ' + bv.v.namn
         : bv.medalj ? 'you got ' + MEDALJ_ORD[bv.medalj] + ' in ' + bv.v.namn
         : 'you came ' + ordinal(bv.plats) + ' in ' + bv.v.namn;
-      mitt.appendChild(el('p', 'basta', 'In the week of ' + fmt(bv.v.start, { month: 'long', day: 'numeric' }) + ', ' + vad + '.' + (bv.medalj ? ' ' + MED[bv.medalj] : '')));
-      var igen = el('a', 'knapp', 'Play it again'); igen.href = lank(bv.v, false);
+      mitt.appendChild(el('p', 'basta', 'In the week of ' + fmt(bv.v.start, { month: 'long', day: 'numeric' }) + ', ' + vad + (/[?!]$/.test(vad) ? '' : '.') + (bv.medalj ? ' ' + MED[bv.medalj] : '')));
+      var igen = el('a', 'knapp', 'Play it again'); igen.href = spelaIgenLank(bv.v);
       mitt.appendChild(igen);
       kort.appendChild(mitt);
     }

@@ -13,7 +13,6 @@
     'sword fish tail pipe work day light house',
     'ant hill side arm pit fall back stop',
     'bitter sweet bread box car pool side light',
-    'arrow head lock out field work week end',
     'stage hand out door stop watch dog leg',
     'feed back street lamp post card board walk',
     'ginger snap shot gun fire trap door man',

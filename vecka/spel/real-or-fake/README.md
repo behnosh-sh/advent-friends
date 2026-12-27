@@ -38,3 +38,5 @@ vet vilka tio det blev. Vill man ändra övningsord görs det direkt i `ord.js`.
 Veckans ord står förvrängda i `VECKANS` (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen. Veckans omgång nås
 bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa bara övningsord på
 skärmdumpar. `RealFake.veckans()` i node ger tillbaka orden om de behöver kontrolleras, men skriv inte ut dem.
+
+- Finalen (The Final Countdown, 25 dec 2027): `?final=1` gör första övningsrundan till finalens omgång (Play it again på Kerfuffle). Den är tagen ur övningen och står förvrängd i koden (`final`/`FINAL`), så ingen har sett den. Skriv inte tillbaka den i övningen om övningen byggs om.

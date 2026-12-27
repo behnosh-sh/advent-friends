@@ -51,6 +51,8 @@
 
   var O = {
     OVNING: OVNING,
+    // Finalens omgång (The Final Countdown 25 dec 2027, Play it again), tagen ur övningen och förvrängd.
+    final: function () { return Hemlig.las('TX3qVh0b7d3bvxdfAYGL5wUoErQ5HjcIbGpJzQWhuaGb/0Q1GhDu/AjTNuGN8tsGZg0hgfr9G058'); },
     veckans: function () { return VECKANS; },
     nytt: nytt,
     gissa: gissa,

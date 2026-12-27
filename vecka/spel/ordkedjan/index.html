@@ -192,7 +192,7 @@
   var s, kedja, vald = null, skrivet = '', nyLost = null;
 
   function nyttLage(nr) {
-    var k = nr >= 0 ? O.OVNING[nr] : O.veckans(), l = O.nytt(k);
+    var k = nr >= 0 ? O.OVNING[nr] : nr === -3 ? O.final() : O.veckans(), l = O.nytt(k);
     return { ovning: nr, visade: l.visade, losta: l.losta, ledtradar: 0, tidFore: 0, start: null, startad: false, slut: null };
   }
   function veckansLage() {
@@ -413,14 +413,17 @@
 
   // Övningen tar en annan kedja än förra gången. ?kedja=N öppnar övningskedja N (1–20) första gången, för test.
   var valt = /[?&]kedja=(\d+)/.exec(location.search);
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens omgång (nr -3), som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
     ovning = true;
     var nr;
-    if (valt && +valt[1] >= 1 && +valt[1] <= O.OVNING.length) { nr = +valt[1] - 1; valt = null; }
+    if (finalOmgang) { nr = -3; finalOmgang = false; }
+    else if (valt && +valt[1] >= 1 && +valt[1] <= O.OVNING.length) { nr = +valt[1] - 1; valt = null; }
     else do nr = Math.floor(Math.random() * O.OVNING.length); while (O.OVNING.length > 1 && nr === ovningsNr);
-    ovningsNr = nr;
+    if (nr >= 0) ovningsNr = nr;
     s = nyttLage(nr);
-    kedja = O.OVNING[nr];
+    kedja = nr === -3 ? O.final() : O.OVNING[nr];
     vald = null;
     skrivet = '';
     meddela('');

@@ -539,7 +539,13 @@
     rita();
     window.scrollTo(0, 0);
   }
-  function nyOvning() { borja(nyttLage(S.ovningsFigurer(Advent.nySlump())), true); }
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens omgång, som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
+  function nyOvning() {
+    var figurer = finalOmgang ? S.finalFigurer() : S.ovningsFigurer(Advent.nySlump());
+    finalOmgang = false;
+    borja(nyttLage(figurer), true);
+  }
 
   $('startKnapp').addEventListener('click', starta);
   $('nasta').addEventListener('click', nastaFigur);

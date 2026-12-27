@@ -187,11 +187,12 @@
   var s, fragor;
 
   function nyttLage(runda) {
-    var f = runda ? runda.map(function (i) { return W.OVNING[i]; }) : W.veckans();
-    var l = W.nytt(f);
+    var l = W.nytt(fragorAv(runda));
     return { runda: runda, svar: l.svar, steg: 0, visar: false, tidFore: 0, start: null, startad: false, slut: null };
   }
-  function fragorFor(lage) { return lage.runda ? lage.runda.map(function (i) { return W.OVNING[i]; }) : W.veckans(); }
+  // runda 'final' = finalens omgång (?final=1, Play it again i finalen 25 dec 2027), som inte finns i övningen.
+  function fragorAv(runda) { return runda === 'final' ? W.final() : runda ? runda.map(function (i) { return W.OVNING[i]; }) : W.veckans(); }
+  function fragorFor(lage) { return fragorAv(lage.runda); }
   function veckansLage() {
     var sparat = Advent.lasa(sparNyckel, null);
     if (sparat && Array.isArray(sparat.svar) && sparat.svar.length === W.ANTAL) { sparat.runda = null; return sparat; }
@@ -375,12 +376,16 @@
 
   // ?fragor=a,b,… (index i övningen) ger en bestämd övningsrunda första gången, för test.
   var valt = /[?&]fragor=([\d,]+)/.exec(location.search);
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
     ovning = true;
     var runda;
     if (valt) { runda = valt[1].split(',').map(Number).filter(function (i) { return i >= 0 && i < W.OVNING.length; }).slice(0, W.ANTAL); valt = null; }
-    if (!runda || runda.length !== W.ANTAL) runda = W.ovningsrunda(Math.random, forraOvning);
-    forraOvning = forraOvning.concat(runda);
+    if (finalOmgang) { runda = 'final'; finalOmgang = false; }
+    else {
+      if (!runda || runda.length !== W.ANTAL) runda = W.ovningsrunda(Math.random, forraOvning);
+      forraOvning = forraOvning.concat(runda);
+    }
     s = nyttLage(runda);
     fragor = fragorFor(s);
     rita();
