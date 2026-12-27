@@ -42,7 +42,7 @@ var VECKOR = [
   { datum: '2027-08-28', spel: 'ordkedjan', namn: 'Word Chain', ikon: '🔗', om: 'Each word links to the next.' },
   { datum: '2027-09-04', spel: 'vem-gjorde-det', namn: 'Who Did It?', ikon: '🔍', om: 'Read the statements and find the culprit.' },
   { datum: '2027-09-11', spel: 'kryptogram', namn: 'Cryptogram', ikon: '✉️', om: 'Crack the code to reveal a famous quote.' },
-  { datum: '2027-09-18', spel: 'bildkrysset', namn: 'Picture Cross', ikon: '🧩', om: 'A new picture hidden in the numbers.' },
+  { datum: '2027-09-18', spel: '2048', hogre: true, namn: '2048', ikon: '🧮', om: 'No time limit this time. Keep going as long as you can.' },
   { datum: '2027-09-25', spel: 'memory', namn: 'Memory', ikon: '🃏', om: 'Find all the pairs.' },
 
   { datum: '2027-10-02', spel: 'broarna', namn: 'Bridges', ikon: '🌉', om: 'Connect the islands with the right number of bridges.' },

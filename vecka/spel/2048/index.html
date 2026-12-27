@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2048</title>
+<meta name="theme-color" content="#3B2550">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 4px; text-align: center; min-width: 0; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Startskärmen: reglerna och Start. Brädet syns först efter Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+  #reglerNere { margin-top: 16px; }
+
+  /* Brädet (från spelsamlingen): rutorna ligger i ett rutnät, brickorna flyttas ovanpå med left/top.
+     Brädets färg följer kvartalet, brickorna har spelsamlingens färger i samma ordning. */
+  .brade {
+    --mellan: 2.6cqw;
+    --ruta: calc((100% - 5 * var(--mellan)) / 4);
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 440px, calc(100svh - 270px));
+    margin: 0 auto 16px;
+    aspect-ratio: 1;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--himmel) 55%, #000);
+    box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 10px 30px rgba(0,0,0,.25);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+  .yta, .bricka {
+    position: absolute;
+    width: var(--ruta);
+    height: var(--ruta);
+    left: calc(var(--mellan) + var(--x) * (var(--ruta) + var(--mellan)));
+    top: calc(var(--mellan) + var(--y) * (var(--ruta) + var(--mellan)));
+    border-radius: 10px;
+  }
+  .yta { background: rgba(255,255,255,.1); }
+  .bricka {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 13cqw/1 var(--text-typsnitt);
+    font-variant-numeric: tabular-nums;
+    color: #2F4A3A;
+    transition: left 70ms ease-out, top 70ms ease-out;
+    z-index: 1;
+  }
+  .bricka.s3 { font-size: 10.5cqw; }
+  .bricka.s4 { font-size: 8cqw; }
+  .bricka.s5 { font-size: 6.5cqw; }
+  .bricka.ny { animation: fram .12s ease-out 50ms backwards; }
+  .bricka.ihop { z-index: 2; animation: pop .14s ease-out 50ms backwards; }
+  @keyframes fram { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .v2 { background: #FFFFFF; }
+  .v4 { background: #EEF3FA; }
+  .v8 { background: #C7E2CF; }
+  .v16 { background: #8FD3A8; }
+  .v32 { background: #5FAF7E; color: #fff; }
+  .v64 { background: #3E8A5E; color: #fff; }
+  .v128 { background: #F6D66B; }
+  .v256 { background: #F0A35E; }
+  .v512 { background: #E0675A; color: #fff; }
+  .v1024 { background: #B8463A; color: #fff; }
+  .v2048 { background: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
+  .vstor { background: #2F4A3A; color: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
+  .slutlager {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 6cqw;
+    background: color-mix(in srgb, var(--himmel) 88%, transparent);
+    border-radius: 20px;
+    text-align: center;
+    animation: tona .4s ease-out;
+  }
+  .slutlager b { font: 600 9cqw var(--text-typsnitt); }
+  .slutlager span { font-size: 4.5cqw; color: var(--himmel-dampad); }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  .stort-tal {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font: 700 22cqw var(--rubrik-typsnitt);
+    color: #FFE7A3;
+    text-shadow: 0 0 20px rgba(255,231,163,.7);
+    animation: tal 1.8s ease-out forwards;
+  }
+  @keyframes tal { 0% { opacity: 0; transform: scale(.4) rotate(-8deg); } 20% { opacity: 1; transform: scale(1.1) rotate(-4deg); } 70% { opacity: 1; transform: scale(1) rotate(-4deg); } 100% { opacity: 0; transform: scale(1.05) rotate(-4deg); } }
+  #konfetti { position: fixed; inset: 0; z-index: 50; pointer-events: none; width: 100%; height: 100%; }
+  @media (prefers-reduced-motion: reduce) {
+    .bricka { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>2048 <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler">
+      <summary><h2>How to play</h2></summary>
+      <ol id="reglerLista"></ol>
+      <p class="liten" id="reglerVecka"></p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+  <section id="veckotavla" hidden></section>
+  <div id="spelet" hidden>
+    <div class="matare">
+      <div><span>Score</span><b id="poang">0</b></div>
+      <div><span>Moves</span><b id="flytt">0</b></div>
+      <div><span>Biggest</span><b id="storsta">2</b></div>
+    </div>
+    <div class="brade" id="brade" role="application" aria-label="Board. Swipe or use the arrow keys."></div>
+  </div>
+  <div id="reglerNere"></div>
+  <div class="knappar">
+    <button class="knapp diskret" id="klar" type="button" hidden>I’m done, submit my score</button>
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s game</button>
+  </div>
+  <p class="liten" id="testsida" hidden></p>
+</main>
+<canvas id="konfetti" hidden></canvas>
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=3"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="2048.js?v=1"></script>
+<script>
+// 2048 utan tidsgräns: spelsamlingens 2048 som veckospel. Ett räknat parti per vecka, sparat i telefonen efter
+// varje drag, så att man kan fortsätta när som helst under veckan. Alla får samma slump (veckans hemliga frö).
+// Slut när inget drag går, eller när man trycker "I'm done". Högst poäng vinner, vid lika högsta brickan.
+// Inget ångra (Behnosh). Övning när som helst, veckans parti väntar där man lämnade det.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var S = window.Spel2048, STORLEK = S.STORLEK;
+  var REGLER_SEDDA = '2048:regler-sedda';
+  var OVNING_NYCKEL = '2048:ovning';   // pågående övningsparti
+
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = Advent.Vecka.veckan('2048') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
+  var sparNyckel = '2048:' + vecka;
+  function tal(n) { return n.toLocaleString('en-US'); }
+
+  // Omgången: { ...läget från 2048.js, startad, slut: null | 'full' | 'klar', resultat, skickad }.
+  // 'full' = inget drag gick, 'klar' = man tryckte "I'm done".
+  var ovning = false;
+  var s, parti;
+
+  function omgang(lage) { lage.startad = false; lage.slut = null; return lage; }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (S.giltigt(sparat) && sparat.fro === S.veckans()) return sparat;
+    return omgang(S.nyttLage(S.veckans()));
+  }
+  function ovningsLage(ny) {
+    var sparat = ny ? null : Advent.lasa(OVNING_NYCKEL, null);
+    if (S.giltigt(sparat) && sparat.fro !== S.veckans()) return sparat;
+    return omgang(S.nyttLage(S.ovningsFro(Advent.nySlump()())));
+  }
+  function spara() { Advent.spara(ovning ? OVNING_NYCKEL : sparNyckel, s); }
+  function aktiv() { return s.startad && !s.slut; }
+  function storsta() { return parti.storsta(); }
+
+  // ===== Ritning =====
+  var brade = $('brade');
+  var element = {};
+
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function placera(e, i) {
+    e.style.setProperty('--x', i % STORLEK);
+    e.style.setProperty('--y', Math.floor(i / STORLEK));
+  }
+  function brickElement(b, extra) {
+    var siffror = String(b.v).length;
+    var e = el('div', 'bricka ' + (b.v <= 2048 ? 'v' + b.v : 'vstor') + (siffror > 2 ? ' s' + Math.min(siffror, 5) : '') + (extra ? ' ' + extra : ''), String(b.v));
+    element[b.id] = e;
+    brade.appendChild(e);
+    return e;
+  }
+
+  function ritaBradet(utanAnimation) {
+    if (utanAnimation) {
+      brade.textContent = '';
+      element = {};
+      for (var i = 0; i < STORLEK * STORLEK; i++) placera(brade.appendChild(el('div', 'yta')), i);
+    }
+    var kvar = {};
+    s.brade.forEach(function (b, i) {
+      if (!b) return;
+      kvar[b.id] = true;
+      if (b.fran && !utanAnimation) {
+        b.fran.forEach(function (id) {
+          var gammal = element[id];
+          if (!gammal) return;
+          placera(gammal, i);
+          delete element[id];
+          setTimeout(function () { gammal.remove(); }, 70);
+        });
+        placera(brickElement(b, 'ihop'), i);
+      } else if (element[b.id]) {
+        placera(element[b.id], i);
+      } else {
+        placera(brickElement(b, b.ny && !utanAnimation ? 'ny' : ''), i);
+      }
+    });
+    Object.keys(element).forEach(function (id) {
+      if (!kvar[id]) { element[id].remove(); delete element[id]; }
+    });
+    var lager = brade.querySelector('.slutlager');
+    if (lager) lager.remove();
+    if (s.slut) {
+      lager = el('div', 'slutlager');
+      lager.appendChild(el('b', null, s.slut === 'full' ? 'No more moves!' : 'You stopped here'));
+      lager.appendChild(el('span', null, tal(s.poang) + ' points · biggest tile ' + tal(storsta())));
+      brade.appendChild(lager);
+    }
+    ritaMatare();
+  }
+  function ritaMatare() {
+    $('poang').textContent = tal(s.poang);
+    $('flytt').textContent = tal(s.flytt);
+    $('storsta').textContent = tal(storsta());
+  }
+
+  function ritaRegler() {
+    var rader = [
+      'Swipe in any direction (or use the arrow keys). All the tiles slide that way, and a new 2 or 4 appears.',
+      'Two tiles with the same number merge into one, and you score the new number.',
+      'No time limit. The game ends when the board is full and no move works, or when you tap “I’m done”. There’s no undo.',
+      ovning ? 'Highest score wins; in a tie, the biggest tile wins. Gold for reaching 2048, silver for 1024, bronze for 512.'
+             : 'Everyone gets the same new tiles: the same moves give the same board. Highest score wins; in a tie, the biggest tile wins. Gold for reaching 2048, silver for 1024, bronze for 512.',
+      'Your game is saved on this phone after every move, so you can take a break and carry on any day.'
+    ];
+    var ol = $('reglerLista');
+    ol.textContent = '';
+    rader.forEach(function (r) { ol.appendChild(el('li', null, r)); });
+    $('reglerVecka').textContent = ovning ? 'This is a practice game. Practice games don’t count.' :
+      'Only one game counts this week, and it can’t be restarted. Practice as much as you like, any time; this week’s game waits where you left it.';
+  }
+
+  function ritaSlut() {
+    var visa = !!s.slut && !ovning;
+    $('slut').hidden = !visa;
+    $('veckotavla').hidden = !(koppling && visa);
+    if (!visa) return;
+    var m = S.medalj(storsta());
+    $('slutRubrik').textContent = s.slut === 'full' ? 'No more moves!' : 'Score submitted';
+    $('slutPoang').textContent = tal(s.poang) + ' points';
+    $('slutText').textContent = 'Biggest tile ' + tal(storsta()) + ' after ' + tal(s.flytt) + ' moves. ' +
+      (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
+    $('slutInfo').textContent = '';
+  }
+
+  function rita(utanAnimation) {
+    var fore = !s.startad && !s.slut;
+    $('start').hidden = !fore;
+    var ruta = $('regler');
+    if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+    ritaRegler();
+    $('spelet').hidden = !s.startad && !s.slut;
+    $('under').textContent = ovning ? 'Practice game, doesn’t count' :
+      'This week’s game · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    $('klar').hidden = ovning || !aktiv();
+    $('igen').hidden = ovning && fore;   // före Start i övningen behövs ingen ny övning
+    $('igen').textContent = ovning ? 'New practice game' : 'Practice';
+    $('tillVeckans').hidden = !ovning || !Hemlig.vecka;
+    ritaSlut();
+    ritaBradet(utanAnimation);
+  }
+
+  // ===== Slut och resultat =====
+  function avsluta(hur) {
+    if (s.slut) return;
+    s.slut = hur;
+    if (!ovning && !s.resultat) {
+      var m = storsta();
+      s.resultat = { status: 'klar', varde: S.varde(s.poang, m), medalj: S.medalj(m),
+        text: tal(s.poang) + ' points, biggest tile ' + tal(m) };
+    }
+    spara();
+    rita();
+    if (!ovning && koppling) koppling.klar();
+  }
+
+  // ===== Överraskning (från spelsamlingen) =====
+  function fira(v) {
+    var t = el('div', 'stort-tal', String(v));
+    brade.appendChild(t);
+    setTimeout(function () { t.remove(); }, 1900);
+    if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) konfetti();
+  }
+  function konfetti() {
+    var c = $('konfetti');
+    c.hidden = false;
+    var dpr = window.devicePixelRatio || 1;
+    var w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    var g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    var farger = ['#EAF2FF', '#FFE7A3', '#FFD66B', '#A9C9F5', '#FFB4C8', '#B6F0D2'];
+    var bitar = [];
+    for (var i = 0; i < 170; i++) {
+      bitar.push({
+        x: w / 2 + (Math.random() - .5) * w * .3, y: h * .45,
+        vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
+        r: Math.random() * Math.PI, vr: (Math.random() - .5) * .35,
+        b: 5 + Math.random() * 6, h: 3 + Math.random() * 5,
+        f: farger[i % farger.length]
+      });
+    }
+    var start = performance.now();
+    function steg(nu) {
+      var t = nu - start;
+      g.clearRect(0, 0, w, h);
+      bitar.forEach(function (p) {
+        p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        g.save();
+        g.globalAlpha = Math.max(0, 1 - Math.max(0, t - 1800) / 900);
+        g.translate(p.x, p.y); g.rotate(p.r);
+        g.fillStyle = p.f;
+        g.fillRect(-p.b / 2, -p.h / 2, p.b, p.h * Math.abs(Math.cos(p.r * 2)) + 1);
+        g.restore();
+      });
+      if (t < 2700) requestAnimationFrame(steg);
+      else { g.clearRect(0, 0, w, h); c.hidden = true; }
+    }
+    requestAnimationFrame(steg);
+  }
+
+  // ===== Drag =====
+  function drag(riktning) {
+    if (!s || !aktiv()) return;
+    var nyaTal = parti.flytta(riktning);
+    if (!nyaTal) return;
+    if (!s.firade) s.firade = [];
+    var firas = nyaTal.filter(function (v) { return v >= 1024 && s.firade.indexOf(v) === -1; })
+      .sort(function (a, b) { return b - a; })[0];
+    if (firas) s.firade.push(firas);
+    if (!parti.kanFlytta()) { avsluta('full'); }
+    else { spara(); ritaBradet(); }
+    if (firas) setTimeout(function () { fira(firas); }, 120);
+  }
+
+  var TANGENTER = {
+    ArrowLeft: 'vanster', ArrowRight: 'hoger', ArrowUp: 'upp', ArrowDown: 'ner',
+    a: 'vanster', d: 'hoger', w: 'upp', s: 'ner'
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    var r = TANGENTER[e.key];
+    if (!r || !aktiv()) return;
+    e.preventDefault();
+    drag(r);
+  });
+
+  // Svep: draget görs så fort fingret har rört sig 20 px.
+  var nere = null;
+  brade.addEventListener('pointerdown', function (e) {
+    nere = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    try { brade.setPointerCapture(e.pointerId); } catch (fel) { /* ignorera */ }
+  });
+  brade.addEventListener('pointermove', function (e) {
+    if (!nere || e.pointerId !== nere.id) return;
+    var dx = e.clientX - nere.x, dy = e.clientY - nere.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    nere = null;
+    if (Math.abs(dx) > Math.abs(dy)) drag(dx > 0 ? 'hoger' : 'vanster');
+    else drag(dy > 0 ? 'ner' : 'upp');
+  });
+  function slapp() { nere = null; }
+  brade.addEventListener('pointerup', slapp);
+  brade.addEventListener('pointercancel', slapp);
+  brade.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  // ===== Omgångar =====
+  function borja(lage0, ov) {
+    ovning = ov;
+    s = lage0;
+    parti = new S.Parti(s);
+    $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
+    rita(true);
+    window.scrollTo(0, 0);
+  }
+  function starta() {
+    if (s.startad) return;
+    Advent.spara(REGLER_SEDDA, true);
+    s.startad = true;
+    spara();
+    rita(true);
+    window.scrollTo(0, 0);
+  }
+  // Övning: fortsätter ett pågående övningsparti. Är man redan i övningen blir det ett nytt.
+  function tillOvning() {
+    if (!ovning) { borja(ovningsLage(false), true); return; }
+    var igang = aktiv() && s.flytt > 2;
+    (igang ? Advent.fraga({ rubrik: 'New practice game?', text: 'This practice game ends. It doesn’t count anyway.', ja: 'New game', nej: 'Keep playing' }) : Promise.resolve(true))
+      .then(function (ok) { if (ok) borja(ovningsLage(true), true); });
+  }
+
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', tillOvning);
+  $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
+  $('klar').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Submit your score?', text: 'Your game ends here with ' + tal(s.poang) + ' points and counts as this week’s result. You can’t play on afterwards.', ja: 'Submit', nej: 'Keep playing' })
+      .then(function (ok) { if (ok && aktiv() && !ovning) avsluta('klar'); });
+  });
+
+  // Läsbart läge för testerna (vanner/vecka/2048/tester/). Ger bara ut brädet i övningen.
+  window.__g2048 = function () {
+    return { startad: s.startad, slut: s.slut, ovning: ovning, poang: s.poang, flytt: s.flytt, storsta: storsta(),
+      brade: ovning ? s.brade.map(function (b) { return b ? b.v : 0; }) : null, veckans: s.fro === S.veckans(), resultat: s.resultat || null };
+  };
+
+  // Provsidan öppnar övningen. Veckans parti bara med ?vecka=1 eller ?vecka=<lördag> (js/hemlig.js).
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans parti är slut, tavlan visas under slutrutan.
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: '2048', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
+  if (Hemlig.vecka) borja(veckansLage(), false); else borja(ovningsLage(false), true);
+})();
+</script>
+</body>
+</html>
