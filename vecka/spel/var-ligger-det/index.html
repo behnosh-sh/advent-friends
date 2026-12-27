@@ -32,6 +32,8 @@
   .foto.hel img { object-fit: contain; cursor: zoom-out; }
   .foto .reserv { font-size: 64px; color: var(--himmel-dampad); }
   .foto .reserv.text { font-size: 15px; }
+  .om { margin: 8px 6px 0; font-size: 15px; line-height: 1.45; }
+  .om a { white-space: nowrap; }
   .kalla { margin: 4px 6px 0; font-size: 12px; color: var(--himmel-dampad); }
   .kalla a { color: var(--himmel-dampad); }
   .ledtradar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -100,6 +102,7 @@
       <div><b id="platsNamn"></b><span id="platsLand"></span></div>
       <span class="resultat" id="platsKm"></span>
     </div>
+    <p class="om" id="om" hidden></p>
     <p class="kalla" id="kalla" hidden></p>
   </div>
 
@@ -180,7 +183,7 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="platser.js?v=7"></script>
+<script src="platser.js?v=8"></script>
 <script src="karta.js?v=4"></script>
 <script src="vendor/d3-array.min.js?v=3.2"></script>
 <script src="vendor/d3-geo.min.js?v=3.1.2"></script>
@@ -423,14 +426,16 @@
   // per omgång. Inga bilder ligger i koden, så veckans sevärdheter förblir hemliga. Går en bild inte att hämta visas
   // namnet direkt (utan avdrag) och en ikon i stället för fotot.
   var WIKI_API = 'https://en.wikipedia.org/w/api.php';
-  var BILDER = {};   // wiki -> { src, fil } när den är hämtad, false om den saknas, saknas medan den hämtas
+  var BILDER = {};
+  var TEXTER = {};   // wiki -> { text, sida }: början av artikeln, visas i facit   // wiki -> { src, fil } när den är hämtad, false om den saknas, saknas medan den hämtas
   function hamtaBilder(platser) {
     var titlar = platser.map(function (pl) { return pl.wiki; }).filter(function (t) { return t && !(t in BILDER); });
     if (!titlar.length) return;
     var klar = false;
     function saknas() { titlar.forEach(function (t) { if (!(t in BILDER)) BILDER[t] = false; }); }
-    var url = WIKI_API + '?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages' +
-      '&piprop=thumbnail%7Cname&pithumbsize=960&titles=' + encodeURIComponent(titlar.join('|'));
+    var url = WIKI_API + '?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cextracts' +
+      '&piprop=thumbnail%7Cname&pithumbsize=960&exintro=1&explaintext=1&exsentences=3&exlimit=max' +
+      '&titles=' + encodeURIComponent(titlar.join('|'));
     var vakt = setTimeout(function () { if (!klar) { klar = true; saknas(); if (s) rita(); } }, 8000);
     fetch(url).then(function (svar) { return svar.json(); }).then(function (data) {
       if (klar) return;
@@ -444,6 +449,7 @@
       titlar.forEach(function (t) {
         var sida = sidor[namn[t]];
         BILDER[t] = sida && sida.thumbnail ? { src: sida.thumbnail.source, fil: sida.pageimage || '' } : false;
+        if (sida && sida.extract) TEXTER[t] = { text: sida.extract.replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim(), sida: sida.title };
         if (BILDER[t]) new Image().src = BILDER[t].src;   // hämtas i förväg, så att nästa foto syns direkt
       });
     }).catch(saknas).then(function () {
@@ -471,6 +477,17 @@
       $('reserv').className = 'reserv' + (b === undefined ? ' text' : '');
     }
     visadBild = pl.wiki;
+    // Några meningar om sevärdheten i facit, med länk till hela artikeln.
+    var om = $('om'), txt = TEXTER[pl.wiki];
+    om.hidden = !(s.visar && txt);
+    if (s.visar && txt) {
+      om.textContent = txt.text + ' ';
+      var mer = document.createElement('a');
+      mer.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(txt.sida.replace(/ /g, '_'));
+      mer.target = '_blank'; mer.rel = 'noopener';
+      mer.textContent = 'Read more on Wikipedia';
+      om.appendChild(mer);
+    }
     // Källan syns först i facit (filnamnet kan avslöja platsen).
     var kalla = $('kalla');
     kalla.hidden = !(s.visar && b);
@@ -600,6 +617,10 @@
     aterstall();
     rita();
     if (s.slut) visaAlla();
+    // Nästa foto (eller summeringen) ska synas utan att man behöver scrolla upp.
+    var mal = s.slut ? $('slut') : $('platsen');
+    var topp = mal.getBoundingClientRect().top + window.scrollY - 8;
+    window.scrollTo({ top: Math.max(0, topp), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   // Summeringen: globen vrids mot mitten av de fem platserna (man vrider själv för att se resten).
