@@ -458,7 +458,7 @@
     // Kameran följer kulan och åker sedan tillbaka.
     var mal = KAM_HEM;
     if (w) mal = w.kula.borta ? KAM_KAGGLOR : Math.max(KAM_KAGGLOR, Math.min(KAM_HEM, w.kula.y + 1.4));
-    kam.y += (mal - kam.y) * Math.min(1, dtVerklig * (w ? 9 : 7));
+    kam.y += (mal - kam.y) * Math.min(1, dtVerklig * (w ? 9 : 2.2));
     if (Math.abs(mal - kam.y) < 0.002) kam.y = mal;
     kam.skak = Math.max(0, kam.skak - dtVerklig * 2.5);
     if (w) w.kagglor.forEach(function (p) {
@@ -495,7 +495,7 @@
 
   // ---------- Text och knappar ----------
   function medalj(n) { return n >= GULD ? 'guld' : n >= SILVER ? 'silver' : n >= BRONS ? 'brons' : ''; }
-  function redo() { return s.startad && !s.slut && !w && !mellan && !s.pagaende && kam.y > KAM_HEM - 0.4; }
+  function redo() { return s.startad && !s.slut && !w && !mellan && !s.pagaende && kam.y > KAM_HEM - 0.3; }
 
   function ritaTavla() {
     var r = B.rakna(s.kast), html = '';
