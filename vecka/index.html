@@ -8,14 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../css/gemensam.css?v=7">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
 <style>
   /* Kvartalets tema (vanner/vecka/tema.md), satt av skriptet nedan efter veckans datum. */
   html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
   .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
 
   header { text-align: center; padding: 8px 0 4px; }
-  header h1 { margin: 0; font-size: 40px; line-height: 1.05; }
-  header h1 .forst { display: block; font: 600 14px var(--text-typsnitt); letter-spacing: .02em; color: var(--accent); }
+  /* Kerfuffle-typsnittet (Behnoshs val): titeln och spelnamnet på kortet. */
+  header h1, .veckan h2 { font-family: 'Bricolage Grotesque', var(--text-typsnitt); font-weight: 800; letter-spacing: 0; }
+  header h1 { margin: 0; font-size: 30px; line-height: 1.1; }
 
   /* Veckans lucka: ett stort kort. */
   .veckan {
@@ -29,7 +31,7 @@
   }
   .veckan .nr { margin: 0; font-size: 14px; font-weight: 600; color: var(--accent); }
   .veckan .ikon { font-size: 56px; line-height: 1; margin: 14px 0 8px; }
-  .veckan h2 { margin: 0 0 20px; font: 700 30px/1.15 var(--rubrik-typsnitt); }
+  .veckan h2 { margin: 0 0 20px; font-size: 28px; line-height: 1.15; }
   .veckan .om { margin: 8px auto 18px; max-width: 320px; color: var(--himmel-dampad); line-height: 1.45; }
   .veckan .uppdrag { font: 700 22px/1.3 var(--rubrik-typsnitt); color: var(--himmel-text); margin: 8px auto 12px; max-width: 340px; }
   .veckan .frist { margin: 16px 0 0; font-size: 14px; color: var(--himmel-dampad); }
@@ -89,7 +91,7 @@
 <body>
 <main class="spalt">
   <header>
-    <h1><span class="forst">The Weekly</span> Kerfuffle</h1>
+    <h1>The Weekly Kerfuffle</h1>
   </header>
 
   <section class="veckan" id="veckan" aria-live="polite"></section>
