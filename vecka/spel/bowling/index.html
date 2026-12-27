@@ -57,6 +57,26 @@
   }
   .lager b { font: 600 10cqw var(--text-typsnitt); line-height: 1.1; }
   .lager span { font-size: 5cqw; font-weight: 600; }
+  /* Stor text vid strike och spare. */
+  .hype {
+    position: absolute; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none;
+    font: 700 17cqw/1 var(--rubrik-typsnitt, var(--text-typsnitt)); color: var(--accent);
+    text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 24px color-mix(in srgb, var(--accent) 60%, transparent);
+    animation: hype 1.5s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  .hype small { display: block; margin-top: 2cqw; font: 600 6cqw var(--text-typsnitt); color: #FFF; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  @keyframes hype {
+    0% { transform: scale(.2) rotate(-8deg); opacity: 0; }
+    18% { transform: scale(1.15) rotate(2deg); opacity: 1; }
+    30% { transform: scale(1) rotate(0); }
+    80% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.3); opacity: 0; }
+  }
+  .repris { position: absolute; left: 3%; top: 2.5%; padding: 1.5cqw 3cqw; border-radius: 999px; pointer-events: none;
+    background: rgba(0,0,0,.55); color: #FFF; font: 600 4.2cqw var(--text-typsnitt); }
+  .repris::before { content: ''; display: inline-block; width: 2.4cqw; height: 2.4cqw; margin-right: 1.6cqw; border-radius: 50%; background: #E5484D; vertical-align: middle; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .hype { animation: none; } .repris::before { animation: none; } }
   @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
 
@@ -89,6 +109,8 @@
   <div class="bana" id="bana" hidden>
     <canvas id="duk" aria-label="The bowling lane"></canvas>
     <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
+    <div class="hype" id="hype" hidden></div>
+    <div class="repris" id="repris" hidden></div>
   </div>
 
   <div class="slut kort" id="slut" hidden>
@@ -96,6 +118,7 @@
     <p class="poang" id="slutPoang"></p>
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
+    <button class="knapp diskret" id="reprisKnapp" type="button" hidden>Watch your best ball again</button>
   </div>
 
   <details class="regler kort">
@@ -205,7 +228,11 @@
   }
 
   function efterKast(r, tyst) {
-    var fore = B.rakna(s.kast), helt = s.staende.length === 10;
+    var helt = s.staende.length === 10;
+    if (s.pagaende) {
+      s.historik = s.historik || [];
+      s.historik.push({ k: s.pagaende.k, staende: s.pagaende.staende, nere: r.nere, helt: helt });
+    }
     s.pagaende = null;
     s.kast.push(r.nere);
     var nu = B.rakna(s.kast);
@@ -214,22 +241,77 @@
     spara();
     if (s.slut && prov && ovning) Advent.Prov.runda(nu.total, nu.total + ' points');
     if (tyst) { w = null; fx = {}; return; }
-    var stor, text = '';
-    if (helt && r.nere === 10) { stor = 'Strike!'; text = 'All ten pins.'; }
-    else if (!helt && r.staende.length === 0) { stor = 'Spare!'; text = 'Cleared the rest.'; }
+    var stor, text = '', rad = iRad();
+    if (helt && r.nere === 10) {
+      stor = rad >= 4 ? rad + ' in a row!' : rad === 3 ? 'Turkey!' : rad === 2 ? 'Double!' : 'Strike!';
+      text = rad >= 3 ? rad + ' strikes in a row' : rad === 2 ? 'Two strikes in a row' : 'All ten pins';
+    }
+    else if (!helt && r.staende.length === 0) { stor = 'Spare!'; text = 'Cleared the rest'; }
     else if (r.nere === 0) { stor = r.ranna ? 'Gutter ball' : 'Missed'; text = 'No pins this time.'; }
     else { stor = r.nere + (r.nere === 1 ? ' pin' : ' pins'); text = r.staende.length + ' left standing.'; }
     if (s.slut) text = 'That was the last ball.';
     mellan = true;
-    var ms = helt && r.nere === 10 ? 1700 : 1300;
+    var stort = (helt && r.nere === 10) || (!helt && r.staende.length === 0);
+    var ms = stort ? 1800 : 1300;
     if (helt && r.nere === 10) fest();
-    visaLager(stor, text, ms);
+    if (stort) visaHype(stor, text); else visaLager(stor, text, ms);
     uppdatera();
     setTimeout(function () {
       mellan = false; w = null; fx = {};
+      if (s.slut && basta()) { startaRepris(); return; }
       rita(); uppdatera();
       if (s.slut) window.scrollTo({ top: 0, behavior: 'smooth' });
     }, ms);
+  }
+
+  // Hur många strikes i rad, till och med senaste kastet.
+  function iRad() {
+    var tecken = [];
+    B.rakna(s.kast).rutor.forEach(function (ru) { ru.kast.forEach(function (v, j) { tecken.push(B.tecken(ru.kast, j)); }); });
+    var n = 0;
+    for (var i = tecken.length - 1; i >= 0 && tecken[i] === 'X'; i--) n++;
+    return n;
+  }
+  function visaHype(stor, text) {
+    var el = $('hype');
+    el.hidden = true;
+    el.textContent = stor;
+    if (text) { var sm = document.createElement('small'); sm.textContent = text; el.appendChild(sm); }
+    void el.offsetWidth;
+    el.hidden = false;
+    clearTimeout(visaHype.t);
+    visaHype.t = setTimeout(function () { el.hidden = true; }, 1600);
+  }
+
+  // ---------- Repris av bästa kastet ----------
+  // Bästa kastet: flest kägglor, strike före spare före annat, vid lika det senaste.
+  function basta() {
+    var h = s.historik || [], b = null;
+    h.forEach(function (x, i) {
+      var v = (x.helt && x.nere === 10 ? 200 : x.nere === x.staende.length && x.nere ? 100 : 0) + x.nere;
+      if (!b || v >= b.v) b = { v: v, x: x };
+    });
+    return b && b.x.nere > 0 ? b.x : null;
+  }
+  var repris = false;
+  function startaRepris() {
+    var b = basta();
+    if (!b) return;
+    repris = true;
+    fx = {}; overSteg = 0; kam.y = KAM_HEM;
+    w = B.nyttKast(s.bana, b.staende, b.k);
+    $('repris').textContent = 'Replay · ' + (b.helt && b.nere === 10 ? 'Strike' : b.nere === b.staende.length ? 'Spare' : b.nere + ' pins');
+    $('repris').hidden = false;
+    uppdatera();
+    $('bana').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function slutRepris() {
+    setTimeout(function () {
+      repris = false; w = null; fx = {};
+      $('repris').hidden = true;
+      rita(); uppdatera();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 1400);
   }
 
   // Hur svepet blev, i ord (för att man ska lära sig).
@@ -415,6 +497,25 @@
       ctx.beginPath(); ctx.moveTo(px + d * 9, c.y); ctx.lineTo(px, c.y - 8); ctx.lineTo(px, c.y + 8); ctx.closePath(); ctx.fill();
     });
   }
+  // Kägglorna räknas upp i hörnet medan de faller.
+  var raknare = { n: 0, pop: 0 };
+  function ritaRaknare(n) {
+    if (n !== raknare.n) { if (n > raknare.n) raknare.pop = 1; raknare.n = n; }
+    if (!n) return;
+    var x = bredd - 14, y = 14, st = 1 + raknare.pop * 0.45, r = bredd * 0.085 * st;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x - r, y + r, r, 0, Math.PI * 2);
+    ctx.fillStyle = n === 10 ? kulfarg : 'rgba(0,0,0,.6)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = kulfarg; ctx.stroke();
+    ctx.fillStyle = n === 10 ? '#1A120E' : '#FFFFFF';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 ' + Math.round(r * 1.05) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif');
+    ctx.fillText(String(n), x - r, y + r * 0.92);
+    ctx.font = '600 ' + Math.round(bredd * 0.032) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(n === 1 ? 'pin' : 'pins', x - r, y + r * 2 + bredd * 0.03);
+    ctx.restore();
+  }
   function ritaKonfetti() {
     konfetti.forEach(function (k) {
       ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.rot);
@@ -447,6 +548,7 @@
         else ritaKaggla(o.p, 0, 0);
       }
     });
+    if (w) ritaRaknare(w.kagglor.filter(function (p) { return p.nere; }).length);
     if (!w && redo() && !svep) ritaPilar(s.x);
     ritaSvep();
     ritaKonfetti();
@@ -461,6 +563,8 @@
     kam.y += (mal - kam.y) * Math.min(1, dtVerklig * (w ? 9 : 2.2));
     if (Math.abs(mal - kam.y) < 0.002) kam.y = mal;
     kam.skak = Math.max(0, kam.skak - dtVerklig * 2.5);
+    raknare.pop = Math.max(0, raknare.pop - dtVerklig * 5);
+    if (!w) raknare.n = 0;
     if (w) w.kagglor.forEach(function (p) {
       var f = fx[p.n];
       if (p.nere && !f) {
@@ -514,13 +618,13 @@
   function uppdatera() {
     var spelar = s.startad && !s.slut;
     $('start').hidden = s.startad;
-    $('bana').hidden = !spelar && !(s.slut && mellan);
-    $('tips').hidden = !spelar;
+    $('bana').hidden = !spelar && !(s.slut && (mellan || repris));
+    $('tips').hidden = !spelar && !repris;
     var ban = B.bana(s.bana);
     $('under').textContent = ovning ? 'Practice lane · ' + ban.namn : 'This week’s lane · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning;
     var r = B.rakna(s.kast);
-    $('tips').textContent = !spelar ? '' : (w || mellan) ? senastKast :
+    $('tips').textContent = repris ? 'Your best ball, in slow motion' : !spelar ? '' : (w || mellan) ? senastKast :
       svep && svep.lage === 'svep' ? 'Let go to bowl.' :
       svep ? 'Swipe up to bowl.' :
       'Frame ' + (r.ruta + 1) + ', ball ' + (r.iRuta + 1) + ' · Drag sideways, then swipe up.';
@@ -532,7 +636,8 @@
   }
 
   function ritaSlut() {
-    $('slut').hidden = !s.slut || mellan;
+    $('slut').hidden = !s.slut || mellan || repris;
+    $('reprisKnapp').hidden = !basta();
     if (!s.slut) return;
     var r = B.rakna(s.kast), n = r.total, m = medalj(n);
     var strikes = 0, spares = 0;
@@ -630,10 +735,12 @@
     var dt = Math.min(0.1, (nu - senast) / 1000);
     senast = nu;
     if (bana.hidden) return;
-    var tempo = slowKvar > 0 ? SLOW : TEMPO;
+    // Reprisen: lugnt fram till kägglorna, riktigt långsamt i träffen, sedan vanlig fart.
+    var traffad = w && w.kagglor.some(function (p) { return p.nere; });
+    var tempo = slowKvar > 0 ? (repris ? 0.18 : SLOW) : repris ? (traffad ? 1.1 : 0.6) : TEMPO;
     slowKvar = Math.max(0, slowKvar - dt);
     var dtSpel = dt * tempo;
-    if (w && !mellan) {
+    if (w && !mellan && !w.slutad) {
       overSteg += dtSpel / B.STEG;
       var stot = false;
       while (overSteg >= 1 && !w.klar) {
@@ -643,12 +750,15 @@
         stot = stot || w.stot;
         if (!fore && w.kagglor.some(function (p) { return p.nere; })) {
           // Första träffen: kort slowmotion och skakning.
-          slowKvar = SLOW_TID; kam.skak = 1;
+          slowKvar = repris ? 1.6 : SLOW_TID; kam.skak = 1;
           if (navigator.vibrate) { try { navigator.vibrate(30); } catch (er) { /* ignorera */ } }
         }
       }
       if (stot && navigator.vibrate) { try { navigator.vibrate(8); } catch (er) { /* ignorera */ } }
-      if (w.klar) efterKast(B.resultat(w), false);
+      if (w.klar) {
+        if (repris) { if (!w.slutad) { w.slutad = true; if (basta() && basta().helt && basta().nere === 10) fest(); slutRepris(); } }
+        else efterKast(B.resultat(w), false);
+      }
     }
     effekter(dt, w ? dtSpel : 0);
     rita();
@@ -661,8 +771,8 @@
   }
 
   function borja(lage, ov) {
-    svep = null; mellan = false; w = null;
-    $('lager').hidden = true;
+    svep = null; mellan = false; w = null; repris = false;
+    $('lager').hidden = true; $('hype').hidden = true; $('repris').hidden = true;
     ovning = ov;
     s = lage;
     if (s.startad && !s.slut) avslutaPagaende();
@@ -679,16 +789,21 @@
     storlek();
   }
   $('startKnapp').addEventListener('click', starta);
+  $('reprisKnapp').addEventListener('click', function () { if (!repris) startaRepris(); });
   $('igen').addEventListener('click', function () {
     borja(nyttLage(B.ovningsBana(Advent.nySlump())), true);
     starta();
   });
   $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
 
+  // Testerna kan kasta exakt i övningen (aldrig i veckans omgång): { x, vinkel, kraft, skruv }.
+  window.__bwKasta = function (k) { if (ovning && redo()) { s.x = k.x; kasta({ vinkel: k.vinkel, kraft: k.kraft, skruv: k.skruv }); } };
+  window.__bwBana = function () { return ovning ? s.bana : null; };
+
   // Läsbart läge för testerna (vanner/vecka/bowling/tester/). Visar inte banans skick.
   window.__bw = function () {
     return { ovning: ovning, bana: ovning ? s.bana : 'veckans', kast: s.kast.slice(), redo: redo(), slut: s.slut, x: s.x, staende: s.staende.length,
-      total: B.rakna(s.kast).total, rullar: !!w, kula: (function () { var c = P(s.x, B.START_Y, B.R); return c && { x: c.x, y: c.y }; })() };
+      total: B.rakna(s.kast).total, rullar: !!w, repris: repris, kula: (function () { var c = P(s.x, B.START_Y, B.R); return c && { x: c.x, y: c.y }; })() };
   };
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
