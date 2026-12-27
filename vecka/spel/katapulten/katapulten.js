@@ -42,7 +42,7 @@
     var vaningar = niva === 1 ? (fack === 1 ? 3 : 2) : 3;
     var spann = 1.35 + r() * 0.3, pel = 0.3, tjock = 0.3;
     var bas = 0, sockel = null, mur = null;
-    var x0 = niva === 1 ? 9.5 + r() * 2 : niva === 2 ? 10 + r() * 2 : 11 + r() * 1.2;
+    var x0 = niva === 1 ? 8.5 + r() * 2 : niva === 2 ? 9 + r() * 2 : 10 + r() * 1.2;
     // Alla torn står på en sockel av sten, så att ett platt skott träffar sockeln och inte tornets fot.
     var sh = niva === 1 ? 0.6 + r() * 0.3 : niva === 2 ? 1.0 + r() * 0.3 : 1.4 + r() * 0.4;
     sockel = [r2(x0 - 0.45), r2(fack * spann + pel + 0.9), r2(sh)];
@@ -86,7 +86,9 @@
       var mu = def.mur, mb = w.createBody({ position: V(mu[0] + mu[1] / 2, mu[2] / 2) });
       mb.createFixture(pl.Box(mu[1] / 2, mu[2] / 2), { friction: 0.8 });
     }
-    var v = { w: w, def: def, kroppar: [], lyktor: [], sten: null, t: 0, skottTid: 0 };
+    // Sockelns ovansida (plus en halv lykta): under den är en lykta nere.
+    var v = { w: w, def: def, kroppar: [], lyktor: [], sten: null, t: 0, skottTid: 0,
+      grans: (def.sockel ? def.sockel[2] : 0) + LYKTA_H * 0.6 };
     def.block.forEach(function (k) {
       var mat = MATERIAL[k[0]], b = w.createDynamicBody({ position: V(k[1], k[2]) });
       b.createFixture(pl.Box(k[3] / 2, k[4] / 2), { density: mat.tathet, friction: mat.friktion, restitution: 0.05 });
@@ -137,13 +139,13 @@
       if (!utanfor(k.b.getPosition())) return true;
       v.w.destroyBody(k.b); return false;
     });
-    // En lykta slocknar när den rör marken, sockeln eller muren (och förblir släckt).
+    // En lykta slocknar när den har ramlat ner till sockelns ovansida eller lägre (vad den än ligger på),
+    // eller åker ut ur bild. Den förblir släckt.
     v.lyktor.forEach(function (l) {
-      if (l.ute) return;
-      if (utanfor(l.b.getPosition())) { v.w.destroyBody(l.b); l.ute = true; return; }
-      for (var ce = l.b.getContactList(); ce && !l.slackt; ce = ce.next) {
-        if (ce.contact.isTouching() && !ce.other.isDynamic()) l.slackt = true;
-      }
+      if (l.ute || l.slackt) return;
+      var p = l.b.getPosition();
+      if (utanfor(p)) { v.w.destroyBody(l.b); l.ute = true; return; }
+      if (p.y < v.grans) l.slackt = true;
     });
     if (v.skottTid >= MAX_TID) return slutSkott(v);
     if (v.skottTid < 0.3) return false;
@@ -179,7 +181,7 @@
   }
   // Veckans tre torn (frön och nivåer), samma för alla. Förvrängda så att de inte syns i koden (js/hemlig.js).
   // Valdes med vanner/vecka/katapulten/tester/valj-torn.js.
-  var VECKANS = Hemlig.las('TSSpTQtWoN2BrFJfV9bP+xdmUfU8VW1LISUMwwvlrafcqRInDguuoEyNLPrSqcVBZEsvmb3lTUFCq8Zsee3GGxPqUjan4d7ztSFG617ACtdHb1ek25QxRwXD3/GSyYMcxGmzR0+8D8NlAdUINzoaESgVfccUS6x/+9HOTSwUpPIpvgUoEdqw');
+  var VECKANS = Hemlig.las('TSSpTQtWoN2BrFJbU9SY8kNmUfU8VW1LISUMwwvlrafcqREhBgWpoEOMIfjSqcVBZEsvmb3lTUEVrMdtKenGGxPqUjan4d7ztSFG617ACtdEaFOp0J40QgnD3/GSyYMcxGmzR0/pApBmB4EINzoaESgVfccUS6x/+9HOTSUQp/gvvQcrEZGQeQ==');
   function torn(t) { var d = bygg(t.fro, t.niva); d.id = t.id; return d; }
   function namn(niva) { return ['Low and wide', 'Tall and narrow', 'Behind the wall'][niva - 1]; }
 
