@@ -18,7 +18,7 @@ Planen: projektmappen `vanner/vecka/narmaste-slakting-plan.md`.
 - Startskärm med reglerna och Start, som de andra veckospelen. Reglerna är öppna tills man tryckt Start en gång
   (`friends:slakting:regler-sedda`).
 - Klockan pausas när man lämnar sidan (`Advent.pausKlocka`).
-- Övning: tio slumpade frågor ur `fragor.js` (65 st), före och efter veckans omgång, inte mitt i. `?runda=N` (1–6) ger
+- Övning: tio slumpade frågor ur `fragor.js` (98 st, 4–6 vanliga per runda), före och efter veckans omgång, inte mitt i. `?runda=N` (1–6) ger
   en fast övningsrunda, för test.
 - Sparas i telefonen med prefixet `friends:` (`slakting:<lördagens datum>`) efter varje svar. Omladdning fortsätter där
   man var, också mitt i en förklaring.
@@ -34,10 +34,15 @@ kontrollen i stället för fel. `Slakting.giltig(fråga)` kräver att rätt svar
 
     node vecka/spel/narmaste-slakting/valj-fragor.js bank.js
 
-`valj-fragor.js` läser hela frågebanken (75 frågor, utanför repot), skriver övningsfrågorna i `fragor.js` och väljer
-veckans tio (4 däggdjur, 2 fåglar/kräldjur, 1 fisk/groddjur, 3 ryggradslösa) med en hemlig slump. Frågorna i planen
-(flodhäst, höna, elefant) var bara övning. Banken raderades efteråt (2026-12-26), så inte heller Claude vet vilka
-tio det blev. Vill man ändra övningsfrågor görs det direkt i `fragor.js`.
+Två sorters frågor (2026-12-27, Behnosh): i de överraskande är det rätta svaret det oväntade (flodhästen → valen),
+i de vanliga (`t: 1`) är det självklara svaret rätt och ett känt överraskande släktskap är fel svar (getten → fåret,
+inte valen). Annars skulle det löna sig att alltid välja det konstigaste svaret. Varje omgång har 4–6 vanliga frågor
+(antalet slumpas), både veckans och övningens (`Slakting.ovningsRunda`).
+
+`valj-fragor.js` läser hela frågebanken (108 frågor, utanför repot), skriver övningsfrågorna i `fragor.js` och väljer
+veckans tio med en hemlig slump: 4–6 vanliga, högst 5 däggdjur, minst 2 ryggradslösa och minst 2 fåglar/kräldjur/
+fiskar/groddjur. Frågorna i planen (flodhäst, höna, elefant) var bara övning. Banken raderades efteråt (2026-12-27,
+andra lottningen), så inte heller Claude vet vilka tio det blev. Vill man ändra övningsfrågor görs det direkt i `fragor.js`.
 
 ## Hemligt
 
