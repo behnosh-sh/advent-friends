@@ -72,10 +72,17 @@
     80% { transform: scale(1); opacity: 1; }
     100% { transform: scale(1.3); opacity: 0; }
   }
-  .repris { position: absolute; left: 3%; top: 2.5%; padding: 1.5cqw 3cqw; border-radius: 999px; pointer-events: none;
-    background: rgba(0,0,0,.55); color: #FFF; font: 600 4.2cqw var(--text-typsnitt); }
-  .repris::before { content: ''; display: inline-block; width: 2.4cqw; height: 2.4cqw; margin-right: 1.6cqw; border-radius: 50%; background: #E5484D; vertical-align: middle; animation: blink 1s steps(2) infinite; }
-  @keyframes blink { 50% { opacity: .2; } }
+  /* Reprisen: först en stor blinkande skylt mitt på banan, sedan en skylt upptill medan den spelas. */
+  .repris { position: absolute; left: 3%; top: 2.5%; padding: 1.6cqw 3.5cqw; border-radius: 999px; pointer-events: none;
+    background: rgba(0,0,0,.65); color: #FFF; font: 700 6.2cqw var(--text-typsnitt); letter-spacing: .04em; }
+  .repris::before { content: ''; display: inline-block; width: 3.2cqw; height: 3.2cqw; margin-right: 2cqw; border-radius: 50%; background: #E5484D; vertical-align: middle; animation: blink 1s steps(2) infinite; }
+  .repris-intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw;
+    background: rgba(0,0,0,.45); pointer-events: none; text-align: center; }
+  .repris-intro b { font: 700 20cqw/1 var(--rubrik-typsnitt, var(--text-typsnitt)); color: var(--accent); letter-spacing: .06em;
+    text-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 30px color-mix(in srgb, var(--accent) 70%, transparent); animation: blink .7s steps(2) infinite; }
+  .repris-intro span { font: 600 7cqw var(--text-typsnitt); color: #FFF; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .repris-intro b { animation: none; } }
   @media (prefers-reduced-motion: reduce) { .hype { animation: none; } .repris::before { animation: none; } }
   @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
@@ -111,6 +118,7 @@
     <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
     <div class="hype" id="hype" hidden></div>
     <div class="repris" id="repris" hidden></div>
+    <div class="repris-intro" id="reprisIntro" hidden><b>REPLAY</b><span id="reprisVad"></span></div>
   </div>
 
   <div class="slut kort" id="slut" hidden>
@@ -293,15 +301,20 @@
     });
     return b && b.x.nere > 0 ? b.x : null;
   }
-  var repris = false;
+  var repris = false, reprisIntro = 0;
+  var REPRIS_INTRO = 2.4;   // sekunder med den stora skylten innan reprisen börjar
   function startaRepris() {
     var b = basta();
     if (!b) return;
     repris = true;
     fx = {}; overSteg = 0; kam.y = KAM_HEM;
     w = B.nyttKast(s.bana, b.staende, b.k);
-    $('repris').textContent = 'Replay · ' + (b.helt && b.nere === 10 ? 'Strike' : b.nere === b.staende.length ? 'Spare' : b.nere + ' pins');
-    $('repris').hidden = false;
+    var vad = b.helt && b.nere === 10 ? 'Strike' : b.nere === b.staende.length ? 'Spare' : b.nere + ' pins';
+    $('repris').textContent = 'REPLAY · ' + vad;
+    $('reprisVad').textContent = 'Your best ball: ' + vad;
+    $('reprisIntro').hidden = false;
+    $('repris').hidden = true;
+    reprisIntro = REPRIS_INTRO;
     uppdatera();
     $('bana').scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
@@ -311,7 +324,7 @@
       $('repris').hidden = true;
       rita(); uppdatera();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 1400);
+    }, 2000);
   }
 
   // Hur svepet blev, i ord (för att man ska lära sig).
@@ -737,10 +750,14 @@
     if (bana.hidden) return;
     // Reprisen: lugnt fram till kägglorna, riktigt långsamt i träffen, sedan vanlig fart.
     var traffad = w && w.kagglor.some(function (p) { return p.nere; });
-    var tempo = slowKvar > 0 ? (repris ? 0.18 : SLOW) : repris ? (traffad ? 1.1 : 0.6) : TEMPO;
+    if (reprisIntro > 0) {
+      reprisIntro -= dt;
+      if (reprisIntro <= 0) { $('reprisIntro').hidden = true; $('repris').hidden = false; }
+    }
+    var tempo = slowKvar > 0 ? (repris ? 0.15 : SLOW) : repris ? (traffad ? 0.9 : 0.5) : TEMPO;
     slowKvar = Math.max(0, slowKvar - dt);
     var dtSpel = dt * tempo;
-    if (w && !mellan && !w.slutad) {
+    if (w && !mellan && !w.slutad && reprisIntro <= 0) {
       overSteg += dtSpel / B.STEG;
       var stot = false;
       while (overSteg >= 1 && !w.klar) {
@@ -750,7 +767,7 @@
         stot = stot || w.stot;
         if (!fore && w.kagglor.some(function (p) { return p.nere; })) {
           // Första träffen: kort slowmotion och skakning.
-          slowKvar = repris ? 1.6 : SLOW_TID; kam.skak = 1;
+          slowKvar = repris ? 2.2 : SLOW_TID; kam.skak = 1;
           if (navigator.vibrate) { try { navigator.vibrate(30); } catch (er) { /* ignorera */ } }
         }
       }
@@ -771,8 +788,8 @@
   }
 
   function borja(lage, ov) {
-    svep = null; mellan = false; w = null; repris = false;
-    $('lager').hidden = true; $('hype').hidden = true; $('repris').hidden = true;
+    svep = null; mellan = false; w = null; repris = false; reprisIntro = 0;
+    $('lager').hidden = true; $('hype').hidden = true; $('repris').hidden = true; $('reprisIntro').hidden = true;
     ovning = ov;
     s = lage;
     if (s.startad && !s.slut) avslutaPagaende();

@@ -15,7 +15,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   studsar tillbaka dem. En kula i rännan går rakt fram och träffar inget.
 - Hype: strike och spare ger stor studsande text (två strikes i rad "Double!", tre "Turkey!", fler "N in a row!"),
   en räknare i hörnet räknar upp kägglorna medan de faller, och när omgången är slut spelas bästa kastet upp igen
-  i slowmotion (räknas om från det sparade svepet, `historik` i sparningen). Knappen "Watch your best ball again"
+  i slowmotion efter en stor blinkande REPLAY-skylt (2,4 s, `REPRIS_INTRO`) (räknas om från det sparade svepet, `historik` i sparningen). Knappen "Watch your best ball again"
   på slutrutan visar det igen.
 - Fem rutor med riktiga bowlingpoäng: strike = 10 + två nästa kast, spare = 10 + nästa kast, extrakast i femte
   rutan efter strike eller spare. Högst 150. Flest poäng vinner, lika är lika.
