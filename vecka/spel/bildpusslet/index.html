@@ -134,9 +134,9 @@
       <li>Tap a piece, then tap another one, and they swap places. You can also drag a piece onto another. Tap a chosen piece again to let go of it.</li>
       <li>When two pieces that belong together end up side by side the right way round, anywhere on the board, the line between them disappears and they flash. A piece also flashes when it lands in its right place.</li>
       <li>Stuck? Hold the peek button to see the whole picture. Each peek adds 30 seconds to your time, and the clock keeps running while you look.</li>
-      <li>There are three pictures: 4×4, 5×5 and 6×6. The clock stops between them.</li>
+      <li>There are three pictures: 3×3, 4×4 and 5×5. The clock stops between them.</li>
       <li>Fastest total time wins. The swap counter is just for fun, and afterwards you see the fewest swaps possible.</li>
-      <li>Gold for 5:00 or less, silver for 9:00, bronze for 15:00.</li>
+      <li>Gold for 3:00 or less, silver for 5:00, bronze for 9:00.</li>
     </ol>
     <p class="liten">Everyone gets the same three pictures, mixed the same way, this week. Only your first try counts. Practice as much as you like, before or after.</p>
   </details></div>
@@ -182,9 +182,9 @@
   if (/[?&]bara-logik=1/.test(location.search)) return;
   var $ = function (id) { return document.getElementById(id); };
   var P = window.Bildpusslet, BILDER = window.BildpussletBilder;
-  var GULD = 300, SILVER = 540, BRONS = 900;   // sekunder sammanlagt, tittar inräknade (gissade, se README)
+  var GULD = 180, SILVER = 300, BRONS = 540;   // sekunder sammanlagt, tittar inräknade (gissade, se README)
   var TITT = 30;                               // sekunder som läggs på klockan för varje Peek
-  var STORLEKAR = [4, 5, 6];    // övningens bilder har samma storlekar som veckans
+  var STORLEKAR = [3, 4, 5];    // övningens bilder har samma storlekar som veckans
 
   // Lördagen som veckan började (telefonens datum), t.ex. 2027-05-01. Veckan räknas lördag–fredag.
   function veckansLordag(nu) {
@@ -216,7 +216,8 @@
   }
   function veckansLage() {
     var sparat = Advent.lasa(sparNyckel, null);
-    if (sparat && sparat.bilder && sparat.braden) return sparat;
+    // Sparat läge med andra bilder (t.ex. efter att veckans bilder bytts) räknas inte.
+    if (sparat && sparat.bilder && sparat.braden && sparat.bilder.every(function (b) { return hittaBild(b.id); })) return sparat;
     return nyttLage(BILDER.veckans.map(function (b) { return { id: b.id, n: b.n }; }),
       BILDER.veckans.map(function (b) { return b.start.slice(); }));
   }

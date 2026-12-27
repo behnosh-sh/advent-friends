@@ -8,7 +8,7 @@ Listan ligger utanför repot (den säger vad veckans bilder föreställer). Varj
    "sida": "...", "namn": "...", "upphov": "...", "licens": "...",   # valfritt, visas när bilden är löst
    "beskar": [x, y, sida]}    # valfritt: kvadrat i originalets pixlar, annars mitten
 Nu är alla bilder Behnoshs egna foton (skärmdumpar utan platsdata), så upphov och licens behövs inte.
-Veckans bilder ska stå i ordning (4×4, 5×5, 6×6). "n" behövs bara för veckans.
+Veckans bilder ska stå i ordning (3×3, 4×4, 5×5). "n" behövs bara för veckans.
 
 - Bilderna beskärs till en kvadrat och krymps till 720×720 (delbart med 3, 4, 5 och 6).
 - Alla filer får neutrala namn (bilder/bild-xxxxxx.jpg).
@@ -118,7 +118,7 @@ def main():
           "(function (rot) {\n"
           "  var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;\n"
           "  var B = {\n"
-          "    // Veckans tre bilder, samma för alla: 4×4, 5×5, 6×6. { id, fil, n, start, foto }\n"
+          "    // Veckans tre bilder, samma för alla: 3×3, 4×4, 5×5. { id, fil, n, start, foto }\n"
           "    veckans: Hemlig.las('" + gomd + "'),\n"
           "    // Övning, före eller efter veckans runda. Hela filer, blandas i telefonen.\n"
           "    ovning: " + json.dumps(ovning, ensure_ascii=False, indent=2).replace('\n', '\n    ') + "\n"
