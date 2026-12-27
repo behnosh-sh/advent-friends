@@ -81,6 +81,8 @@
   .knapprad .knapp { padding: 12px 10px; }
   .knapp:disabled { opacity: .45; }
 
+  .startruta { text-align: center; margin: 0 0 12px; }
+  .startruta p { margin: 0 0 12px; }
   .mellan { text-align: center; margin-bottom: 12px; }
   .mellan h2 { margin: 0 0 4px; font-size: 20px; }
   .mellan p { margin: 0 0 12px; }
@@ -115,6 +117,11 @@
     <span><i class="pr ratt"></i> right spot</span>
     <span><i class="pr fel"></i> wrong spot</span>
   </p>
+
+  <div class="startruta" id="start" hidden>
+    <p>Read How to play below if you like. The clock starts when you tap Start.</p>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
 
   <div class="bradet" id="bradet" aria-label="Your guesses"></div>
   <p class="meddelande" id="meddelande" aria-live="polite"></p>
@@ -153,7 +160,7 @@
         You aren’t told which ones.</li>
       <li>You have 10 guesses. If you miss, it counts as 11.</li>
       <li>Fewest guesses wins. In a tie, the fastest wins.</li>
-      <li>The clock starts when you tap your first color.</li>
+      <li>The clock starts when you tap Start.</li>
       <li>Gold for 5 guesses or fewer, silver for 6–7, bronze for 8–9.</li>
     </ol>
     <p class="liten">Everyone gets the same code this week. Only your first try counts. Practice as much as you like, before or after.</p>
@@ -290,7 +297,9 @@
     return el;
   }
 
-  function aktiv() { return !s.slut && !s.mellan; }
+  // Startad: Start tryckt (eller ett sparat läge från innan Start fanns). Före Start syns inte färgerna.
+  function startad() { return !!(s.startad || s.start || s.tidFore || s.rader[0].length || s.slut); }
+  function aktiv() { return startad() && !s.slut && !s.mellan; }
 
   function rita(nyPos) {
     var rader = s.rader[s.nr], b = $('bradet');
@@ -345,6 +354,7 @@
     $('under').textContent = ovning ? 'Practice round' : 'This week’s code · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning;
     $('knappsats').hidden = !aktiv();
+    $('start').hidden = startad();
     $('gissa').disabled = rad.indexOf(null) !== -1;
     $('sudda').disabled = rad.every(function (f) { return f == null; });
     $('geUpp').hidden = ovning || !!s.slut;
@@ -460,6 +470,14 @@
   }
 
   // Övningskoden är aldrig veckans kod.
+  function starta() {
+    if (startad()) return;
+    s.startad = true;
+    startaKlockan();
+    sparaVeckans();
+    rita();
+  }
+
   function nyOvning() {
     ovning = true;
     var veckans = nyttLage(Advent.skapaSlump('knack-koden-' + vecka)).koder.join('|');
@@ -487,6 +505,7 @@
   });
   $('sudda').addEventListener('click', sudda);
   $('gissa').addEventListener('click', gissa);
+  $('startKnapp').addEventListener('click', starta);
   $('nasta').addEventListener('click', nastaKod);
   $('igen').addEventListener('click', nyOvning);
   $('tillVeckans').addEventListener('click', tillVeckans);

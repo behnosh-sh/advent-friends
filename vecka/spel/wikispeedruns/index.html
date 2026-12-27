@@ -65,7 +65,7 @@
       <div class="ikon" aria-hidden="true">🔗</div>
       <p class="intro">Get from one Wikipedia article to another by clicking links. Fewest clicks wins.</p>
     </div>
-    <details class="regler kort" id="regler" open>
+    <details class="regler kort" id="regler">
       <summary><h2>How to play</h2></summary>
       <ol>
         <li>Tap Start to see where you begin and where you’re going, then Play. Wikispeedruns opens in a new tab.</li>
@@ -335,7 +335,7 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
   $('tillVeckans').addEventListener('click', tillVeckans);
 
   // Reglerna är öppna tills man har tryckt Start en gång.
-  $('regler').open = !Advent.lasa(REGLER_SEDDA, false);
+  $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
   if (Hemlig.vecka) tillVeckans(); else nyOvning();
 })();
 </script>

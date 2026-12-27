@@ -88,7 +88,7 @@
   </div>
 
   <div class="startskarm" id="start" hidden>
-    <details class="regler kort" id="regler" open>
+    <details class="regler kort" id="regler">
       <summary><h2>How to play</h2></summary>
       <ol>
         <li>Three rounds, each with six flags and its own category, like “North to south” or “Most people to fewest”. The countries aren’t named, so you have to know the flags.</li>
@@ -349,7 +349,7 @@
     window.scrollTo(0, 0);
   }
 
-  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+  function visaStart() { $('regler').open = false; }   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
 
   function nyOvning() {
     ovning = true;

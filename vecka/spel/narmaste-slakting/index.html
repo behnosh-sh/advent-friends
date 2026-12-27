@@ -95,7 +95,7 @@
   </div>
 
   <div class="startskarm" id="start" hidden>
-    <details class="regler kort" id="regler" open>
+    <details class="regler kort" id="regler">
       <summary><h2>How to play</h2></summary>
       <ol>
         <li>Ten questions. Each one shows an animal and three others.</li>
@@ -353,7 +353,7 @@
     visarFacit = s.startad && !s.slut && s.svar.length > 0 && !s.start;
   }
 
-  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+  function visaStart() { $('regler').open = false; }   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
 
   // ?runda=N (1–6) ger en fast övningsrunda, för test.
   var fast = /[?&]runda=(\d)/.exec(location.search);

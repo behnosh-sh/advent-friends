@@ -445,9 +445,9 @@
     if (nr >= 0) ovningsNr = nr;
     s = nyttLage(nr, Math.floor(Math.random() * 4294967296));
     byggOmgang();
-    s.startad = true;
+    // Övningen börjar med Start, så att man hinner läsa reglerna. Det lilla förklaringsrutnätet startar direkt.
+    if (liten) { s.startad = true; startaKlockan(); }
     ankare = null; drag = null;
-    startaKlockan();
     meddela('');
     rita();
     window.scrollTo(0, 0);

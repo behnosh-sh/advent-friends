@@ -89,7 +89,7 @@
   </div>
 
   <div class="startskarm" id="start" hidden>
-    <details class="regler kort" id="regler" open>
+    <details class="regler kort" id="regler">
       <summary><h2>How to play</h2></summary>
       <ol>
         <li>Knock all the lanterns down. There are three towers, each a little harder.</li>
@@ -551,7 +551,7 @@
     $('lager').hidden = true;
     ovning = ov;
     s = lage;
-    $('regler').open = !Advent.lasa(REGLER_SEDDA, false);
+    $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
     if (s.startad && !s.slut) laddaTorn();
     else if (s.slut) v = null;
     uppdatera();

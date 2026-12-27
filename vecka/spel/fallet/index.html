@@ -104,7 +104,7 @@
   </div>
 
   <div class="startskarm" id="start" hidden>
-    <details class="regler kort" id="regler" open>
+    <details class="regler kort" id="regler">
       <summary><h2>How to play</h2></summary>
       <ol>
         <li>Something has happened, and one of four suspects did it. Find out who, with what, where and why.</li>
@@ -498,7 +498,7 @@
     rita();
   }
 
-  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+  function visaStart() { $('regler').open = false; }   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
 
   // Övningen skapar ett nytt fall av ett slumpat frö. ?fall=N öppnar övningsfall N första gången, för test.
   // Ett övningsfall som råkar bli likt veckans slumpas om.

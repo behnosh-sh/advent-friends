@@ -347,7 +347,7 @@
   }
 
   function rita() {
-    $('start').hidden = s.startad || !!s.slut || lage !== 'vecka';
+    $('start').hidden = s.startad || !!s.slut;
     if (s.startad && !bild) laddaBild();
     ritaPussel();
     var antal = s.bilder.length;
@@ -575,10 +575,10 @@
   function borjaOvning(nyttLageNamn, bilder) {
     lage = nyttLageNamn;
     s = nyttLage(bilder);
-    s.startad = true;
     historik = []; framtid = [];
-    laddaBild();
-    startaKlockan();
+    bild = null;
+    // Övningen börjar också med Start, så att man hinner läsa reglerna. Den lilla förklaringsbilden startar direkt.
+    if (lage === 'forklaring') { s.startad = true; laddaBild(); startaKlockan(); }
     rita();
     window.scrollTo(0, 0);
   }

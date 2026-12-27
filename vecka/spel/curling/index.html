@@ -55,6 +55,13 @@
     cursor: grab;
   }
   .bana.kastar { cursor: pointer; }
+  /* Före Start: isen tar inte emot tryck, så att man kan scrolla förbi den och läsa reglerna. */
+  .bana.vantar { touch-action: pan-y; cursor: default; }
+  .startlager { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: color-mix(in srgb, var(--himmel) 72%, transparent); color: var(--himmel-text); text-align: center; padding: 0 8%; }
+  .startlager b { font: 600 9cqw var(--text-typsnitt); }
+  .startlager span { font-size: 4.6cqw; font-weight: 600; }
+  .startlager .knapp { width: auto; margin-top: 10px; padding: 12px 36px; }
   .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .lager {
     position: absolute; inset: 0;
@@ -99,6 +106,7 @@
       <button id="hoger" type="button" aria-pressed="true">Right ↻</button>
     </div>
     <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
+    <div class="startlager" id="startLager" hidden><b id="startRubrik"></b><span>Read How to play below if you like.</span><button class="knapp" id="startKnapp" type="button">Start</button></div>
   </div>
 
   <div class="slut kort" id="slut" hidden>
@@ -343,7 +351,9 @@
   }
 
   // ---------- Text och knappar ----------
-  function redo() { return !s.slut && !sim; }
+  // Startad: Start tryckt (eller ett sparat läge där man redan kastat).
+  function startad() { return !!(s.startad || s.kastade || s.pagaende || s.slut); }
+  function redo() { return startad() && !s.slut && !sim; }
   function medalj(p) { return p >= GULD ? 'guld' : p >= SILVER ? 'silver' : p >= BRONS ? 'brons' : ''; }
   function cm(d) { return Math.round(d * 100) + ' cm'; }
   function tal(n) { return n < 0 ? '−' + Math.abs(n) : String(n); }
@@ -360,6 +370,9 @@
     $('hoger').setAttribute('aria-pressed', String(s.skruv > 0));
     $('vanster').disabled = $('hoger').disabled = !redo();
     bana.classList.toggle('kastar', !!sim);
+    bana.classList.toggle('vantar', !startad());
+    $('startLager').hidden = startad();
+    $('startRubrik').textContent = ovning ? 'Practice' : 'This week’s ice';
     var tips = s.slut ? '' : sim ? (sim.sopKvar > 0 ? 'Hold your finger on the ice to sweep.' : 'No sweeping left for this stone.')
       : siktar && siktar.ok ? 'Let go to throw.' : siktar ? 'Pull down, away from the rings.' : 'Pull back on the ice and let go to throw.';
     $('tipsText').textContent = tips;
@@ -460,7 +473,7 @@
   }
 
   bana.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('.skruv button')) return;
+    if (e.target.closest('.skruv button') || !startad()) return;
     e.preventDefault();
     if (sim) { bana.setPointerCapture(e.pointerId); borjaSopa(); uppdatera(); return; }
     if (!redo()) return;
@@ -487,6 +500,7 @@
   bana.addEventListener('pointercancel', slapp);
   bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
+  $('startKnapp').addEventListener('click', function () { s.startad = true; spara(); rita(); uppdatera(); });
   function valjSkruv(v) { if (!redo()) return; s.skruv = v; spara(); uppdatera(); }
   $('vanster').addEventListener('click', function () { valjSkruv(-1); });
   $('hoger').addEventListener('click', function () { valjSkruv(1); });
