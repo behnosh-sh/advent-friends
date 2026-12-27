@@ -35,3 +35,5 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   `node vecka/spel/sju-bitar/figurer.js <veckans.json>` från en fil utanför repot (skriptet skriver aldrig ut dem).
   Provsidan öppnar övningen, veckans omgång bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med
   `?vecka=1`, och visa bara övningsfigurer på skärmdumpar.
+
+- Finalen (The Final Countdown, 25 dec 2027): `?final=1` gör första övningsrundan till finalens omgång (Play it again på Kerfuffle). Den är tagen ur övningen och står förvrängd i koden (`final`/`FINAL`), så ingen har sett den. Skriv inte tillbaka den i övningen om övningen byggs om.

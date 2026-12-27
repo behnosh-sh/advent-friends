@@ -515,10 +515,13 @@
   }
   function stoppaVisning() { if (visar) { clearInterval(visar); visar = null; } }
 
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens omgång, som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
     stoppaVisning();
     ovning = true;
-    s = nyttLage(somText(B.ovningsBanor(Advent.nySlump())));
+    s = nyttLage(somText(finalOmgang ? B.finalBanor() : B.ovningsBanor(Advent.nySlump())));
+    finalOmgang = false;
     bana = null;
     if (prov) { s.startad = true; laddaBana(); startaKlockan(); }
     rita();

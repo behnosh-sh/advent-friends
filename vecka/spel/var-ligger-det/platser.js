@@ -60,14 +60,11 @@
     ['The Colosseum', 'Colosseum', 'Italy', 41.890, 12.492, 'byggnad'],
     ['Sydney Opera House', 'Sydney Opera House', 'Australia', -33.857, 151.215, 'byggnad'],
     ['The Great Wall at Badaling', 'Badaling', 'China', 40.356, 116.020, 'byggnad'],
-    ['Mont-Saint-Michel', 'Mont-Saint-Michel', 'France', 48.636, -1.511, 'byggnad'],
     ['Neuschwanstein Castle', 'Neuschwanstein Castle', 'Germany', 47.558, 10.750, 'byggnad'],
     ['Sagrada Família', 'Sagrada Família', 'Spain', 41.404, 2.174, 'byggnad'],
     ['The Acropolis', 'Acropolis of Athens', 'Greece', 37.971, 23.726, 'byggnad'],
-    ['Hagia Sophia', 'Hagia Sophia', 'Turkey', 41.008, 28.980, 'byggnad'],
     ['Burj Khalifa', 'Burj Khalifa', 'United Arab Emirates', 25.197, 55.274, 'byggnad'],
     ['The Forbidden City', 'Forbidden City', 'China', 39.916, 116.397, 'byggnad'],
-    ['Mount Kilimanjaro', 'Mount Kilimanjaro', 'Tanzania', -3.067, 37.356, 'natur'],
     ['Table Mountain', 'Table Mountain', 'South Africa', -33.963, 18.403, 'natur'],
     ['The Matterhorn', 'Matterhorn', 'Switzerland and Italy', 45.976, 7.658, 'natur'],
     ['Oia on Santorini', 'Oia, Greece', 'Greece', 36.462, 25.375, 'byggnad'],
@@ -91,8 +88,6 @@
     ['Pamukkale', 'Pamukkale', 'Turkey', 37.924, 29.123, 'natur'],
     ['Göreme', 'Göreme', 'Turkey', 38.643, 34.829, 'natur'],
     ['Saint Basil’s Cathedral', 'Saint Basil\'s Cathedral', 'Russia', 55.7525, 37.623, 'byggnad'],
-    ['The Batu Caves', 'Batu Caves', 'Malaysia', 3.237, 101.684, 'byggnad'],
-    ['Marina Bay Sands', 'Marina Bay Sands', 'Singapore', 1.283, 103.860, 'byggnad'],
     ['The Golden Temple', 'Golden Temple', 'India', 31.620, 74.876, 'byggnad'],
     ['Bora Bora', 'Bora Bora', 'French Polynesia', -16.5, -151.74, 'natur'],
     ['Sigiriya', 'Sigiriya', 'Sri Lanka', 7.957, 80.760, 'byggnad'],
@@ -132,6 +127,8 @@
   var P = {
     ANTAL: ANTAL, OVNING: OVNING, avstand: avstand, normalisera: normalisera, storcirkel: storcirkel, ledtradsCirkel: ledtradsCirkel, CIRKEL_KM: CIRKEL_KM,
     ovningsomgang: ovningsomgang,
+    // Finalens fem platser (The Final Countdown 25 dec 2027, Play it again), tagna ur övningen och förvrängda.
+    final: function () { return Hemlig.las('TSSpSg4Z9N3NvzdbB4zI63QrDb87XTkGIWhUhECh5eq28kd+VxLK/ArQfayNqZwPbEFpgaWxKxlTocctaKTGW1DwGXry8srxqTsMu12NXsZObVu/254oVETHg6iKgoVHmSyrFQaoRo1/E9lLdnZWQnw5MIhJE65S4NKFGnVK+6pr5xQ0BNCET9Y0/VMzh428WAmC9h5aG9JJxglvrcZmPypxgblWeefudLMBnuEOE1a2ya7ARNrMlvEGcUnbipYDXe9Xp1hCJ49mMxGsoVKrTQgfeOlGSzOBm/afo4c6KtiWOiOw3mfJ1ksl/EMajiMpLlgvtXa7C0wNdhYUO1jxBpeLfaT4VlbxL8KuTkpVuAQX3/Q/CRzSOp0RfdVRpWguphbEbPeWXPbIvZKYB+Tr33ew3iUoVbaEzrn9J39xAAe6JsnaxHtFGvrJ1IPmsrwh8oUZsxHcI8W8PM0/N71790EqR/vEVv6D260nhoFJsdtsWjCGqg/ICj2Nkw+LVIhsY7nhOtwVilzPbnXdKksXm0glFD1kj7te6sMgFISRnNtC0MTGgOT5QQbkJVnRU82RgdonQjOBPOWLnNC+yDscZ4atN8oC+6DGIO3YvqUl4OBOi1ZWnlGhdlvQucInfBj40qRWkcS4l/YR6WcJ+UZsu0x7C9gSt4aTbSMDvHYPQOX3qNnfQBAKnZoC+sXS+Uz4ok4vkL7NY2K8tySFWXOiZIVbzMYXKC8L'); },
     veckans: function () { return VECKANS; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = P;

@@ -23,7 +23,6 @@
     [
       { bast: 3, rader: ['BCD.EE', 'BCDFFG', 'AA.H.G', 'II.HJ.', 'KLL.J.', 'KMMMJ.'] },
       { bast: 5, rader: ['BBCDDD', 'EEC.FG', 'HAAIFG', 'HJJI..', '..KKK.', 'LL..MM'] },
-      { bast: 5, rader: ['.BBCDE', 'F..CDE', 'FGAA.H', 'IGJKKH', 'IGJLLL', 'MM..NN'] },
       { bast: 4, rader: ['B.CCC.', 'BDEE..', '.DAAFG', 'HHIJFG', 'K.IJLL', 'K.IMMM'] },
       { bast: 4, rader: ['BCC.DD', 'B..EEF', 'BAA.GF', 'HH..GI', 'JKLM.I', 'JKLMNN'] },
       { bast: 4, rader: ['BCDD..', 'BC....', 'AAEF..', 'GGEFHH', 'IIJJKL', 'MMNNKL'] }
@@ -32,14 +31,12 @@
     [
       { bast: 7, rader: ['..B.CC', 'D.BEFF', 'DAAEGH', 'II..GH', 'JKLLG.', 'JKMMM.'] },
       { bast: 8, rader: ['BBCCC.', '...DEE', 'AAFD..', 'G.FHHI', 'GJJJKI', 'LLMMK.'] },
-      { bast: 8, rader: ['B.CCDE', 'B..FDE', 'AAGF.H', '.IGJJH', 'KI.LLL', 'KIMMNN'] },
       { bast: 8, rader: ['BC.DDD', 'BCEEF.', 'AAGHFI', 'JJGH.I', 'K.G.LL', 'K..MMM'] },
       { bast: 8, rader: ['BCCDEE', 'BFFDGH', 'BIAAGH', 'JI..KK', 'J.L..M', '..LNNM'] },
       { bast: 8, rader: ['.BCDD.', '.BCEF.', 'GAAEF.', 'GHH.II', 'JJ.KKL', '.MMNNL'] }
     ],
     // Nivå 3: 11–13 drag
     [
-      { bast: 12, rader: ['B...CC', 'B.DDE.', 'AA.FEG', 'HHIFEG', 'JKI.LL', 'JKMMM.'] },
       { bast: 12, rader: ['.BBCCC', 'DD.EFG', 'HAAEFG', 'H.IJJ.', '..IKKK', '..LLMM'] },
       { bast: 11, rader: ['B..CCD', 'B..EFD', 'AAGEF.', 'HIGJJK', 'HILLLK', '.IMMNN'] },
       { bast: 12, rader: ['BCDEEE', 'BCD.FF', 'AAD.GH', 'IJJ.GH', 'I..KLL', 'MMMK..'] },
@@ -49,7 +46,6 @@
     // Nivå 4: 16–18 drag
     [
       { bast: 16, rader: ['BCC.DE', 'BFFGDE', '.AAGD.', '.HH...', 'IJK.LL', 'IJKMMM'] },
-      { bast: 18, rader: ['.BBCCC', '...DEE', 'FAADGH', 'F.IIGH', '..JKKK', 'LLJMM.'] },
       { bast: 17, rader: ['..BCDD', '..BC.E', 'FAA.GE', 'FHIIGJ', 'KHLLLJ', 'KHMMNN'] },
       { bast: 16, rader: ['BCDEEE', 'BCDFF.', 'AAD...', 'GHHIJ.', 'GKKIJL', 'MMM..L'] },
       { bast: 16, rader: ['BCCDE.', 'B.FDEG', 'AAF..G', 'HHII..', '.JKKLL', '.JMMNN'] },
@@ -62,7 +58,6 @@
       { bast: 22, rader: ['.BCDEE', 'FBCD.G', 'FBAAHG', '.II.HJ', 'KLLL.J', 'KMMNN.'] },
       { bast: 22, rader: ['BCDDDE', 'BCFGGE', 'AAF...', '..FHII', 'JKKHL.', 'JMMML.'] },
       { bast: 21, rader: ['BBCCCD', 'EEF.GD', 'AAFHG.', 'IJJHKK', 'I.LLLM', '...NNM'] },
-      { bast: 21, rader: ['.BBCDE', 'FFFCDE', 'AAGC..', 'HHG.IJ', 'KLL.IJ', 'K...MM'] }
     ]
     // OVNING-SLUT
   ];
@@ -218,9 +213,13 @@
     });
   }
 
+  // Finalens omgång (The Final Countdown, 25 dec 2027, Play it again): en per nivå, tagen ur övningen och förvrängd.
+  var FINAL = 'TSSpRg4H7t3NqFMYEoTNrlVmR4xwElloQFt4zQWhmebQ0GRSFB671T35VePnp5JBRGhH6NTbXUADg+UeBsSoFR2mdg3o7aqPu15dtUrAUoUHK0Gr2oomBFHalviSmrwcvGWGNybPGY0mc5kEXVwxWnJWHrxgIaBRq5LOWV1j24FRqho6be7DaPNa5V1co7GfYWeHvS9OWsgFzglutsZwLHQ8za8VJ6DIN+cg3c1JXFrZqOCNErrY/4Ztb13AhPUuHMcw2klZK/QbTHvLkgn3TXh2X6Z+cmOPxJCvzKQWaZTpfS2GnXfBy14nhBNbglI6IVg55XijJwdIXXZtWlayWNzLMqr+cmrzUIGGa3gz025ZkrgdBW+5LrxdNpYP5FAAz3HELLSuMoa03o6CabXlyDq8nWxtR7+Yx6Pzd2psFVeiPvCBjV5pONqui4O/1pQG3K9+qx+qCuHbPYJlYLEa3n8IGpCiVqXI+4hJkupB8oM7MV3J8if2CkzSog==';
+  function finalBanor() { return Hemlig.las(FINAL).map(function (b) { return franText(b.rader, b.bast); }); }
+
   rot.Bilkon = {
     N: N, UT_RAD: UT_RAD, UT_KOL: UT_KOL, VECKANS: VECKANS, OVNING: OVNING,
     franText: franText, tillText: tillText, rutnat: rutnat, spelrum: spelrum, arUte: arUte, grannar: grannar,
-    los: los, omrade: omrade, raknaDrag: raknaDrag, veckansBanor: veckansBanor, ovningsBanor: ovningsBanor
+    los: los, omrade: omrade, raknaDrag: raknaDrag, veckansBanor: veckansBanor, ovningsBanor: ovningsBanor, finalBanor: finalBanor
   };
 })(typeof window !== 'undefined' ? window : globalThis);

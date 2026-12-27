@@ -206,7 +206,7 @@
   // Frågan som visas är svar.length; har den svar visas förklaringen (läge "facit"), annars väntar den på svar.
   var s, fragor, visarFacit = false;
 
-  function fragorFor(l) { return l.fragor ? l.fragor.map(function (i) { return S.OVNING[i]; }) : S.veckans(); }
+  function fragorFor(l) { return l.fragor === 'final' ? S.final() : l.fragor ? l.fragor.map(function (i) { return S.OVNING[i]; }) : S.veckans(); }
   function nyttLage(idx) { return { fragor: idx, svar: [], tidFore: 0, start: null, startad: false, slut: false }; }
   function veckansLage() {
     var sparat = Advent.lasa(sparNyckel, null);
@@ -363,11 +363,14 @@
 
   // ?runda=N (1–6) ger en fast övningsrunda, för test.
   var fast = /[?&]runda=(\d)/.exec(location.search);
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens omgång ('final'), som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
     ovning = true;
     var slump = Math.random;
     if (fast) { var f = +fast[1] * 9301; slump = function () { f = (f * 9301 + 49297) % 233280; return f / 233280; }; fast = null; }
-    s = nyttLage(S.ovningsRunda(slump));
+    s = nyttLage(finalOmgang ? 'final' : S.ovningsRunda(slump));
+    finalOmgang = false;
     fragor = fragorFor(s);
     visarFacit = false;
     rita();

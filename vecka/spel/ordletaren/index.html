@@ -191,7 +191,7 @@
     return { tema: nr, fro: fro, hittade: [], tips: [], temaVisat: false, ledtradar: 0, tidFore: 0, start: null, startad: false, slut: null };
   }
   function byggOmgang() {
-    var t = s.tema === -1 ? O.veckans() : s.tema === -2 ? O.LITEN : O.OVNING[s.tema];
+    var t = s.tema === -1 ? O.veckans() : s.tema === -2 ? O.LITEN : s.tema === -3 ? O.final() : O.OVNING[s.tema];
     omg = O.skapa(t, s.fro);
     // Orden visas kortast först (lika långa i bokstavsordning), så att ordningen inte avslöjar något.
     ordning = omg.ord.map(function (o, i) { return i; }).sort(function (a, b) {
@@ -446,10 +446,13 @@
 
   // Övningen tar ett annat tema än förra gången, med ett nytt rutnät. ?tema=N öppnar övningstema N (1–8) först.
   var valt = /[?&]tema=(\d+)/.exec(location.search);
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens omgång (nr -3), som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning(liten) {
     ovning = true;
     var nr;
     if (liten) nr = -2;
+    else if (finalOmgang) { nr = -3; finalOmgang = false; }
     else if (valt && +valt[1] >= 1 && +valt[1] <= O.OVNING.length) { nr = +valt[1] - 1; valt = null; }
     else do nr = Math.floor(Math.random() * O.OVNING.length); while (O.OVNING.length > 1 && nr === ovningsNr);
     if (nr >= 0) ovningsNr = nr;

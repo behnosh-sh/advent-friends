@@ -44,3 +44,5 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   som inte är övningssevärdheter (lägg inga kandidater i USA, Storbritannien eller Sverige), från minst tre kontinenter och minst 1 500 km från varandra, och skriver dem
   förvrängda utan att skriva ut dem. Nuvarande (2026-12-27) valdes så bland 39 handskrivna kandidater (utan USA, Storbritannien och Sverige), så inte heller
   Claude vet vilka det är.
+
+- Finalen (The Final Countdown, 25 dec 2027): `?final=1` gör första övningsrundan till finalens omgång (Play it again på Kerfuffle). Den är tagen ur övningen och står förvrängd i koden (`final`/`FINAL`), så ingen har sett den. Skriv inte tillbaka den i övningen om övningen byggs om.

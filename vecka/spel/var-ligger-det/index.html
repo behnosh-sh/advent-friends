@@ -636,9 +636,12 @@
   }
 
   // Övningen tar fem andra platser än förra gången.
+  // ?final=1 (Play it again i finalen 25 dec 2027): första övningsrundan är finalens fem platser, som inte finns i övningen.
+  var finalOmgang = /[?&]final=1(&|$)/.test(location.search);
   function nyOvning() {
     ovning = true;
-    var platser = P.ovningsomgang(Math.random, forraOvning);
+    var platser = finalOmgang ? P.final() : P.ovningsomgang(Math.random, forraOvning);
+    finalOmgang = false;
     forraOvning = platser.map(function (p) { return p.namn; });
     s = nyttLage(platser);
     hamtaBilder(platser);

@@ -46,3 +46,5 @@ Planen: projektmappen `vanner/vecka/ordkedjan-plan.md`.
 Veckans kedja står förvrängd i `VECKANS` (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen. Veckans
 omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa bara
 övningskedjor på skärmdumpar. `O.veckans()` i node ger tillbaka kedjan om den behöver kontrolleras, men skriv inte ut den.
+
+- Finalen (The Final Countdown, 25 dec 2027): `?final=1` gör första övningsrundan till finalens omgång (Play it again på Kerfuffle). Den är tagen ur övningen och står förvrängd i koden (`final`/`FINAL`), så ingen har sett den. Skriv inte tillbaka den i övningen om övningen byggs om.

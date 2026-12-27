@@ -8,7 +8,6 @@
 
   // Övningscitat i klartext. Behnosh får se dem.
   var OVNING = [
-    { text: 'Not all those who wander are lost.', vem: 'J. R. R. Tolkien' },
     { text: 'That’s one small step for man, one giant leap for mankind.', vem: 'Neil Armstrong' },
     { text: 'It was the best of times, it was the worst of times.', vem: 'Charles Dickens' },
     { text: 'All happy families are alike; each unhappy family is unhappy in its own way.', vem: 'Leo Tolstoy' },
@@ -91,6 +90,8 @@
   }
 
   var K = {
+    // Finalens omgång (The Final Countdown 25 dec 2027, Play it again), tagen ur övningen och förvrängd.
+    final: function () { return Hemlig.las('bX3/QRcAuMXV0xBOQITFpwcwFbghWTtda3AdmEjtu62Ms0FlUxL1/AnMOu+Dp8gGYA03gdW9Xz4P6vB6atyLW1rtXi7kvg=='); },
     OVNING: OVNING, GIVNA: GIVNA,
     normalisera: normalisera, bokstaver: bokstaver, antalBokstaver: antalBokstaver,
     skapaChiffer: skapaChiffer, skapa: skapa, arLost: arLost, arFylld: arFylld, ledtrad: ledtrad,

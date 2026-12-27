@@ -23,7 +23,6 @@
       { bast: 30, rader: ['___####', '___# @#', '___# $#', '___#  #', '_###  #', '## $  #', '# .  .#', '#######'] },
       { bast: 30, rader: ['###____', '# ###__', '#   #__', '#. $###', '#     #', '# .$@ #', '#######'] },
       { bast: 30, rader: ['#####__', '#   ###', '#@  # #', '#   $ #', '#. $  #', '#   ###', '# .##__', '####___'] },
-      { bast: 30, rader: ['#######', '#    @#', '# # $ #', '###   #', '#.  $##', '###.  #', '__### #', '____###'] },
       { bast: 30, rader: ['_#######', '_#   . #', '###$ ###', '# @ .  #', '# $  ###', '# #  #__', '######__'] },
       { bast: 30, rader: ['######_', '#    #_', '### $##', '##    #', '# @ $ #', '# .  ##', '#.  ##_', '#####__'] }
     ],
@@ -34,14 +33,12 @@
       { bast: 52, rader: ['____#####', '###_#  +#', '# ###$  #', '#     $ #', '#### . ##', '# ## #$##', '#.      #', '#########'] },
       { bast: 52, rader: ['########', '# +    #', '#    ###', '##. $#__', '##   ###', '#   $$ #', '### .  #', '__######'] },
       { bast: 47, rader: ['__#####_', '_##@ .##', '## $ . #', '#   $ ##', '#. $# ##', '#   #  #', '########'] },
-      { bast: 52, rader: ['########', '#.##.  #', '#  @.  #', '# $   ##', '# $$# ##', '### #  #', '_#     #', '_#######'] }
     ],
     // Nivå 3: 4 lådor
     [
       { bast: 85, rader: ['#####___', '#   ###_', '##    ##', '#  #$  #', '#. #   #', '#.. # ##', '#  $ $ #', '# #  $+#', '########'] },
       { bast: 84, rader: ['########', '#.     #', '### $###', '#  $ $ #', '#      #', '# . #$ #', '#.##  .#', '#@###  #', '###_####'] },
       { bast: 82, rader: ['#######_', '#  .  #_', '#  .$##_', '#.   #__', '#   $###', '# # $  #', '# . $# #', '####@  #', '___#####'] },
-      { bast: 85, rader: ['__#######', '__#@    #', '__## $ $#', '###  $$.#', '# .    ##', '#    ###_', '# . ##___', '#   .#___', '######___'] },
       { bast: 68, rader: ['######__', '#  ..###', '# .#  .#', '#  #   #', '# $    #', '## $$$@#', '_##   ##', '__#  ##_', '__####__'] },
       { bast: 85, rader: ['___#####', '_###.. #', '## #   #', '#   @ $#', '#      #', '#$$ $ .#', '#. #####', '#  #____', '####____'] }
     ]
@@ -200,7 +197,11 @@
   // En bana per nivå, slumpad med slump().
   function ovningsBanor(slump) { return OVNING.map(function (lista) { return lista[Math.floor(slump() * lista.length)]; }); }
 
+  // Finalens omgång (The Final Countdown, 25 dec 2027, Play it again): en per nivå, tagen ur övningen och förvrängd.
+  var FINAL = 'TSSpRg4H7t3Nrk8WQpfIr0I2X+0JHjgJIDwezAqh8+rdswA3FnK6sVaaN+2MpZpDLg0hgbywXEwB6oF2ZqrHGRGkH2Pl4cjjuiADtxHCE8ZYfTzOwYUnVhOc36jv/7hh3WjmVj/3F9omU9ZZbzpOTWxYfY9GA+trq4S3VTcHsug6qxU7BIvPB5E15F9eyNvwAAvqv1JzWJMHj0ox4MdqOWYwz/5XYemYNv1f26xHUVe4x+CCE9vWmOIIYl3AhOtMEqFVvUtWK5BxWh6t9gj4TBEfS/UeRWPBh6mQo9NjcpqWcmCZ2meCgnEn4X1AjVNrYx9/tXa7I3pFXxQOOTWzVtLHQ9uZFA/1XIfjCBVVtwVYnrp/DwjTS9hdOZQP6jprpBnFIrrAXezZs4CDF+uWkTT83z83RaaJqdCOJycqUwWgJIWA/EN0WbLJioy+s/FjwLRkq271Fg==';
+  function finalBanor() { return Hemlig.las(FINAL); }
+
   rot.Ladorna = { RIKT: RIKT, BOKST: BOKST, VECKANS: VECKANS, OVNING: OVNING, franText: franText, steg: steg, arKlar: arKlar,
     spela: spela, gaTill: gaTill, bokstav: bokstav, los: los, byten: byten, kopia: kopia,
-    veckansBanor: veckansBanor, ovningsBanor: ovningsBanor };
+    veckansBanor: veckansBanor, ovningsBanor: ovningsBanor, finalBanor: finalBanor };
 })(typeof window !== 'undefined' ? window : globalThis);

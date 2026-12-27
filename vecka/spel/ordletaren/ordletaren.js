@@ -17,7 +17,6 @@
     { tema: 'Fruit', ord: ['APPLE', 'BANANA', 'CHERRY', 'MANGO', 'GRAPE', 'LEMON', 'PEACH', 'KIWI', 'MELON', 'PLUM'] },
     { tema: 'In the kitchen', ord: ['SPOON', 'KETTLE', 'OVEN', 'FORK', 'TOASTER', 'BLENDER', 'SINK', 'LADLE', 'WHISK', 'FRIDGE'] },
     { tema: 'Musical instruments', ord: ['PIANO', 'GUITAR', 'VIOLIN', 'DRUMS', 'FLUTE', 'CELLO', 'HARP', 'TRUMPET', 'BANJO', 'TUBA'] },
-    { tema: 'In the ocean', ord: ['SHARK', 'WHALE', 'CORAL', 'SQUID', 'DOLPHIN', 'OCTOPUS', 'TURTLE', 'CRAB', 'SEAL', 'OYSTER'] },
     { tema: 'Weather', ord: ['RAIN', 'THUNDER', 'CLOUD', 'SNOW', 'STORM', 'FOG', 'WIND', 'HAIL', 'SUNNY', 'FROST'] },
     { tema: 'Sports', ord: ['TENNIS', 'SOCCER', 'GOLF', 'HOCKEY', 'ROWING', 'BOXING', 'RUGBY', 'SKIING', 'JUDO', 'CYCLING'] },
     { tema: 'Trees', ord: ['OAK', 'BIRCH', 'MAPLE', 'WILLOW', 'PINE', 'CEDAR', 'SPRUCE', 'ELM', 'ASPEN', 'POPLAR'] },
@@ -191,6 +190,8 @@
   }
 
   var O = {
+    // Finalens omgång (The Final Countdown 25 dec 2027, Play it again), tagen ur övningen och förvrängd.
+    final: function () { return Hemlig.las('bX3/QQIVuMXV1BEaFI3M60gnGLY8HjcIbG1ZzRPY/Zu20nJcFB67xDL5WIiNqZwgQn1M772/XT9wn+sQaKTGc37IawiPjcbtu0xjzX6yZbdWc0HFt/RQOnWc36jz8qZ83GfnJyfLd4MoE/hzSEwxKnwpIg=='); },
     OVNING: OVNING, LITEN: LITEN, STORLEK: STORLEK, FULA: FULA,
     skapaSlump: skapaSlump, normalisera: normalisera, hitta: hitta, harFula: harFula, ordFel: ordFel,
     skapa: skapa, linje: linje, narmasteLinje: narmasteLinje, vilketOrd: vilketOrd,

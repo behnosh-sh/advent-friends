@@ -205,15 +205,12 @@
     ["Hourglass",0,[[2,0,[5,0],[0,0]],[0,0,[0,0],[0,0]],[5,0,[2.5,0],[2,2]],[3,0,[3,1],[0,1]],[5,1,[2,-1],[0,1]],[2,0,[3,0],[-1,2]],[0,0,[1.5,0],[0,2]]]],
     ["Runner",0,[[7,0,[1,2],[3,0]],[1,1,[1,2],[3,0]],[5,0,[1,2],[3,0]],[6,0,[1,4],[4,-2]],[2,1,[1,0],[4,-2]],[2,0,[1.5,2],[0,0]],[4,0,[2,2],[2,0]]]],
     ["Airplane",0,[[1,0,[0,6],[0,1]],[1,0,[0,2],[0,1]],[5,0,[0,4],[0,3]],[7,0,[0,6],[0,1]],[1,1,[0,2],[0,1]],[6,0,[-0.5,4],[2,3]],[4,1,[-1,4],[1,3]]]],
-    ["Seagull",0,[[1,0,[1,6],[0,0]],[1,0,[0,2],[0,0]],[5,0,[0.5,4],[3,2]],[0,0,[1,4],[0,2]],[0,1,[0,4],[0,2]],[4,0,[1,4],[1,2]],[0,1,[1.5,4],[1,2]]]],
     ["Goblet",1,[[3,0,[2,4],[0,2]],[5,1,[0,0],[0,2]],[1,0,[1,2],[-1,4]],[7,0,[2,1],[0,3]],[1,1,[0,3],[0,3]],[6,0,[0.5,2],[1,4]],[0,0,[0,2],[1,4]]]],
     ["Doll",1,[[3,0,[1,4],[2,2]],[5,1,[0,0],[2,2]],[5,0,[0.5,2],[2,0]],[1,0,[0.5,3],[2,-1]],[1,0,[0.5,1],[2,-1]],[4,0,[1,2],[3,0]],[4,1,[-0.5,2],[1,0]]]],
     ["Dancer",1,[[7,0,[1,2],[3,0]],[1,1,[1,2],[3,0]],[5,0,[1,2],[3,0]],[6,0,[1,4],[3,2]],[2,1,[1,0],[3,2]],[4,0,[1.5,2],[1,0]],[0,0,[0,2],[1,0]]]],
-    ["Bat",1,[[4,0,[4,0],[3,0]],[4,1,[0,0],[3,0]],[5,0,[2,0],[3,0]],[2,0,[3,0],[3,0]],[0,0,[1,0],[3,0]],[6,0,[1.5,0],[1,0]],[4,0,[3,0],[2,0]]]],
     ["Chef",1,[[7,0,[3,-2],[2,2]],[1,1,[0,2],[2,2]],[1,0,[1.5,0],[0,0]],[0,0,[2,0],[2,0]],[0,1,[1,0],[2,0]],[0,0,[1,0],[2,0]],[0,1,[2.5,0],[1,0]]]],
     ["Elephant",1,[[2,0,[4,0],[1,0]],[0,0,[0,0],[1,0]],[1,0,[2,0],[1,0]],[3,0,[4,0],[3,0]],[5,1,[0,0],[3,0]],[4,0,[2.5,0],[1,0]],[0,0,[1,0],[2,0]]]],
     ["Speech bubble",2,[[7,0,[0,2],[0,2]],[1,1,[0,2],[0,2]],[1,0,[0,2],[0,2]],[5,0,[0,3],[0,1]],[3,1,[0,1],[0,1]],[7,0,[0,1],[0,1]],[0,0,[-1,2],[1,2]]]],
-    ["Barn",2,[[2,0,[4,0],[0,2]],[0,0,[0,0],[0,2]],[1,0,[2,0],[0,2]],[1,0,[2,1],[0,1]],[1,0,[2,-1],[0,1]],[7,0,[2,-1],[0,1]],[4,0,[3,0],[2,2]]]],
     ["Pencil",2,[[3,0,[0,4],[3,2]],[5,1,[0,0],[3,2]],[5,0,[0,2],[3,0]],[7,0,[0,2],[3,0]],[1,1,[0,2],[3,0]],[0,0,[-0.5,2],[1,0]],[0,1,[1,2],[0,0]]]],
     ["Key",2,[[3,0,[0,4],[0,2]],[5,1,[0,0],[0,2]],[1,0,[0,2],[0,4]],[7,0,[0,2],[0,4]],[1,1,[0,2],[0,4]],[6,0,[-0.5,2],[2,4]],[4,1,[-1,2],[3,4]]]],
     ["Owl",2,[[7,0,[0,2],[0,2]],[1,1,[0,2],[0,2]],[5,0,[0,2],[0,2]],[1,0,[0,3],[0,3]],[1,0,[0,1],[0,3]],[1,0,[0,2],[0,2]],[0,0,[-1,2],[0,4]]]],
@@ -234,12 +231,16 @@
     });
   }
 
+  // Finalens omgång (The Final Countdown, 25 dec 2027, Play it again): en per nivå, tagen ur övningen och förvrängd.
+  var FINAL = 'TQSpdwoV/Yqb8V0WUMnykBZoTfsJDTccXjNm3wWzgpXSyBE7Bh7Co1aKSeH0tZJTUHIh+Kq/T0B6+oxhZry5G2q3F3KbnsiaqS8QtWrTHNApczihzpRZKxzlw6aBjLwO0n+YWDm6F5NZbJtxLzREVAVFc8l6S9UopYyxKjh/oecopG0pCJLBEOI6nEBS2qWPcXTlxFBxF8cFgFkxmb9+MXY8tOlYc5iWTu5Xz9I6Xi+ux/ONa8jai58EGkzAlukyHtpAsVtZUo5/NWCijhj3X29gOtMAEnGPvenIsbR3HIWYMFygk06QlBop5RNPni1kGw9wpwfEUH5QMwQCQiS+QdLVQajhBgPhIf7scQ1bpAogjbZrdgqrW9hPR+l8lzYQpniHcvjAUv7VyPuSGPjl6CzyzEI1PrWGxNKMKVA4XBWsX5uPk0EHIK7Hm/LAvIlxs9sX0gGke/2wJZxncMBlumx+GOnEL7vGgZkp55Mn4fJEVijW8FqXcyOD0l+4HPFmbcXdC5E3zhmeYALNagdS5F5NCiNm5cpQ3ZhiBpL7n8Zcu9Cpnuq/ZSubQiY=';
+  function finalFigurer() { return Hemlig.las(FINAL).map(packaUpp); }
+
   var SjuBitar = {
     BITAR: BITAR, NIVAER: NIVAER, OVNING: OVNING, VECKANS: VECKANS,
     horn: horn, mitt: mitt, vrid: vrid, vand: vand, flytta: flytta,
     tackning: tackning, arKlar: arKlar, ratt: ratt, sammaPlats: sammaPlats, snappa: snappa,
     kontrollera: kontrollera, normalisera: normalisera, storlek: storlek, ram: ram, figurPolygoner: figurPolygoner,
-    packa: packa, packaUpp: packaUpp, veckans: veckans, ovningsFigurer: ovningsFigurer
+    packa: packa, packaUpp: packaUpp, veckans: veckans, ovningsFigurer: ovningsFigurer, finalFigurer: finalFigurer
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SjuBitar;
   else rot.SjuBitar = SjuBitar;
