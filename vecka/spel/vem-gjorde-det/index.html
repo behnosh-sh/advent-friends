@@ -108,6 +108,7 @@
     <p class="info" id="slutInfo"></p>
     <div class="upplosning" id="upplosning"></div>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="spelet" hidden>
     <section class="fallet kort">
@@ -177,6 +178,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="fall.js?v=3"></script>
 <script>
@@ -194,7 +198,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('vem-gjorde-det') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'vemgjordedet:' + vecka;
   var veckansFall = V.veckans();
   var ovning = false, ovningsNr = 0;
@@ -330,6 +334,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     var ms = totalt(), m = medalj(Math.floor(ms / 1000)), n = s.gjort.length;
     var uppdelning = tidText(klocka()) + ' + ' + n + ' question' + (n === 1 ? '' : 's') + ' × 15 s';
@@ -347,7 +352,7 @@
       $('slutText').textContent = ovning ? '' : 'This week’s try doesn’t count.';
     }
     $('slutInfo').textContent = ovning ? 'Practice cases don’t count.'
-      : s.slut === 'ratt' ? 'Results aren’t saved anywhere yet. This is a test page.' : '';
+      : s.slut === 'ratt' ? '' : '';
   }
 
   function stoppaKlockan() {
@@ -377,6 +382,7 @@
         stoppaKlockan();
         s.gissning = id;
         s.slut = id === fall.skyldig ? 'ratt' : 'fel';
+        if (!ovning) { s.resultat = s.slut === 'ratt' ? { status: 'klar', varde: Math.min(Math.floor(totalt() / 100), 9999999), medalj: medalj(Math.floor(totalt() / 1000)), text: tidText(totalt()) } : { status: 'klar', varde: 10000000 + Math.min(Math.floor(totalt() / 100), 9999999), medalj: '', text: 'Wrong person' }; sparaVeckans(); setTimeout(function () { if (koppling) koppling.klar(); }, 0); }
         sparaVeckans();
         rita();
         window.scrollTo(0, 0);
@@ -386,6 +392,7 @@
   function geUpp() {
     stoppaKlockan();
     s.slut = 'gavupp';
+    if (!ovning) { s.resultat = { status: 'gav upp', varde: 0, medalj: '', text: '' }; sparaVeckans(); setTimeout(function () { if (koppling) koppling.klar(); }, 0); }
     sparaVeckans();
     rita();
     window.scrollTo(0, 0);
@@ -434,6 +441,9 @@
   // ?fall=N öppnar övningsfall N direkt (för test).
   var valt = /[?&]fall=(\d+)/.exec(location.search);
   // Provsidan öppnar övningen. Veckans fall bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar det.
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = !valt && Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Who Did It?', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (valt) visaOvning(+valt[1] - 1); else if (Hemlig.vecka) tillVeckans(); else visaOvning(0);
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },

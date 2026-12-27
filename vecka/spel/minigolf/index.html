@@ -111,6 +111,7 @@
     <table class="kortet" id="kortet"></table>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
@@ -161,6 +162,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="minigolf.js?v=6"></script>
 <script>
@@ -177,7 +181,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('minigolf') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'minigolf:' + vecka;
   var ovning = false;
 
@@ -270,6 +274,7 @@
     var nr = s.nr, poang = M.halPoang(h, s.slag[nr], s.klar[nr]);
     var sista = nr >= s.hal.length - 1;
     if (sista) s.slut = true; else { s.nr++; }
+    if (s.slut && !ovning && !s.resultat) { s.resultat = { status: 'klar', varde: total(), medalj: medalj(total()), text: total() + ' strokes' }; spara(); setTimeout(function () { if (koppling) koppling.klar(); }, 0); }
     spara();
     if (tyst) { if (!s.slut) laddaHal(); return; }
     mellan = true;
@@ -615,6 +620,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     var n = total(), par = M.par(s.hal), m = medalj(n), d = n - par;
     $('slutRubrik').textContent = ovning ? 'Practice done' : 'All ' + ['', 'one', 'two', 'three', 'four', 'five', 'six'][s.hal.length] + ' holes done';
@@ -629,7 +635,7 @@
     });
     rader += '<tr><th>Total</th><td>' + par + '</td><td>' + n + '</td></tr>';
     $('kortet').innerHTML = rader;
-    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : '';
   }
 
   function visaLager(stor, text, ms) {
@@ -774,6 +780,9 @@
   window.__mg = function () { return { id: h && h.id, x: b && b.x, y: b && b.y, t: b && b.t, redo: redo(), slut: s.slut, slag: s.slag.slice() }; };
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Mini Golf', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (Hemlig.vecka) borja(veckansLage(), false); else borja(nyttLage(M.ovningsRunda(Advent.nySlump())), true);
   window.addEventListener('resize', storlek);
   if (window.ResizeObserver) new ResizeObserver(storlek).observe(bana);

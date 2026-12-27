@@ -96,6 +96,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="reglerNere"></div>
 
@@ -131,6 +132,9 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="travle.js?v=1"></script>
 <script>
@@ -188,6 +192,7 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
 
   function ritaSlut() {
     $('slut').hidden = !klar();
+    $('veckotavla').hidden = !(koppling && klar());
     if (!klar()) return;
     if (s.gavupp) {
       $('slutRubrik').textContent = 'You gave up';
@@ -200,7 +205,7 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
     $('slutRubrik').textContent = 'Your result';
     $('slutPoang').textContent = r.vann ? (r.perfekt ? 'Perfect' : '+' + r.extra) : 'Out of guesses';
     $('slutText').textContent = TR.beskriv(r).replace(/^(Perfect|\+\d+) · /, '') + ' · ' + (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
-    $('slutInfo').textContent = 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = '';
   }
 
   $('inklistrat').addEventListener('input', function () {
@@ -233,15 +238,24 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
     s.resultat = last;
     spara();
     rita();
+    if (koppling) koppling.klar();
     window.scrollTo(0, 0);
   });
   $('geUpp').addEventListener('click', function () {
     Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
-      .then(function (ok) { if (ok) { s.gavupp = true; spara(); rita(); window.scrollTo(0, 0); } });
+      .then(function (ok) { if (ok) { s.gavupp = true; spara(); rita(); if (koppling) koppling.klar(); window.scrollTo(0, 0); } });
   });
 
   // Reglerna är öppna tills man har tryckt Start en gång.
   $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
+  // Veckoresultatet (js/vecka-resultat.js). Lägst vinner (TR.varde: poäng, ledtrådar, Perfect före +0).
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: LORDAG, spel: 'Travle', sparNyckel: sparNyckel,
+    resultat: function () {
+      var x = Advent.lasa(sparNyckel, null);
+      if (x && x.gavupp) return { status: 'gav upp', varde: 0, medalj: '', text: '' };
+      if (!x || !x.resultat) return null;
+      return { status: 'klar', varde: TR.varde(x.resultat), medalj: TR.medalj(x.resultat) || '', text: TR.beskriv(x.resultat) };
+    } }) : null;
   rita();
 })();
 </script>
