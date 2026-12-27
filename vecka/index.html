@@ -176,7 +176,9 @@
     return 'in ' + d + ' days';
   }
   // Veckans omgång öppnas med ?vecka=<lördagens datum>, så att en vecka går att spela även efteråt.
-  function lank(v, riktig) { return 'spel/' + v.spel + '/' + (riktig ? '?vecka=' + v.datum : ''); }
+  // Med ?datum= eller ?demo= öppnar länkarna bara övningen, så att en testlänk aldrig visar en riktig omgång.
+  var test = /[?&](datum|demo)=/.test(q);
+  function lank(v, riktig) { return 'spel/' + v.spel + '/' + (riktig && !test ? '?vecka=' + v.datum : ''); }
   function el(tagg, cls, text) { var e = document.createElement(tagg); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function lista(namn) { return namn.length < 2 ? namn.join('') : namn.slice(0, -1).join(', ') + ' and ' + namn[namn.length - 1]; }
