@@ -10,11 +10,13 @@ Planen: projektmappen `vanner/vecka/katapulten-plan.md`.
 - Tornen: våningar av pelare med en planka över, på en stensockel som står fast. Trä är lätt, sten tyngre. Inget går sönder.
   Nivå 1 lågt (1 lykta), nivå 2 högre med stenpelare nederst (2 lyktor), nivå 3 bakom en fast stenmur (3 lyktor).
   Lyktorna sitter överst och inne i facken.
-- En lykta slocknar när den rör marken, sockeln eller muren (eller åker ut ur bild), och förblir släckt. Klossarna behöver inte falla.
+- En lykta slocknar så fort den har ramlat ner till sockelns ovansida eller lägre (mitten under sockeln + 0,6 lykthöjd), vad den
+  än ligger på, eller åker ut ur bild. Den blir grå, det står "Lantern out!", och den förblir släckt. Klossarna behöver inte falla.
+  (Ändrat 2026-12-27: förut räknades bara en lykta som rörde marken eller sockeln, så en lykta på nedfallna brädor lyste kvar.)
 - Ett skott är klart när allt ligger still, dock högst 8 s. Efter 8 skott på ett torn går man vidare och tornet räknas som 10.
 - Färst skott sammanlagt vinner, lika är lika. Medaljer (gissade): guld ≤ 9, silver ≤ 12, brons ≤ 16 skott. Ändras i
   `GULD`, `SILVER`, `BRONS`. En dator som provar ett rutnät av skott och väljer det bästa, men trycker med en mänsklig
-  tidsmiss (σ 45 ms), fick ungefär 2 skott på nivå 1, 3–4 på nivå 2 och 6 på nivå 3 (spridd, 1–10). Människor som inte
+  tidsmiss (σ 45 ms), fick ungefär 1 skott på nivå 1, 2 på nivå 2 och 7 på nivå 3 (spridd, 1–10), totalt ca 10–11. Människor som inte
   vet hur tornet rasar blir sämre i början men lär sig av förra skottets bana.
 - Fysiken är Planck.js 1.4.2 (`planck.min.js`, MIT-licens, en JavaScript-version av Box2D), inkopierad, ingen länk ut.
   Tornen, skotten och poängen ligger i `katapulten.js` (`window.Katapulten`, eller `require` i node) utan ritning.

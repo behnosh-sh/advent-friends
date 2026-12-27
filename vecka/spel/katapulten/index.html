@@ -83,7 +83,7 @@
 
   <div class="matare">
     <div><span>Tower</span><b id="tornNr">1 of 3</b></div>
-    <div><span>Lanterns</span><b id="lyktorNere">–</b></div>
+    <div><span>Out</span><b id="lyktorNere">–</b></div>
     <div><span>Shots</span><b id="skott">–</b></div>
     <div><span>Total</span><b id="totalt">0</b></div>
   </div>
@@ -92,10 +92,10 @@
     <details class="regler kort" id="regler" open>
       <summary><h2>How to play</h2></summary>
       <ol>
-        <li>Knock all the lanterns down to the ground or the base. There are three towers, each a little harder.</li>
+        <li>Knock all the lanterns down. There are three towers, each a little harder.</li>
+        <li>A lantern goes out as soon as it falls to the level of the stone base or lower, whatever it lands on. It also goes out if it falls off the field. The blocks don’t have to fall.</li>
         <li>The catapult arm swings up and down. Tap anywhere on the field to pick the angle.</li>
         <li>Then the power bar fills up and drops. Tap again to shoot.</li>
-        <li>A lantern goes out when it touches the ground or the stone base. The blocks don’t have to fall.</li>
         <li>Wood is light, stone is heavy. Nothing breaks, but everything can fall.</li>
         <li>After 8 shots on a tower you move on, and the tower counts as 10.</li>
         <li>Fewest shots in total wins. Gold for <span class="medalj-guld">5</span> or fewer, silver for <span class="medalj-silver">7</span>, bronze for <span class="medalj-brons">10</span>.</li>
@@ -210,8 +210,6 @@
     senastSpar = v.spar;
     var n = s.skott[s.nr].length;
     if (K.fallt(v) || n >= K.MAX_SKOTT) { tornKlart(false); return; }
-    var nere = K.antalNere(v);
-    if (nere) visaLager(nere + ' of ' + v.lyktor.length + ' down', 'Keep going.', 1100);
     sikta();
   }
 
@@ -314,14 +312,14 @@
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(0, 0, w * 1.6, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = ner ? '#7A4448' : '#E5484D';
+      ctx.fillStyle = ner ? '#6B6B6B' : '#E5484D';
       ctx.beginPath();
       ctx.ellipse(0, 0, w / 2, h * 0.42, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = ner ? '#4A3A30' : '#3A2A20';
+      ctx.fillStyle = ner ? '#444' : '#3A2A20';
       ctx.fillRect(-w * 0.3, -h / 2, w * 0.6, h * 0.12);
       ctx.fillRect(-w * 0.3, h / 2 - h * 0.12, w * 0.6, h * 0.12);
-      ctx.strokeStyle = ner ? 'rgba(255,255,255,.12)' : 'rgba(255,214,107,.7)';
+      ctx.strokeStyle = ner ? 'rgba(255,255,255,.18)' : 'rgba(255,214,107,.7)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, -h * 0.38); ctx.lineTo(0, h * 0.38); ctx.stroke();
       ctx.restore();
@@ -520,9 +518,15 @@
     else if (fas === 'kraft') kraft = K.kraftVid((nu - fasStart) / 1000);
     else if (fas === 'flyger') {
       overSteg += dt / K.STEG;
+      var fore = K.antalNere(v);
       while (overSteg >= 1) {
         overSteg--;
         if (K.steg(v)) { efterSkott(); break; }
+      }
+      var nu2 = v ? K.antalNere(v) : fore;
+      if (nu2 > fore && fas !== 'mellan') {
+        visaLager(nu2 - fore > 1 ? (nu2 - fore) + ' lanterns out!' : 'Lantern out!', nu2 + ' of ' + v.lyktor.length + ' out', 1100);
+        if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) { /* ignorera */ } }
       }
     }
     rita();
