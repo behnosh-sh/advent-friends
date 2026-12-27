@@ -24,8 +24,19 @@
   .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* Platsen man ska hitta. */
-  .platsen { display: flex; align-items: center; gap: 12px; min-height: 64px; margin: 0 0 10px; padding: 8px 14px; border-radius: 16px; background: rgba(255,255,255,.08); }
-  .platsen .ikon { font-size: 32px; line-height: 1; }
+  .platsen { margin: 0 0 10px; padding: 8px; border-radius: 16px; background: rgba(255,255,255,.08); }
+  .platsen .rad { display: flex; align-items: center; gap: 12px; padding: 8px 6px 2px; }
+  /* Fotot: beskuret till 4:3, tryck för att se hela. Reserven (en ikon) syns om bilden inte går att hämta. */
+  .foto { position: relative; aspect-ratio: 4 / 3; max-height: 30vh; width: 100%; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.25); display: grid; place-items: center; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+  .foto.hel img { object-fit: contain; cursor: zoom-out; }
+  .foto .reserv { font-size: 64px; color: var(--himmel-dampad); }
+  .foto .reserv.text { font-size: 15px; }
+  .kalla { margin: 4px 6px 0; font-size: 12px; color: var(--himmel-dampad); }
+  .kalla a { color: var(--himmel-dampad); }
+  .ledtradar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ledtradar .knapp { padding: 10px 8px; font-size: 15px; }
+  .ledtradar:not(:has(.knapp:not([hidden]))) { display: none; }
   .platsen b { display: block; font: 700 22px/1.15 var(--rubrik-typsnitt); }
   .platsen span { display: block; font-size: 14px; color: var(--himmel-dampad); }
   .platsen .resultat { margin-left: auto; text-align: right; font: 600 18px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -76,14 +87,20 @@
   </div>
 
   <div class="startruta" id="start" hidden>
-    <p>Five places, one at a time. The first one appears when you tap Start, and so does the clock.</p>
+    <p>Five famous sights, one photo at a time. The first one appears when you tap Start, and so does the clock.</p>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
 
   <div class="platsen" id="platsen" hidden aria-live="polite">
-    <span class="ikon" id="ikon" aria-hidden="true"></span>
-    <div><b id="platsNamn"></b><span id="platsLand"></span></div>
-    <span class="resultat" id="platsKm"></span>
+    <div class="foto" id="foto">
+      <img id="bild" alt="Photo of the place" hidden>
+      <span class="reserv" id="reserv" aria-hidden="true"></span>
+    </div>
+    <div class="rad">
+      <div><b id="platsNamn"></b><span id="platsLand"></span></div>
+      <span class="resultat" id="platsKm"></span>
+    </div>
+    <p class="kalla" id="kalla" hidden></p>
   </div>
 
   <div class="kartram">
@@ -97,7 +114,10 @@
 
   <div class="handling">
     <button class="knapp" id="satt" type="button" hidden disabled>Place the pin</button>
-    <button class="knapp ljus" id="ledtrad" type="button" hidden>Hint: show the area +500 km</button>
+    <div class="ledtradar">
+      <button class="knapp ljus" id="namnLedtrad" type="button" hidden>Hint: the name +300 km</button>
+      <button class="knapp ljus" id="ledtrad" type="button" hidden>Hint: the area +500 km</button>
+    </div>
     <button class="knapp" id="nasta" type="button" hidden>Next place</button>
   </div>
   <p class="meddelande" id="meddelande" aria-live="polite"></p>
@@ -113,16 +133,16 @@
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
     <ol>
-      <li>You get five places, one at a time: cities and famous sights around the world. You only get the name, and the country is shown once you’ve placed your pin.</li>
+      <li>You get five famous sights around the world, one at a time, as a photo. You don’t get the name, and the country is shown once you’ve placed your pin.</li>
       <li>Turn the globe with one finger and tap where you think the place is. Tap again to move the pin, and zoom in with two fingers or the + button.</li>
       <li>Tap “Place the pin” to lock it in. You’ll see where the place really is, the shortest way there, and how far off you were.</li>
       <li>The total distance for all five places counts. The lowest total wins, and if it’s a tie, the fastest time.</li>
-      <li>No idea at all? The hint marks a circle about the size of a continent. The place is somewhere inside it, not necessarily in the middle. It adds 500 km to that place.</li>
+      <li>No idea at all? “The name” tells you what it’s called (+300 km). “The area” marks a circle about the size of a continent with the place somewhere inside it, not necessarily in the middle (+500 km). You can take both.</li>
       <li>The clock only runs while you’re looking for a place.</li>
-      <li>Gold for 1,500 km or less in total, silver for 4,000 km, bronze for 8,000 km.</li>
+      <li>Gold for 1,500 km or less in total, silver for 4,000 km, bronze for 8,000 km, hints included.</li>
     </ol>
     <p class="liten">Everyone gets the same places this week. Only your first try counts. Practice as much as you like, before or after.</p>
-    <p class="liten">Map: Natural Earth. City locations: GeoNames.</p>
+    <p class="liten">Map: Natural Earth. Photos: the main picture of each place’s English Wikipedia article (Wikimedia Commons), credited after each place.</p>
   </details>
 
   <div class="knappar">
@@ -160,7 +180,7 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="platser.js?v=6"></script>
+<script src="platser.js?v=7"></script>
 <script src="karta.js?v=4"></script>
 <script src="vendor/d3-array.min.js?v=3.2"></script>
 <script src="vendor/d3-geo.min.js?v=3.1.2"></script>
@@ -170,10 +190,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var P = window.VarLigger;
   var GULD = 1500, SILVER = 4000, BRONS = 8000;   // km totalt (gissade, se README)
-  var STRAFF = 500;                                // km för ledtråden (världsdelen)
+  var STRAFF = 500;                                // km för ledtråden med cirkeln
+  var NAMN_STRAFF = 300;                           // km för ledtråden med namnet
   var MAXZOOM = 20;
-  var IKON = { stad: '🏙️', natur: '🏞️', byggnad: '🏛️' };
-  var TYPTEXT = { stad: 'A city', natur: 'A natural wonder', byggnad: 'A famous landmark' };
+  var IKON = { natur: '🏞️', byggnad: '🏛️' };
+  var TYPTEXT = { natur: 'A natural wonder', byggnad: 'A famous landmark' };
   var prov = Advent.Prov.aktiv;
   var km = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
   function kmText(v) { return km.format(Math.round(v)) + ' km'; }
@@ -186,12 +207,13 @@
   var vecka = veckansLordag(new Date());
   var sparNyckel = 'varligger:' + vecka;
   var ovning = false, forraOvning = null;
-  // s = { platser: [{ namn, land, lat, lon, typ, del }], gissningar: [{ lat, lon, km, ledtrad }], nr, ledtrad, tidFore, start, startad, visar, slut }
-  //   ledtrad: världsdelen visas för platsen nr (kostar STRAFF km).
+  // s = { platser: [{ namn, wiki, land, lat, lon, typ }], gissningar: [{ lat, lon, km, namn, cirkel }], nr, namn, cirkel,
+  //       tidFore, start, startad, visar, slut }
+  //   namn / cirkel: ledtrådarna som tagits för platsen nr (kostar NAMN_STRAFF / STRAFF km).
   //   visar: facit för platsen nr visas (klockan står still), slut: alla fem är gjorda.
   var s, pin = null;   // pin = [x, y] i kartenheter innan den är satt
 
-  function nyttLage(platser) { return { platser: platser, gissningar: [], nr: 0, ledtrad: false, tidFore: 0, start: null, startad: false, visar: false, slut: false }; }
+  function nyttLage(platser) { return { platser: platser, gissningar: [], nr: 0, namn: false, cirkel: false, tidFore: 0, start: null, startad: false, visar: false, slut: false }; }
   function veckansLage() {
     var sparat = Advent.lasa(sparNyckel, null);
     if (sparat && sparat.gissningar) { sparat.platser = P.veckans(); return sparat; }
@@ -207,7 +229,7 @@
 
   function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
   function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
-  function poang(g) { return g.km + (g.ledtrad ? STRAFF : 0); }
+  function poang(g) { return g.km + (g.namn ? NAMN_STRAFF : 0) + (g.cirkel ? STRAFF : 0); }
   function summa() { return s.gissningar.reduce(function (a, g) { return a + poang(g); }, 0); }
   function medalj(v) { return v <= GULD ? 'guld' : v <= SILVER ? 'silver' : v <= BRONS ? 'brons' : ''; }
   function aktiv() { return s.startad && !s.slut && !s.visar; }
@@ -258,7 +280,7 @@
 
     // Ledtrådens cirkel: platsen ligger någonstans inuti.
     var pl0 = s.platser[s.nr];
-    if (pl0 && s.startad && !s.slut && s.ledtrad) {
+    if (pl0 && s.startad && !s.slut && s.cirkel) {
       var c = P.ledtradsCirkel(pl0);
       ctx.beginPath(); vag(d3.geoCircle().center([c.lon, c.lat]).radius(c.km / 6371 * 180 / Math.PI)());
       ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
@@ -393,8 +415,75 @@
       var p = proj([lon, lat]), r = canvas.getBoundingClientRect();
       return [r.left + p[0], r.top + p[1]];
     },
-    lage: function () { return { lon: glob.lon, lat: glob.lat, k: glob.k }; }
+    lage: function () { return { lon: glob.lon, lat: glob.lat, k: glob.k }; },
+    ovningsplats: function () { return ovning && s && !prov ? s.platser[s.nr] : null; }   // bara i övningen
   };
+
+  // ---- Fotona: huvudbilden i varje sevärdhets engelska Wikipedia-artikel, som telefonen hämtar med ett enda anrop
+  // per omgång. Inga bilder ligger i koden, så veckans sevärdheter förblir hemliga. Går en bild inte att hämta visas
+  // namnet direkt (utan avdrag) och en ikon i stället för fotot.
+  var WIKI_API = 'https://en.wikipedia.org/w/api.php';
+  var BILDER = {};   // wiki -> { src, fil } när den är hämtad, false om den saknas, saknas medan den hämtas
+  function hamtaBilder(platser) {
+    var titlar = platser.map(function (pl) { return pl.wiki; }).filter(function (t) { return t && !(t in BILDER); });
+    if (!titlar.length) return;
+    var klar = false;
+    function saknas() { titlar.forEach(function (t) { if (!(t in BILDER)) BILDER[t] = false; }); }
+    var url = WIKI_API + '?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages' +
+      '&piprop=thumbnail%7Cname&pithumbsize=960&titles=' + encodeURIComponent(titlar.join('|'));
+    var vakt = setTimeout(function () { if (!klar) { klar = true; saknas(); if (s) rita(); } }, 8000);
+    fetch(url).then(function (svar) { return svar.json(); }).then(function (data) {
+      if (klar) return;
+      var q = data.query || {}, namn = {};
+      titlar.forEach(function (t) { namn[t] = t; });
+      (q.normalized || []).concat(q.redirects || []).forEach(function (n) {
+        Object.keys(namn).forEach(function (t) { if (namn[t] === n.from) namn[t] = n.to; });
+      });
+      var sidor = {};
+      (q.pages || []).forEach(function (sida) { sidor[sida.title] = sida; });
+      titlar.forEach(function (t) {
+        var sida = sidor[namn[t]];
+        BILDER[t] = sida && sida.thumbnail ? { src: sida.thumbnail.source, fil: sida.pageimage || '' } : false;
+        if (BILDER[t]) new Image().src = BILDER[t].src;   // hämtas i förväg, så att nästa foto syns direkt
+      });
+    }).catch(saknas).then(function () {
+      if (klar) return;
+      klar = true;
+      clearTimeout(vakt);
+      if (s) rita();
+    });
+  }
+  function bildSaknas(pl) { return BILDER[pl.wiki] === false || bildFel[pl.wiki]; }
+  var bildFel = {}, visadBild = null;
+  $('bild').addEventListener('error', function () { if (visadBild) { bildFel[visadBild] = true; rita(); } });
+  function ritaBild(pl) {
+    var b = BILDER[pl.wiki], img = $('bild');
+    if (visadBild !== pl.wiki) $('foto').classList.remove('hel');
+    if (b && !bildFel[pl.wiki]) {
+      if (img.getAttribute('src') !== b.src) img.src = b.src;
+      img.hidden = false;
+      $('reserv').hidden = true;
+    } else {
+      img.hidden = true;
+      img.removeAttribute('src');
+      $('reserv').hidden = false;
+      $('reserv').textContent = b === undefined ? 'Loading the photo…' : IKON[pl.typ] || '📍';
+      $('reserv').className = 'reserv' + (b === undefined ? ' text' : '');
+    }
+    visadBild = pl.wiki;
+    // Källan syns först i facit (filnamnet kan avslöja platsen).
+    var kalla = $('kalla');
+    kalla.hidden = !(s.visar && b);
+    if (s.visar && b) {
+      kalla.innerHTML = '';
+      kalla.appendChild(document.createTextNode('Photo: '));
+      var a = document.createElement('a');
+      a.href = b.fil ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(b.fil) : 'https://en.wikipedia.org/wiki/' + encodeURIComponent(pl.wiki);
+      a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Wikimedia Commons (photographer and licence)';
+      kalla.appendChild(a);
+    }
+  }
 
   // ---- Spelet ----
   function rita() {
@@ -402,10 +491,11 @@
     $('start').hidden = s.startad || s.slut;
     $('platsen').hidden = !s.startad || s.slut;
     if (pl && s.startad && !s.slut) {
-      $('ikon').textContent = IKON[pl.typ] || '📍';
-      $('platsNamn').textContent = pl.namn;
-      // Landet syns först i facit, medan man letar står bara vad det är för sorts plats.
-      $('platsLand').textContent = s.visar ? pl.land : (TYPTEXT[pl.typ] || '') + (s.ledtrad ? ', somewhere in the circle' : '');
+      ritaBild(pl);
+      // Medan man letar syns bara fotot och sortens plats. Namnet syns med ledtråden (eller om fotot inte går att
+      // hämta), landet först i facit.
+      $('platsNamn').textContent = s.visar || s.namn || bildSaknas(pl) ? pl.namn : 'Where is this?';
+      $('platsLand').textContent = s.visar ? pl.land : (TYPTEXT[pl.typ] || '') + (s.cirkel ? ', somewhere in the circle' : '');
       $('platsKm').textContent = s.visar ? kmText(poang(s.gissningar[s.nr])) : '';
     }
     $('nummer').textContent = s.startad ? Math.min(s.nr + 1, P.ANTAL) + '/' + P.ANTAL : '–';
@@ -415,7 +505,8 @@
     $('ovningsmarke').hidden = !ovning || prov;
     $('satt').hidden = !aktiv();
     $('satt').disabled = !pin;
-    $('ledtrad').hidden = !aktiv() || s.ledtrad;
+    $('ledtrad').hidden = !aktiv() || s.cirkel;
+    $('namnLedtrad').hidden = !aktiv() || s.namn || !pl || bildSaknas(pl);
     $('nasta').hidden = !s.visar || s.slut;
     $('nasta').textContent = s.nr + 1 >= P.ANTAL ? 'See your total' : 'Next place';
     $('meddelande').textContent = aktiv() ? (pin ? 'Tap again to move the pin.' : 'Turn the globe and tap where you think it is.') : s.visar ? avstandText(s.gissningar[s.nr].km) : '';
@@ -429,7 +520,8 @@
 
   function avstandText(v) {
     var pl = s.platser[s.nr];
-    var hint = s.gissningar[s.nr].ledtrad ? ' Plus ' + kmText(STRAFF) + ' for the hint.' : '';
+    var g = s.gissningar[s.nr], extra = (g.namn ? NAMN_STRAFF : 0) + (g.cirkel ? STRAFF : 0);
+    var hint = extra ? ' Plus ' + kmText(extra) + ' for ' + (g.namn && g.cirkel ? 'the hints.' : 'the hint.') : '';
     if (v < 25) return 'Spot on! ' + pl.namn + ' is right there.' + hint;
     return 'You were ' + kmText(v) + ' from ' + pl.namn + '.' + hint;
   }
@@ -446,7 +538,8 @@
     s.platser.forEach(function (pl, i) {
       var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
       a.textContent = (i + 1) + '. ' + pl.namn + ', ' + pl.land;
-      b.textContent = kmText(poang(s.gissningar[i])) + (s.gissningar[i].ledtrad ? ' (hint)' : '');
+      var g = s.gissningar[i];
+      b.textContent = kmText(poang(g)) + (g.namn || g.cirkel ? ' (hint' + (g.namn && g.cirkel ? 's)' : ')') : '');
       li.appendChild(a); li.appendChild(b);
       ul.appendChild(li);
     });
@@ -466,8 +559,9 @@
     if (!aktiv() || !pin) return;
     stoppaKlockan();
     var ll = [pin[1], pin[0]], pl = s.platser[s.nr];
-    s.gissningar[s.nr] = { lat: +ll[0].toFixed(3), lon: +ll[1].toFixed(3), km: P.avstand(ll[0], ll[1], pl.lat, pl.lon), ledtrad: s.ledtrad };
-    s.ledtrad = false;
+    s.gissningar[s.nr] = { lat: +ll[0].toFixed(3), lon: +ll[1].toFixed(3), km: P.avstand(ll[0], ll[1], pl.lat, pl.lon), namn: s.namn, cirkel: s.cirkel };
+    s.namn = false;
+    s.cirkel = false;
     s.visar = true;
     pin = null;
     sparaVeckans();
@@ -476,9 +570,16 @@
     $('nasta').focus();
   }
 
+  function geNamn() {
+    if (!aktiv() || s.namn) return;
+    s.namn = true;
+    sparaVeckans();
+    rita();
+  }
+
   function geLedtrad() {
-    if (!aktiv() || s.ledtrad) return;
-    s.ledtrad = true;
+    if (!aktiv() || s.cirkel) return;
+    s.cirkel = true;
     sparaVeckans();
     var c = P.ledtradsCirkel(s.platser[s.nr]);
     flyttaTill(c.lon, c.lat, 1.6);
@@ -513,6 +614,7 @@
     var platser = P.ovningsomgang(Math.random, forraOvning);
     forraOvning = platser.map(function (p) { return p.namn; });
     s = nyttLage(platser);
+    hamtaBilder(platser);
     s.startad = true;
     pin = null;
     startaKlockan();
@@ -524,6 +626,7 @@
   function tillVeckans() {
     ovning = false;
     s = veckansLage();
+    hamtaBilder(s.platser);
     pin = null;
     glob.k = 1;
     if (s.visar) {
@@ -538,6 +641,8 @@
   $('startKnapp').addEventListener('click', starta);
   $('satt').addEventListener('click', satt);
   $('ledtrad').addEventListener('click', geLedtrad);
+  $('namnLedtrad').addEventListener('click', geNamn);
+  $('bild').addEventListener('click', function () { $('foto').classList.toggle('hel'); });
   $('nasta').addEventListener('click', nasta);
   $('igen').addEventListener('click', nyOvning);
   $('tillVeckans').addEventListener('click', tillVeckans);

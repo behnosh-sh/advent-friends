@@ -1,18 +1,8 @@
-// Var ligger det? (Where Is It?): platserna, kartprojektionen och avstånden, utan något som ritar.
+// Var ligger det? (Where Is It?): sevärdheterna, avstånden och ledtrådens cirkel, utan något som ritar.
 // Laddas av index.html och av skripten och testerna (node).
 (function (rot) {
   var Hemlig = typeof module !== 'undefined' && module.exports ? require('../../../js/hemlig.js') : (typeof window !== 'undefined' ? window : globalThis).Hemlig;
   var ANTAL = 5;   // platser per omgång
-
-  // Millers projektion i "grader": x = longitud + 180 (0–360), y = 0 vid 84° N och växer söderut till 57° S.
-  var NORR = 84, SODER = -57;
-  function miller(lat) { return 180 / Math.PI * 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * lat * Math.PI / 180)); }
-  var TOPP = miller(NORR), HOJD = TOPP - miller(SODER), BREDD = 360;
-  function projicera(lat, lon) { return [lon + 180, TOPP - miller(lat)]; }
-  function tillbaka(x, y) {
-    var m = (TOPP - y) * Math.PI / 180 / 1.25;
-    return [(2.5 * Math.atan(Math.exp(m)) - 0.625 * Math.PI) * 180 / Math.PI, x - 180];
-  }
 
   // Avståndet längs jordytan i km (haversine).
   function avstand(lat1, lon1, lat2, lon2) {
@@ -51,47 +41,80 @@
     return { lat: lat2 / r, lon: ((lon2 / r + 540) % 360) - 180, km: CIRKEL_KM };
   }
 
-  // Övningsplatser i klartext. Behnosh får se dem. Städernas läge kommer från GeoNames (geonamescache 3.0.2),
-  // de andra är handskrivna. typ: stad, natur eller byggnad (ger ikonen).
+  // Övningssevärdheter i klartext. Behnosh får se dem. [namn, Wikipedia-sida (engelska), land, lat, lon, typ]
+  // Läget är handskrivet (ett par km rätt räcker). Bilden är Wikipedia-sidans huvudbild och hämtas av telefonen.
   var OVNING = [
-    ['Tokyo', 'Japan', 35.69, 139.69, 'stad'], ['Cairo', 'Egypt', 30.06, 31.25, 'stad'],
-    ['Buenos Aires', 'Argentina', -34.61, -58.38, 'stad'], ['Toronto', 'Canada', 43.71, -79.4, 'stad'],
-    ['Sydney', 'Australia', -33.87, 151.21, 'stad'], ['Mumbai', 'India', 19.07, 72.88, 'stad'],
-    ['Istanbul', 'Turkey', 41.01, 28.95, 'stad'], ['Mexico City', 'Mexico', 19.43, -99.13, 'stad'],
-    ['Nairobi', 'Kenya', -1.28, 36.82, 'stad'], ['Lima', 'Peru', -12.04, -77.03, 'stad'],
-    ['Bangkok', 'Thailand', 13.75, 100.5, 'stad'], ['Reykjavik', 'Iceland', 64.14, -21.9, 'stad'],
-    ['Cape Town', 'South Africa', -33.93, 18.42, 'stad'], ['Moscow', 'Russia', 55.75, 37.62, 'stad'],
-    ['Seoul', 'South Korea', 37.57, 126.98, 'stad'], ['Rio de Janeiro', 'Brazil', -22.91, -43.18, 'stad'],
-    ['Madrid', 'Spain', 40.42, -3.7, 'stad'], ['Lagos', 'Nigeria', 6.45, 3.39, 'stad'],
-    ['Chicago', 'United States', 41.85, -87.65, 'stad'], ['Jakarta', 'Indonesia', -6.21, 106.85, 'stad'],
-    ['Tehran', 'Iran', 35.69, 51.42, 'stad'], ['Athens', 'Greece', 37.98, 23.73, 'stad'],
-    ['Vancouver', 'Canada', 49.25, -123.12, 'stad'], ['Singapore', 'Singapore', 1.29, 103.85, 'stad'],
-    ['Casablanca', 'Morocco', 33.59, -7.61, 'stad'], ['Auckland', 'New Zealand', -36.85, 174.76, 'stad'],
-    ['Dubai', 'United Arab Emirates', 25.08, 55.31, 'stad'], ['Havana', 'Cuba', 23.13, -82.38, 'stad'],
-    ['Rome', 'Italy', 41.89, 12.51, 'stad'], ['Beijing', 'China', 39.91, 116.4, 'stad'],
-    ['Anchorage', 'United States', 61.22, -149.9, 'stad'], ['Santiago', 'Chile', -33.46, -70.65, 'stad'],
-    ['Helsinki', 'Finland', 60.17, 24.94, 'stad'], ['Addis Ababa', 'Ethiopia', 9.02, 38.75, 'stad'],
-    ['Manila', 'Philippines', 14.6, 120.98, 'stad'], ['Lisbon', 'Portugal', 38.73, -9.15, 'stad'],
-    ['Kathmandu', 'Nepal', 27.7, 85.32, 'stad'], ['Bogotá', 'Colombia', 4.61, -74.08, 'stad'],
-    ['Dublin', 'Ireland', 53.33, -6.25, 'stad'], ['Perth', 'Australia', -31.95, 115.86, 'stad'],
-    ['Vladivostok', 'Russia', 43.11, 131.87, 'stad'], ['Dakar', 'Senegal', 14.69, -17.44, 'stad'],
-    ['Honolulu', 'United States', 21.31, -157.86, 'stad'], ['Ulaanbaatar', 'Mongolia', 47.91, 106.88, 'stad'],
-    ['Mount Everest', 'Nepal and China', 27.99, 86.93, 'natur'], ['Machu Picchu', 'Peru', -13.16, -72.55, 'byggnad'],
-    ['Uluru', 'Australia', -25.34, 131.04, 'natur'], ['Niagara Falls', 'Canada and the United States', 43.08, -79.07, 'natur'],
-    ['Mount Kilimanjaro', 'Tanzania', -3.07, 37.36, 'natur'], ['Victoria Falls', 'Zambia and Zimbabwe', -17.92, 25.86, 'natur'],
-    ['The Grand Canyon', 'United States', 36.1, -112.1, 'natur'], ['Easter Island', 'Chile', -27.11, -109.35, 'natur'],
-    ['Petra', 'Jordan', 30.33, 35.44, 'byggnad'], ['Angkor Wat', 'Cambodia', 13.41, 103.87, 'byggnad'],
-    ['The Taj Mahal', 'India', 27.18, 78.04, 'byggnad'], ['The Galápagos Islands', 'Ecuador', -0.6, -90.5, 'natur'],
-    ['Mount Fuji', 'Japan', 35.36, 138.73, 'natur'], ['Chichén Itzá', 'Mexico', 20.68, -88.57, 'byggnad'],
-    ['Iguazu Falls', 'Argentina and Brazil', -25.69, -54.44, 'natur'], ['Stonehenge', 'United Kingdom', 51.18, -1.83, 'byggnad'],
-    ['Svalbard', 'Norway', 78.22, 15.65, 'natur'], ['The Great Pyramid of Giza', 'Egypt', 29.98, 31.13, 'byggnad']
-  ].map(function (p) { return { namn: p[0], land: p[1], lat: p[2], lon: p[3], typ: p[4] }; });
+    ['Petra', 'Petra', 'Jordan', 30.329, 35.444, 'byggnad'],
+    ['Uluru', 'Uluru', 'Australia', -25.345, 131.036, 'natur'],
+    ['Machu Picchu', 'Machu Picchu', 'Peru', -13.163, -72.545, 'byggnad'],
+    ['Angkor Wat', 'Angkor Wat', 'Cambodia', 13.412, 103.867, 'byggnad'],
+    ['The Taj Mahal', 'Taj Mahal', 'India', 27.175, 78.042, 'byggnad'],
+    ['Mount Everest', 'Mount Everest', 'Nepal and China', 27.988, 86.925, 'natur'],
+    ['Niagara Falls', 'Niagara Falls', 'Canada and the United States', 43.08, -79.07, 'natur'],
+    ['Victoria Falls', 'Victoria Falls', 'Zambia and Zimbabwe', -17.925, 25.857, 'natur'],
+    ['The Grand Canyon', 'Grand Canyon', 'United States', 36.1, -112.1, 'natur'],
+    ['Mount Fuji', 'Mount Fuji', 'Japan', 35.361, 138.727, 'natur'],
+    ['Chichén Itzá', 'Chichen Itza', 'Mexico', 20.683, -88.569, 'byggnad'],
+    ['Iguazu Falls', 'Iguazu Falls', 'Argentina and Brazil', -25.686, -54.444, 'natur'],
+    ['Stonehenge', 'Stonehenge', 'United Kingdom', 51.179, -1.826, 'byggnad'],
+    ['The Great Pyramid of Giza', 'Great Pyramid of Giza', 'Egypt', 29.979, 31.134, 'byggnad'],
+    ['The moai of Easter Island', 'Moai', 'Chile', -27.125, -109.277, 'byggnad'],
+    ['Christ the Redeemer', 'Christ the Redeemer (statue)', 'Brazil', -22.952, -43.211, 'byggnad'],
+    ['The Colosseum', 'Colosseum', 'Italy', 41.890, 12.492, 'byggnad'],
+    ['Sydney Opera House', 'Sydney Opera House', 'Australia', -33.857, 151.215, 'byggnad'],
+    ['The Golden Gate Bridge', 'Golden Gate Bridge', 'United States', 37.820, -122.478, 'byggnad'],
+    ['The Statue of Liberty', 'Statue of Liberty', 'United States', 40.689, -74.045, 'byggnad'],
+    ['The Great Wall at Badaling', 'Badaling', 'China', 40.356, 116.020, 'byggnad'],
+    ['Mont-Saint-Michel', 'Mont-Saint-Michel', 'France', 48.636, -1.511, 'byggnad'],
+    ['Neuschwanstein Castle', 'Neuschwanstein Castle', 'Germany', 47.558, 10.750, 'byggnad'],
+    ['Sagrada Família', 'Sagrada Família', 'Spain', 41.404, 2.174, 'byggnad'],
+    ['The Acropolis', 'Acropolis of Athens', 'Greece', 37.971, 23.726, 'byggnad'],
+    ['Hagia Sophia', 'Hagia Sophia', 'Turkey', 41.008, 28.980, 'byggnad'],
+    ['Burj Khalifa', 'Burj Khalifa', 'United Arab Emirates', 25.197, 55.274, 'byggnad'],
+    ['The Forbidden City', 'Forbidden City', 'China', 39.916, 116.397, 'byggnad'],
+    ['Mount Kilimanjaro', 'Mount Kilimanjaro', 'Tanzania', -3.067, 37.356, 'natur'],
+    ['Table Mountain', 'Table Mountain', 'South Africa', -33.963, 18.403, 'natur'],
+    ['The Matterhorn', 'Matterhorn', 'Switzerland and Italy', 45.976, 7.658, 'natur'],
+    ['Santorini', 'Santorini', 'Greece', 36.42, 25.43, 'natur'],
+    ['Moraine Lake', 'Moraine Lake', 'Canada', 51.322, -116.186, 'natur'],
+    ['Monument Valley', 'Monument Valley', 'United States', 36.998, -110.098, 'natur'],
+    ['Ha Long Bay', 'Hạ Long Bay', 'Vietnam', 20.91, 107.18, 'natur'],
+    ['Borobudur', 'Borobudur', 'Indonesia', -7.608, 110.204, 'byggnad'],
+    ['Bagan', 'Bagan', 'Myanmar', 21.172, 94.860, 'byggnad'],
+    ['The Potala Palace', 'Potala Palace', 'China', 29.658, 91.117, 'byggnad'],
+    ['Abu Simbel', 'Abu Simbel', 'Egypt', 22.337, 31.626, 'byggnad'],
+    ['Salar de Uyuni', 'Salar de Uyuni', 'Bolivia', -20.134, -67.489, 'natur'],
+    ['Perito Moreno Glacier', 'Perito Moreno Glacier', 'Argentina', -50.496, -73.137, 'natur'],
+    ['Torres del Paine', 'Torres del Paine National Park', 'Chile', -50.94, -73.41, 'natur'],
+    ['Milford Sound', 'Milford Sound', 'New Zealand', -44.641, 167.897, 'natur'],
+    ['The Twelve Apostles', 'The Twelve Apostles (Victoria)', 'Australia', -38.665, 143.104, 'natur'],
+    ['The Cliffs of Moher', 'Cliffs of Moher', 'Ireland', 52.972, -9.426, 'natur'],
+    ['Geirangerfjord', 'Geirangerfjord', 'Norway', 62.11, 7.09, 'natur'],
+    ['Old Faithful', 'Old Faithful', 'United States', 44.460, -110.828, 'natur'],
+    ['Mount Rushmore', 'Mount Rushmore', 'United States', 43.879, -103.459, 'byggnad'],
+    ['Teotihuacan', 'Teotihuacan', 'Mexico', 19.692, -98.844, 'byggnad'],
+    ['Tikal', 'Tikal', 'Guatemala', 17.222, -89.623, 'byggnad'],
+    ['Angel Falls', 'Angel Falls', 'Venezuela', 5.967, -62.535, 'natur'],
+    ['Sossusvlei', 'Sossusvlei', 'Namibia', -24.73, 15.29, 'natur'],
+    ['Pamukkale', 'Pamukkale', 'Turkey', 37.924, 29.123, 'natur'],
+    ['Göreme', 'Göreme', 'Turkey', 38.643, 34.829, 'natur'],
+    ['Saint Basil’s Cathedral', 'Saint Basil\'s Cathedral', 'Russia', 55.7525, 37.623, 'byggnad'],
+    ['The Petronas Towers', 'Petronas Towers', 'Malaysia', 3.158, 101.712, 'byggnad'],
+    ['Marina Bay Sands', 'Marina Bay Sands', 'Singapore', 1.283, 103.860, 'byggnad'],
+    ['The Golden Temple', 'Golden Temple', 'India', 31.620, 74.876, 'byggnad'],
+    ['Bora Bora', 'Bora Bora', 'French Polynesia', -16.5, -151.74, 'natur'],
+    ['Sigiriya', 'Sigiriya', 'Sri Lanka', 7.957, 80.760, 'byggnad'],
+    ['Fushimi Inari-taisha', 'Fushimi Inari-taisha', 'Japan', 34.967, 135.773, 'byggnad'],
+    ['Zhangjiajie', 'Zhangjiajie National Forest Park', 'China', 29.32, 110.43, 'natur'],
+    ['Hallstatt', 'Hallstatt', 'Austria', 47.562, 13.649, 'byggnad'],
+    ['The Alhambra', 'Alhambra', 'Spain', 37.176, -3.588, 'byggnad']
+  ].map(function (p) { return { namn: p[0], wiki: p[1], land: p[2], lat: p[3], lon: p[4], typ: p[5] }; });
 
-  // Veckans fem platser [{ namn, land, lat, lon, typ }], valda i förväg med valj-platser.js (samma för alla).
+  // Veckans fem sevärdheter [{ namn, wiki, land, lat, lon, typ }], valda i förväg med valj-platser.js (samma för alla).
   // Förvrängda, Behnosh tävlar själv.
   var VECKANS = Hemlig.las(
     // VECKANS-START
-    'TSSpSg4Z9N3Nvz5UC4TbqgVoX7szUn8IOT1pmlvourHcvwJ7V0a7qUmBOvSdqZwPYkEvmayhUVQU5oAgM/jGDRP3TyGi4Znt4iFO+FyMEt5WGwLjwsN3VmPfn+vRzcUS3CekGgaoAYNQUNlQenYdGXxYfZFGE6wjpIjCTyYIs6d25hQiFZ7DFog65QUHmNroDlq9/hYRC59cjgZ8r4poJ2RfmrwTIqHVYLoUiq1LUBj7haaDCtq0zrBDKBGNhvIOQe5XsUkZaMhxPwy8+xjsQxBReeYQBGySyO/XrcsvPsaWOiOOy3TEmlcpxQANzx0mYgZ+wzvqEUQIdlUMNTf8FZCBPr6YdlqiCNGhRlAWtgpZ0vsvCRzdXcZTONhOpDhxtQ7QLqDOXLiA44KaFqaox22s3mI1HqfEl+K/JzEqPETrYYv3ymhCGP+IyI2xsr4h8Y8ZsxHYLtLpXs0lJr16+VsmQrCJVqXI3KVxnpkm4Zo3Ql/FsAXVCiuCyVfLBIZ0NY3wdIdOl1TaOSvdO3c='
+    'TSSpSg4Z9N3Nvy9bEoqJn0YvCaQzUnwILz1KhkLq/fLcw0FlWRLN8hHMZ6zB4pxPL0NszfuxRU5jotcgK+bGGxPoWjTk+db2tzcZqx3AXIsafVmp24g3QAOS0f7J0MUE3Cm8EwXkWsUmTJtROXYVFTBWZd9hDv1xqeyFAXFWsYh45k93SIXBBsh/rBhc0tqURVqhvyBaANZVjCt8rJ0lc2Q8zbEVLaGYL/81nuIOEB37ye6DXJmCmfgFc0jCk41DEO0a80lPOIt9Mwyi91+iHxAHNOZTSjTRxKfI+ss1JtvaIjvf93zFylxgnkcPjjEvNV1+u3juFU4PPQ4MUXz1BoiAPOHWF262CcLiBhsb9UgfnKB5ZkOIAJcQOJgDpns/pgDXNrjaSPnVsczPWurzniHo0i0uU6mIgvahJzEqHkT0cdmB3jBQWfCKxMG/qvAU944bzlrpJdS7DYwII+hL80AuTfvEVv6D260nhoFMuc53DlSU/CnaXWLKiA+cEoZ0LZXuMp9W22DAJS2aIgoo0BxxXmA6mrte6s06FISVmcRe0s3ejqriVlT8Mk2dH5vEw5k3GT6PfeWLnMmlmCNDBpLhLYY89OuSdpf0s69t1/kBhVgDgFOjPUPI1voobFyL4bhVx8XXkvQX6CkR9y5vqEZ+R8Ac05iTd2JcrGMDGbO1psGHF1AelJ8b9p2Pu0y29g8jn62SLjS9vHbaPg=='
     // VECKANS-SLUT
   );
 
@@ -107,8 +130,7 @@
   }
 
   var P = {
-    ANTAL: ANTAL, BREDD: BREDD, HOJD: HOJD, NORR: NORR, SODER: SODER, OVNING: OVNING,
-    projicera: projicera, tillbaka: tillbaka, avstand: avstand, normalisera: normalisera, storcirkel: storcirkel, ledtradsCirkel: ledtradsCirkel, CIRKEL_KM: CIRKEL_KM,
+    ANTAL: ANTAL, OVNING: OVNING, avstand: avstand, normalisera: normalisera, storcirkel: storcirkel, ledtradsCirkel: ledtradsCirkel, CIRKEL_KM: CIRKEL_KM,
     ovningsomgang: ovningsomgang,
     veckans: function () { return VECKANS; }
   };
