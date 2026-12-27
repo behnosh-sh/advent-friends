@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who Sells What?</title>
+<meta name="theme-color" content="#3A2219">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Startskärmen: reglerna och Start. Inga frågor syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+
+  .fraga h2 { margin: 0 0 2px; font-size: 22px; }
+  .fraga .forklaring { margin: 0 0 10px; font-size: 14px; color: var(--himmel-dampad); }
+
+  /* Exportkartan: en ruta per vara, storleken efter hur mycket landet säljer. Nyanser av kvartalets accent. */
+  .karta { position: relative; height: 250px; margin: 0 0 12px; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.06); }
+  .bit { position: absolute; box-sizing: border-box; padding: 6px 7px; border: 2px solid var(--himmel); overflow: hidden; line-height: 1.15; }
+  .bit b { display: block; font: 600 15px var(--text-typsnitt); }
+  .bit span { display: block; font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums; }
+  .bit.smal span { font-size: 11px; }
+  .bit.pytte b { display: none; }
+
+  .kartaMer { margin: -6px 0 12px; font-size: 13px; color: var(--himmel-dampad); }
+  .vara { display: grid; place-items: center; height: 170px; margin: 0 0 12px; border-radius: 14px; background: rgba(255,255,255,.06); font-size: 96px; line-height: 1; }
+
+  .alternativ { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+  .alternativ .knapp { padding: 14px 8px; font-size: 16px; min-height: 58px; line-height: 1.2; }
+  .alternativ .knapp:disabled { opacity: 1; }
+  .alternativ .knapp.ratt { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .alternativ .knapp.fel { border-color: var(--glod); color: var(--glod); text-decoration: line-through; }
+  .alternativ .knapp.blek { opacity: .45; }
+
+  .svar { margin: 0 0 12px; text-align: center; }
+  .svar .utrop { margin: 0 0 4px; font: 600 20px var(--text-typsnitt); }
+  .svar .utrop.miss { color: var(--glod); }
+  .svar .fakta { margin: 0 0 12px; line-height: 1.4; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .genomgang { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; }
+  .genomgang li { display: flex; gap: 10px; padding: 8px 2px; border-top: 1px solid rgba(255,255,255,.14); }
+  .genomgang .mark { flex: none; width: 22px; text-align: center; }
+  .genomgang .vad { flex: 1; }
+  .genomgang .vad small { display: block; color: var(--himmel-dampad); font-size: 13px; }
+
+  #reglerNere { margin-top: 16px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  .kalla { font-size: 12px; color: var(--himmel-dampad); text-align: center; margin: 8px 0 0; }
+  .kalla a { color: var(--himmel-dampad); }
+  @media (max-width: 360px) { .karta { height: 220px; } .alternativ .knapp { font-size: 15px; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Who Sells What? <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Question</span><b id="nummer">–</b></div>
+    <div><span>Right</span><b id="antalRatt">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Eight questions about what countries sell to the rest of the world. Pick one of four countries.</li>
+        <li><b>Who sells this?</b> You see a country’s six biggest exports. The bigger the box, the more it sells. Which country is it?</li>
+        <li><b>Who sells the most …?</b> Which country exports the most of something, like coffee or toys?</li>
+        <li>You get one try per question. After each answer you see the right one and a fun fact. The clock stops while you read.</li>
+        <li>Most right answers wins. If that’s a tie, the fastest time wins.</li>
+        <li>Gold for 7–8 right, silver for 5–6, bronze for 3–4.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same questions this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <section class="fraga" id="fraga" hidden>
+    <h2 id="fragaRubrik"></h2>
+    <p class="forklaring" id="fragaForklaring"></p>
+    <div class="karta" id="karta" hidden aria-label="Export map"></div>
+    <p class="kartaMer" id="kartaMer" hidden></p>
+    <div class="vara" id="vara" hidden aria-hidden="true"></div>
+    <div class="alternativ" id="alternativ"></div>
+    <div class="svar" id="svar" aria-live="polite" hidden>
+      <p class="utrop" id="utrop"></p>
+      <p class="fakta" id="fakta"></p>
+      <button class="knapp" id="nastaKnapp" type="button">Next question</button>
+    </div>
+  </section>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+    <ul class="genomgang" id="genomgang"></ul>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s quiz</button>
+  </div>
+  <p class="kalla">Data: <a href="https://oec.world/" target="_blank" rel="noopener">OEC</a> (BACI), exports in 2024.</p>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="fragor.js?v=1"></script>
+<script src="who-sells-what.js?v=1"></script>
+<script>
+// Who Sells What?: åtta exportfrågor med fyra länder att välja mellan. Logiken och frågorna ligger i who-sells-what.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var W = window.WhoSellsWhat;
+  var GULD = 7, SILVER = 5, BRONS = 3;   // rätt svar (se README)
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-12-11. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'who-sells-what:' + vecka;
+  var REGLER_SEDDA = 'who-sells-what:regler-sedda';
+  var ovning = false, forraOvning = [];
+  // s = { runda: [index i OVNING] eller null för veckans, svar: [val eller null], steg: frågan som visas,
+  //       visar: true medan svaret på frågan visas, tidFore, start, startad, slut: null | 'klar' }
+  var s, fragor;
+
+  function nyttLage(runda) {
+    var f = runda ? runda.map(function (i) { return W.OVNING[i]; }) : W.veckans();
+    var l = W.nytt(f);
+    return { runda: runda, svar: l.svar, steg: 0, visar: false, tidFore: 0, start: null, startad: false, slut: null };
+  }
+  function fragorFor(lage) { return lage.runda ? lage.runda.map(function (i) { return W.OVNING[i]; }) : W.veckans(); }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && Array.isArray(sparat.svar) && sparat.svar.length === W.ANTAL) { sparat.runda = null; return sparat; }
+    return nyttLage(null);
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(n) { return n >= GULD ? 'guld' : n >= SILVER ? 'silver' : n >= BRONS ? 'brons' : ''; }
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  function ritaKarta(f) {
+    var k = $('karta');
+    k.innerHTML = '';
+    var B = k.clientWidth || 340, H = k.clientHeight || 250;
+    var rutor = W.karta(f.bitar.map(function (b) { return b[1]; }), B, H), dolda = [];
+    f.bitar.forEach(function (bit, i) {
+      var r = rutor[i], el = document.createElement('div');
+      var styrka = Math.max(30, 100 - i * 14);
+      el.className = 'bit' + (r.b < 70 || r.h < 46 ? ' smal' : '');
+      el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; el.style.width = r.b + 'px'; el.style.height = r.h + 'px';
+      el.style.background = 'color-mix(in srgb, var(--accent) ' + styrka + '%, var(--himmel))';
+      el.style.color = styrka >= 72 ? 'var(--accent-text)' : 'var(--himmel-text)';
+      var namn = document.createElement('b'), andel = document.createElement('span');
+      namn.textContent = bit[0];
+      andel.textContent = (bit[1] < 1 ? bit[1].toFixed(1) : Math.round(bit[1])) + '%';
+      el.title = bit[0] + ' ' + andel.textContent;
+      el.appendChild(namn); el.appendChild(andel);
+      k.appendChild(el);
+      // Namnet krymps tills inget ord sticker ut och allt får plats i rutan. Går det inte syns bara procenten.
+      for (var px = 15; px >= 10; px--) {
+        namn.style.fontSize = px + 'px';
+        if (namn.scrollWidth <= namn.clientWidth && el.scrollHeight <= el.clientHeight) break;
+      }
+      if (px < 10) { el.classList.add('pytte'); dolda.push(bit[0] + ' ' + andel.textContent); }
+    });
+    // Namn som inte fick plats i sina rutor står under kartan.
+    $('kartaMer').hidden = !dolda.length;
+    $('kartaMer').textContent = dolda.length ? 'Smallest box' + (dolda.length > 1 ? 'es' : '') + ': ' + dolda.join(', ') : '';
+    k.setAttribute('aria-label', 'Biggest exports: ' + f.bitar.map(function (b) { return b[0] + ' ' + Math.round(b[1]) + '%'; }).join(', '));
+  }
+
+  function ritaFraga() {
+    var visa = s.startad && !s.slut;
+    $('fraga').hidden = !visa;
+    if (!visa) return;
+    var f = fragor[s.steg], svar = s.svar[s.steg];
+    if (f.typ === 'land') {
+      $('fragaRubrik').textContent = 'Who sells this?';
+      $('fragaForklaring').textContent = 'A country’s six biggest exports, as a share of everything it sells abroad.';
+      $('karta').hidden = false; $('vara').hidden = true;
+      ritaKarta(f);
+    } else {
+      $('fragaRubrik').textContent = 'Who sells the most ' + f.vara + '?';
+      $('fragaForklaring').textContent = 'Which of these countries is the world’s biggest exporter?';
+      $('karta').hidden = true; $('kartaMer').hidden = true; $('vara').hidden = false;
+      $('vara').textContent = f.emoji;
+    }
+    var alt = $('alternativ');
+    alt.innerHTML = '';
+    f.alternativ.forEach(function (namn, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'knapp ljus';
+      b.textContent = namn;
+      b.dataset.i = i;
+      if (svar != null) {
+        b.disabled = true;
+        if (i === f.ratt) b.classList.add('ratt');
+        else if (i === svar) b.classList.add('fel');
+        else b.classList.add('blek');
+      }
+      alt.appendChild(b);
+    });
+    $('svar').hidden = svar == null;
+    if (svar != null) {
+      var ratt = svar === f.ratt;
+      $('utrop').textContent = ratt ? 'Right!' : 'Not quite. It’s ' + f.alternativ[f.ratt] + '.';
+      $('utrop').className = 'utrop' + (ratt ? '' : ' miss');
+      $('fakta').textContent = f.fakta;
+      $('nastaKnapp').textContent = s.steg === fragor.length - 1 ? 'See your result' : 'Next question';
+    }
+  }
+
+  // Reglerna står på startskärmen före rundan och fällda längst ner under den.
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.startad && !s.slut;
+    if (fore && ruta.parentNode !== $('start')) { $('start').insertBefore(ruta, $('startKnapp')); }
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function rita() {
+    $('start').hidden = s.startad || !!s.slut;
+    placeraRegler();
+    ritaFraga();
+    $('nummer').textContent = s.startad ? (s.slut ? W.ANTAL : s.steg + 1) + '/' + W.ANTAL : '–';
+    $('antalRatt').textContent = W.antalRatt(fragor, s);
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'Eight questions' : ovning ? 'Practice round' : 'This week’s quiz · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'These are practice questions. Practice rounds don’t count.' :
+      'Everyone gets the same questions this week. Only your first try counts. Practice as much as you like, before or after.';
+    // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
+    $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : (s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var n = W.antalRatt(fragor, s), m = medalj(n);
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All done!';
+    $('slutPoang').textContent = n + ' of ' + W.ANTAL + ' right · ' + tidText(s.tidFore);
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    var lista = $('genomgang');
+    lista.innerHTML = '';
+    fragor.forEach(function (f, i) {
+      var li = document.createElement('li'), ok = s.svar[i] === f.ratt;
+      var mark = document.createElement('span'), vad = document.createElement('span'), liten = document.createElement('small');
+      mark.className = 'mark'; mark.textContent = ok ? '✅' : '❌';
+      vad.className = 'vad';
+      vad.textContent = f.typ === 'land' ? 'Who sells ' + f.bitar[0][0].toLowerCase() + ', ' + f.bitar[1][0].toLowerCase() + ' …? ' + f.alternativ[f.ratt]
+        : f.emoji + ' Most ' + f.vara + ': ' + f.alternativ[f.ratt];
+      liten.textContent = ok ? 'You got it.' : 'You said ' + f.alternativ[s.svar[i]] + '.';
+      vad.appendChild(liten);
+      li.appendChild(mark); li.appendChild(vad);
+      lista.appendChild(li);
+    });
+  }
+
+  function valj(i) {
+    if (!s.startad || s.slut || s.svar[s.steg] != null) return;
+    stoppaKlockan();
+    W.svara(fragor, s, s.steg, i);
+    s.visar = true;
+    sparaVeckans();
+    rita();
+    var el = $('svar');
+    if (el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }
+
+  function nastaFraga() {
+    if (!s.startad || s.slut || s.svar[s.steg] == null) return;
+    s.visar = false;
+    var n = W.nasta(s);
+    if (n == null) {
+      s.slut = 'klar';
+      if (prov) Advent.Prov.runda(W.varde(W.antalRatt(fragor, s), s.tidFore), W.antalRatt(fragor, s) + '/8 · ' + tidText(s.tidFore));
+    } else {
+      s.steg = n;
+      startaKlockan();
+    }
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    s.steg = 0;
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  // Varje runda börjar på startskärmen. Reglerna är öppna tills man har tryckt Start en gång.
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  // ?fragor=a,b,… (index i övningen) ger en bestämd övningsrunda första gången, för test.
+  var valt = /[?&]fragor=([\d,]+)/.exec(location.search);
+  function nyOvning() {
+    ovning = true;
+    var runda;
+    if (valt) { runda = valt[1].split(',').map(Number).filter(function (i) { return i >= 0 && i < W.OVNING.length; }).slice(0, W.ANTAL); valt = null; }
+    if (!runda || runda.length !== W.ANTAL) runda = W.ovningsrunda(Math.random, forraOvning);
+    forraOvning = forraOvning.concat(runda);
+    s = nyttLage(runda);
+    fragor = fragorFor(s);
+    rita();
+    visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    s = veckansLage();
+    fragor = fragorFor(s);
+    // Laddades sidan om medan en fråga stod öppen går klockan vidare därifrån.
+    if (s.startad && !s.slut && s.svar[s.steg] == null) startaKlockan();
+    rita();
+    if (!s.startad) visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  $('alternativ').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) valj(+b.dataset.i);
+  });
+  $('startKnapp').addEventListener('click', starta);
+  $('nastaKnapp').addEventListener('click', nastaFraga);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.fragaruta-bakgrund')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !s || !s.startad || s.slut) return;
+    if (s.svar[s.steg] == null && e.key >= '1' && e.key <= '4') { e.preventDefault(); valj(+e.key - 1); }
+    else if (s.svar[s.steg] != null && e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('button'))) { e.preventDefault(); nastaFraga(); }
+  });
+  window.addEventListener('resize', function () { if (s && s.startad && !s.slut && fragor[s.steg].typ === 'land') ritaKarta(fragor[s.steg]); });
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>

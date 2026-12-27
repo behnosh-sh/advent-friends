@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Closest Relative</title>
+<meta name="theme-color" content="#1A3329">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--glod); color: var(--text); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 8px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+
+  /* Startskärmen: reglerna och Start. Ingen fråga syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+
+  /* Frågan */
+  .fraga { margin: 0 0 14px; text-align: center; }
+  .fraga .nummer { margin: 0 0 6px; font-size: 14px; color: var(--himmel-dampad); }
+  .fraga .bild { font-size: 64px; line-height: 1.1; min-height: 8px; }
+  .fraga h2 { margin: 6px 0 14px; font-size: 22px; line-height: 1.3; }
+  .fraga h2 b { color: var(--accent); }
+  .svar { display: grid; gap: 10px; }
+  .alt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; border-radius: 16px;
+    background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); color: var(--himmel-text);
+    font: 600 20px var(--text-typsnitt); text-align: left; cursor: pointer; touch-action: manipulation; }
+  .alt .e { font-size: 32px; width: 40px; text-align: center; }
+  .alt .e:empty { display: none; }
+  .alt:active:not(:disabled) { transform: scale(.98); }
+  .alt:disabled { cursor: default; }
+  .alt.ratt { background: var(--accent); color: var(--accent-text); box-shadow: none; }
+  .alt.fel { box-shadow: inset 0 0 0 2px var(--glod); color: var(--glod); }
+  .alt.fel .namn { text-decoration: line-through; }
+  .alt.bort { opacity: .45; }
+  .alt .tecken { margin-left: auto; font-size: 22px; }
+  .facit { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.08); text-align: left; }
+  .facit h3 { margin: 0 0 4px; font-size: 18px; }
+  .facit h3.fel { color: var(--glod); }
+  .facit p { margin: 0; line-height: 1.45; }
+  .facit .knapp { width: 100%; margin-top: 12px; font-size: 18px; }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .genomgang { margin: 12px 0 0; padding: 0; list-style: none; text-align: left; font-size: 15px; line-height: 1.4; }
+  .genomgang li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.12); }
+  .genomgang li span:first-child { width: 22px; flex: none; text-align: center; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  #reglerNere { margin-top: 16px; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  @media (max-height: 700px) { .fraga .bild { font-size: 48px; } .alt { min-height: 52px; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Closest Relative <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Right</span><b id="antalRatt">0</b></div>
+    <div><span>Time</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Ten questions. Each one shows an animal and three others.</li>
+        <li>Pick the one that is its closest relative: the one they share the most recent ancestor with. Family trees, not looks!</li>
+        <li>You get one try per question. After each answer you find out why.</li>
+        <li>The clock stops while you read, and starts again with the next question.</li>
+        <li>Most right answers wins. If that’s a tie, the fastest time wins.</li>
+        <li>Gold for 10 right, silver for 8–9, bronze for 6–7.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same questions this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <div class="fraga" id="fraga" hidden>
+    <p class="nummer" id="nummer"></p>
+    <div class="bild" id="bild" aria-hidden="true"></div>
+    <h2 id="fragetext"></h2>
+    <div class="svar" id="svar"></div>
+    <div class="facit" id="facit" hidden>
+      <h3 id="facitRubrik"></h3>
+      <p id="facitText"></p>
+      <button class="knapp" id="nasta" type="button">Next</button>
+    </div>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+    <ul class="genomgang" id="genomgang"></ul>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s questions</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="fragor.js?v=1"></script>
+<script src="slakting.js?v=1"></script>
+<script>
+// Closest Relative: tio frågor om vilket djur som är närmast släkt. Logiken och frågorna ligger i slakting.js.
+(function () {
+  if (/[?&]bara-logik=1/.test(location.search)) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var S = window.Slakting;
+  var GULD = 10, SILVER = 8, BRONS = 6;   // rätt svar (gissade, se README)
+  var prov = Advent.Prov.aktiv;
+
+  // Lördagen som veckan började (telefonens datum), t.ex. 2027-05-15. Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'slakting:' + vecka;
+  var REGLER_SEDDA = 'slakting:regler-sedda';
+  var ovning = false;
+  // s = { fragor: null (veckans) | [index i OVNING], svar: [valt index i q.a, 0 = rätt], tidFore, start, startad, slut }
+  // Frågan som visas är svar.length; har den svar visas förklaringen (läge "facit"), annars väntar den på svar.
+  var s, fragor, visarFacit = false;
+
+  function fragorFor(l) { return l.fragor ? l.fragor.map(function (i) { return S.OVNING[i]; }) : S.veckans(); }
+  function nyttLage(idx) { return { fragor: idx, svar: [], tidFore: 0, start: null, startad: false, slut: false }; }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    if (sparat && Array.isArray(sparat.svar)) return sparat;
+    return nyttLage(null);
+  }
+  function sparaVeckans() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  function forflutet() { return s.tidFore + (s.start ? Math.max(0, Advent.klockaNu() - s.start) : 0); }
+  function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
+  function medalj(n) { return n >= GULD ? 'guld' : n >= SILVER ? 'silver' : n >= BRONS ? 'brons' : ''; }
+  function antalRatt() { return S.ratt(fragor, s.svar); }
+
+  function startaKlockan() { if (!s.start) s.start = Date.now(); }
+  function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
+
+  // Reglerna står på startskärmen före rundan och fällda längst ner under den.
+  function placeraRegler() {
+    var ruta = $('regler'), fore = !s.startad;
+    if (fore && ruta.parentNode !== $('start')) { $('start').insertBefore(ruta, $('startKnapp')); }
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+  }
+
+  function ritaFraga() {
+    var i = s.svar.length - (visarFacit ? 1 : 0), visa = s.startad && !s.slut && i < fragor.length;
+    $('fraga').hidden = !visa;
+    if (!visa) return;
+    var q = fragor[i], valt = visarFacit ? s.svar[i] : null;
+    $('nummer').textContent = 'Question ' + (i + 1) + ' of ' + fragor.length;
+    $('bild').textContent = q.d[1];
+    $('fragetext').innerHTML = '';
+    $('fragetext').append('Who is the closest relative of ');
+    var b = document.createElement('b'); b.textContent = S.med(q.d[0]); $('fragetext').append(b, '?');
+    var c = $('svar');
+    c.innerHTML = '';
+    S.ordning(q).forEach(function (k) {
+      var knapp = document.createElement('button');
+      knapp.type = 'button';
+      knapp.className = 'alt';
+      knapp.dataset.k = k;
+      var e = document.createElement('span'); e.className = 'e'; e.setAttribute('aria-hidden', 'true'); e.textContent = q.a[k][1];
+      var n = document.createElement('span'); n.className = 'namn'; n.textContent = q.a[k][0];
+      knapp.append(e, n);
+      if (valt != null) {
+        knapp.disabled = true;
+        var tecken = document.createElement('span'); tecken.className = 'tecken';
+        if (k === 0) { knapp.classList.add('ratt'); tecken.textContent = '✓'; }
+        else if (k === valt) { knapp.classList.add('fel'); tecken.textContent = '✗'; }
+        else knapp.classList.add('bort');
+        knapp.append(tecken);
+      }
+      c.appendChild(knapp);
+    });
+    $('facit').hidden = valt == null;
+    if (valt != null) {
+      $('facitRubrik').textContent = valt === 0 ? 'Right!' : 'Not quite. It’s the ' + q.a[0][0] + '.';
+      $('facitRubrik').className = valt === 0 ? '' : 'fel';
+      $('facitText').textContent = q.f;
+      $('nasta').textContent = i + 1 < fragor.length ? 'Next question' : 'See your score';
+    }
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var n = antalRatt(), m = medalj(n);
+    $('slutRubrik').textContent = 'All done!';
+    $('slutPoang').textContent = n + ' of ' + fragor.length + ' right · ' + tidText(s.tidFore);
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    var l = $('genomgang');
+    l.innerHTML = '';
+    fragor.forEach(function (q, i) {
+      var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = s.svar[i] === 0 ? '✓' : '✗';
+      b.textContent = q.d[0].charAt(0).toUpperCase() + q.d[0].slice(1) + ' → ' + q.a[0][0];
+      li.append(a, b);
+      l.appendChild(li);
+    });
+  }
+
+  function rita() {
+    $('start').hidden = s.startad;
+    placeraRegler();
+    ritaFraga();
+    ritaSlut();
+    $('antalRatt').textContent = antalRatt();
+    $('tid').textContent = tidText(forflutet());
+    $('under').textContent = prov ? 'Ten questions' : ovning ? 'Practice round' : 'This week’s questions · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning || prov;
+    $('reglerVecka').textContent = ovning ? 'These are practice questions. Practice rounds don’t count.' :
+      'Everyone gets the same questions this week. Only your first try counts. Practice as much as you like, before or after.';
+    // Övning går före och efter veckans omgång, men inte mitt i.
+    $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : (s.startad && !s.slut);
+    $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
+    $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;
+  }
+
+  function svara(k) {
+    if (!s.startad || s.slut || visarFacit) return;
+    stoppaKlockan();
+    s.svar.push(k);
+    visarFacit = true;
+    sparaVeckans();
+    rita();
+    $('facit').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function nasta() {
+    if (!visarFacit) return;
+    visarFacit = false;
+    if (s.svar.length >= fragor.length) {
+      s.slut = true;
+      if (prov) Advent.Prov.runda(S.varde(antalRatt(), s.tidFore), antalRatt() + '/' + fragor.length + ' · ' + tidText(s.tidFore));
+    } else startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  function starta() {
+    if (s.startad) return;
+    s.startad = true;
+    Advent.spara(REGLER_SEDDA, true);
+    startaKlockan();
+    sparaVeckans();
+    rita();
+    window.scrollTo(0, 0);
+  }
+
+  // Efter omladdning: har sista frågan svar men rundan inte är slut visas förklaringen igen (klockan står still).
+  function aterupta() {
+    visarFacit = s.startad && !s.slut && s.svar.length > 0 && !s.start;
+  }
+
+  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+
+  // ?runda=N (1–6) ger en fast övningsrunda, för test.
+  var fast = /[?&]runda=(\d)/.exec(location.search);
+  function nyOvning() {
+    ovning = true;
+    var slump = Math.random;
+    if (fast) { var f = +fast[1] * 9301; slump = function () { f = (f * 9301 + 49297) % 233280; return f / 233280; }; fast = null; }
+    s = nyttLage(S.ovningsRunda(slump));
+    fragor = fragorFor(s);
+    visarFacit = false;
+    rita();
+    visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  function tillVeckans() {
+    ovning = false;
+    s = veckansLage();
+    fragor = fragorFor(s);
+    aterupta();
+    rita();
+    if (!s.startad) visaStart();
+    window.scrollTo(0, 0);
+  }
+
+  $('svar').addEventListener('click', function (e) {
+    var k = e.target.closest('.alt');
+    if (k && !k.disabled) svara(+k.dataset.k);
+  });
+  $('nasta').addEventListener('click', nasta);
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', tillVeckans);
+
+  setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) tillVeckans(); else nyOvning();
+  Advent.pausKlocka({
+    gar: function () { return !!(s && s.start); },
+    flytta: function (ms) { s.start += ms; sparaVeckans(); },
+    nyckel: function () { return ovning ? null : sparNyckel; }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catapult</title>
+<meta name="theme-color" content="#1A3329">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+  .ovning { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text, var(--himmel)); font-size: 14px; vertical-align: middle; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .matare { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .matare div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 6px 4px; text-align: center; }
+  .matare span { display: block; font-size: 14px; color: var(--himmel-dampad); }
+  .matare b { display: block; font: 600 22px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tips { margin: 0 0 8px; min-height: 1.5em; text-align: center; color: var(--himmel-dampad); font-size: 14px; font-weight: 600; }
+
+  /* Startskärmen: reglerna och Start. Inget av tornen syns förrän man trycker Start. */
+  .startskarm { margin: 0 0 16px; }
+  .startskarm .regler { margin: 0 0 14px; }
+  .startskarm .knapp { width: 100%; font-size: 20px; padding: 14px; }
+  #reglerNere { margin-top: 16px; }
+
+  /* Planen från sidan. Tryck var som helst på den för att välja vinkel och sedan kraft. */
+  .bana {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 560px, calc((100svh - 200px) * 3 / 2));
+    margin: 0 auto 12px;
+    aspect-ratio: 3 / 2;
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: pointer;
+  }
+  .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute; left: 10%; right: 10%; top: 22%;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 3cqw 3cqw; border-radius: 18px;
+    background: color-mix(in srgb, var(--himmel) 84%, transparent); color: var(--himmel-text); text-align: center;
+    pointer-events: none; animation: tona .35s ease-out;
+  }
+  .lager b { font: 600 8cqw var(--text-typsnitt); line-height: 1.1; }
+  .lager span { font-size: 4cqw; font-weight: 600; }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .lager { animation: none; } }
+
+  .slut { margin-bottom: 16px; text-align: center; }
+  .slut h2 { margin: 0 0 4px; font-size: 18px; }
+  .slut .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 4px 0; }
+  .slut .info { color: var(--himmel-dampad); font-size: 14px; }
+  .kortet { width: 100%; margin: 10px 0 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .kortet th, .kortet td { padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .kortet th { font-weight: 600; text-align: left; }
+  .kortet td { text-align: center; }
+  .kortet tr:last-child th, .kortet tr:last-child td { border-bottom: 0; font-weight: 600; }
+
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Catapult <span class="ovning" id="ovningsmarke" hidden>Practice</span></h1>
+  <p class="under" id="under"></p>
+
+  <div class="matare">
+    <div><span>Tower</span><b id="tornNr">1 of 3</b></div>
+    <div><span>Lanterns</span><b id="lyktorNere">–</b></div>
+    <div><span>Shots</span><b id="skott">–</b></div>
+    <div><span>Total</span><b id="totalt">0</b></div>
+  </div>
+
+  <div class="startskarm" id="start" hidden>
+    <details class="regler kort" id="regler" open>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>Knock all the lanterns down to the ground or the base. There are three towers, each a little harder.</li>
+        <li>The catapult arm swings up and down. Tap anywhere on the field to pick the angle.</li>
+        <li>Then the power bar fills up and drops. Tap again to shoot.</li>
+        <li>A lantern goes out when it touches the ground or the stone base. The blocks don’t have to fall.</li>
+        <li>Wood is light, stone is heavy. Nothing breaks, but everything can fall.</li>
+        <li>After 8 shots on a tower you move on, and the tower counts as 10.</li>
+        <li>Fewest shots in total wins. Gold for <span class="medalj-guld">5</span> or fewer, silver for <span class="medalj-silver">7</span>, bronze for <span class="medalj-brons">10</span>.</li>
+      </ol>
+      <p class="liten" id="reglerVecka">Everyone gets the same three towers this week. Only your first try counts. Practice as much as you like, before or after.</p>
+    </details>
+    <button class="knapp" id="startKnapp" type="button">Start</button>
+  </div>
+
+  <p class="tips" id="tips" aria-live="polite" hidden></p>
+  <div class="bana" id="bana" hidden>
+    <canvas id="duk" aria-label="The catapult and the tower seen from the side"></canvas>
+    <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
+  </div>
+
+  <div class="slut kort" id="slut" hidden>
+    <h2 id="slutRubrik"></h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <table class="kortet" id="kortet"></table>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div id="reglerNere"></div>
+
+  <div class="knappar">
+    <button class="knapp diskret" id="igen" type="button">Practice</button>
+    <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s towers</button>
+  </div>
+  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : Math.floor(new Date().getMonth() / 3) + 1;
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/prov.js?v=1"></script>
+<script src="../../../js/hemlig.js?v=1"></script>
+<script src="planck.min.js?v=1.4.2"></script>
+<script src="katapulten.js?v=1"></script>
+<script>
+// Catapult: tre torn, färst skott vinner. Fysiken och tornen ligger i katapulten.js.
+(function () {
+  var K = window.Katapulten;
+  var $ = function (id) { return document.getElementById(id); };
+  var GULD = 9, SILVER = 12, BRONS = 16;   // högsta totala antal skott för medaljen (gissade, se README)
+  var prov = Advent.Prov.aktiv;           // Mästarprovet (?prov=1): bara övning, rundorna rapporteras
+  var REGLER_SEDDA = 'katapulten:regler-sedda';
+  document.querySelectorAll('.medalj-guld').forEach(function (e) { e.textContent = GULD; });
+  document.querySelectorAll('.medalj-silver').forEach(function (e) { e.textContent = SILVER; });
+  document.querySelectorAll('.medalj-brons').forEach(function (e) { e.textContent = BRONS; });
+
+  // Lördagen som veckan började (telefonens datum). Veckan räknas lördag–fredag.
+  function veckansLordag(nu) {
+    var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  var vecka = veckansLordag(new Date());
+  var sparNyckel = 'katapulten:' + vecka;
+  var ovning = false;
+
+  // s = { torn: [{ id, niva, fro }], nr, skott: [[[vinkel, kraft], ...] per torn], klar: [true om fällt], startad, slut }
+  // Ett skott läggs in i listan innan det skjuts, så att det körs klart om sidan stängs mitt i.
+  var s, v = null;
+  var fas = 'vila';        // 'vinkel' (armen svänger), 'kraft' (mätaren), 'flyger', 'mellan', 'vila'
+  var fasStart = 0;        // performance.now() när armen eller mätaren började röra sig
+  var vinkel = K.VINKEL_MIN, kraft = 0;
+  var senastSpar = null;   // förra skottets bana, som prickar
+  var senast = 0, overSteg = 0, igang = false;
+
+  function nyttLage(torn) { return { torn: torn, nr: 0, skott: [], klar: [], startad: false, slut: false }; }
+  function veckansLage() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    var ids = K.VECKANS.map(function (t) { return t.id; }).join();
+    if (sparat && sparat.torn && sparat.torn.map(function (t) { return t.id; }).join() === ids) return sparat;
+    return nyttLage(K.VECKANS.slice());
+  }
+  function spara() { if (!ovning) Advent.spara(sparNyckel, s); }
+
+  // Bygger tornet och kör om de skott som redan skjutits (även ett som pågick när sidan stängdes).
+  function laddaTorn() {
+    if (!s.skott[s.nr]) s.skott[s.nr] = [];
+    v = K.aterskapa(K.torn(s.torn[s.nr]), s.skott[s.nr]);
+    senastSpar = null;
+    var n = s.skott[s.nr].length;
+    if (n && (K.fallt(v) || n >= K.MAX_SKOTT)) { tornKlart(true); return; }
+    sikta();
+  }
+
+  function sikta() { fas = 'vinkel'; fasStart = performance.now(); vinkel = K.VINKEL_MIN; kraft = 0; startaLoop(); }
+
+  function efterSkott() {
+    senastSpar = v.spar;
+    var n = s.skott[s.nr].length;
+    if (K.fallt(v) || n >= K.MAX_SKOTT) { tornKlart(false); return; }
+    var nere = K.antalNere(v);
+    if (nere) visaLager(nere + ' of ' + v.lyktor.length + ' down', 'Keep going.', 1100);
+    sikta();
+  }
+
+  function tornKlart(tyst) {
+    var nr = s.nr, n = s.skott[nr].length;
+    s.klar[nr] = K.fallt(v);
+    var sista = nr >= s.torn.length - 1;
+    if (sista) s.slut = true; else s.nr++;
+    spara();
+    if (s.slut && prov && ovning) Advent.Prov.runda(total(), total() + ' shots');
+    if (tyst) { if (!s.slut) laddaTorn(); else fas = 'vila'; uppdatera(); return; }
+    fas = 'mellan';
+    var stor = s.klar[nr] ? (n === 1 ? 'One shot!' : 'Down in ' + n) : 'Out of shots';
+    var text = s.klar[nr] ? 'All lanterns down.' : 'The tower counts as ' + K.STRAFF + '.';
+    visaLager(stor, text, 1800);
+    uppdatera();
+    setTimeout(function () {
+      if (!s.slut) { laddaTorn(); visaTornNamn(); }
+      else { fas = 'vila'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      rita(); uppdatera();
+    }, 1800);
+  }
+
+  function visaTornNamn() {
+    if (fas !== 'vinkel') return;
+    visaLager('Tower ' + (s.nr + 1), K.namn(s.torn[s.nr].niva), 1100);
+  }
+
+  // ---------- Ritning ----------
+  var duk = $('duk'), ctx = duk.getContext('2d'), bana = $('bana');
+  var bredd = 0, hojd = 0, skala = 1, dpr = 1;
+  function storlek() {
+    var r = bana.getBoundingClientRect();
+    if (!r.width) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    bredd = r.width; hojd = r.height;
+    duk.width = Math.round(bredd * dpr); duk.height = Math.round(hojd * dpr);
+    skala = bredd / K.BREDD;
+    rita();
+  }
+  var MARK = 0.45;  // marken ritas så här tjock under y = 0, och hela världen lyfts lika mycket
+  function X(x) { return x * skala; }
+  function Y(y) { return hojd - (y + MARK) * skala; }
+
+  function accent() { return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F4B6C2'; }
+
+  function ritaMark() {
+    var g = ctx.createLinearGradient(0, Y(0), 0, hojd);
+    g.addColorStop(0, '#5E8C4E'); g.addColorStop(0.25, '#4A7340'); g.addColorStop(1, '#3B5A33');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, Y(0), bredd, hojd - Y(0));
+  }
+
+  function ritaSockel() {
+    if (v.def.mur) ritaFast(v.def.mur);
+    if (v.def.sockel) ritaFast(v.def.sockel);
+  }
+  function ritaFast(so) {
+    ctx.fillStyle = '#6E6258';
+    ctx.fillRect(X(so[0]), Y(so[2]), X(so[1]), X(so[2]));
+    ctx.strokeStyle = '#4A413A';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(X(so[0]) + 1, Y(so[2]) + 1, X(so[1]) - 2, X(so[2]) - 2);
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.fillRect(X(so[0]), Y(so[2]), X(so[1]), X(0.12));
+  }
+
+  function lada(k, fyll, kant, ljus) {
+    var p = k.b.getPosition(), a = k.b.getAngle(), w = X(k.bredd), h = X(k.hojd);
+    ctx.save();
+    ctx.translate(X(p.x), Y(p.y));
+    ctx.rotate(-a);
+    ctx.fillStyle = fyll;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.fillStyle = ljus;
+    ctx.fillRect(-w / 2, -h / 2, w, Math.max(2, h * 0.12));
+    ctx.strokeStyle = kant;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-w / 2 + 0.75, -h / 2 + 0.75, w - 1.5, h - 1.5);
+    ctx.restore();
+  }
+
+  function ritaKlossar() {
+    v.kroppar.forEach(function (k) {
+      if (k.typ === 's') lada(k, '#9AA3AD', '#5D6670', 'rgba(255,255,255,.22)');
+      else lada(k, '#C68E57', '#7A4E33', 'rgba(255,236,200,.35)');
+    });
+  }
+
+  function ritaLyktor() {
+    v.lyktor.forEach(function (l) {
+      if (l.ute) return;
+      var p = l.b.getPosition(), a = l.b.getAngle(), w = X(K.LYKTA_B), h = X(K.LYKTA_H), ner = K.nere(l);
+      ctx.save();
+      ctx.translate(X(p.x), Y(p.y));
+      ctx.rotate(-a);
+      if (!ner) {
+        var g = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 1.6);
+        g.addColorStop(0, 'rgba(255,214,107,.55)'); g.addColorStop(1, 'rgba(255,214,107,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, w * 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = ner ? '#7A4448' : '#E5484D';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w / 2, h * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = ner ? '#4A3A30' : '#3A2A20';
+      ctx.fillRect(-w * 0.3, -h / 2, w * 0.6, h * 0.12);
+      ctx.fillRect(-w * 0.3, h / 2 - h * 0.12, w * 0.6, h * 0.12);
+      ctx.strokeStyle = ner ? 'rgba(255,255,255,.12)' : 'rgba(255,214,107,.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, -h * 0.38); ctx.lineTo(0, h * 0.38); ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function ritaKatapult() {
+    var nav = K.NAV;
+    // Ramen.
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#7A4E33';
+    ctx.lineWidth = X(0.18);
+    ctx.beginPath();
+    ctx.moveTo(X(0.3), Y(0.08)); ctx.lineTo(X(1.9), Y(0.08));
+    ctx.moveTo(X(0.55), Y(0.08)); ctx.lineTo(X(nav.x), Y(nav.y));
+    ctx.moveTo(X(1.6), Y(0.08)); ctx.lineTo(X(nav.x), Y(nav.y));
+    ctx.stroke();
+    // Hjulen.
+    [0.55, 1.6].forEach(function (hx) {
+      ctx.beginPath(); ctx.arc(X(hx), Y(0.08), X(0.22), 0, Math.PI * 2);
+      ctx.fillStyle = '#5E3A24'; ctx.fill();
+    });
+    // Armen pekar åt det håll stenen ska.
+    var a = vinkel * Math.PI / 180, sp = K.spets(vinkel), ex = sp.x, ey = sp.y;
+    ctx.strokeStyle = '#C68E57';
+    ctx.lineWidth = X(0.16);
+    ctx.beginPath(); ctx.moveTo(X(nav.x - Math.cos(a) * 0.3), Y(nav.y - Math.sin(a) * 0.3)); ctx.lineTo(X(ex), Y(ey)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(nav.x), Y(nav.y), X(0.1), 0, Math.PI * 2);
+    ctx.fillStyle = '#3A2A20'; ctx.fill();
+    // Skålen med stenen när den väntar.
+    if (fas === 'vinkel' || fas === 'kraft') {
+      ctx.beginPath(); ctx.arc(X(ex), Y(ey), X(K.STEN_R), 0, Math.PI * 2);
+      ctx.fillStyle = '#8E8E8E'; ctx.fill();
+      ctx.strokeStyle = '#5A5A5A'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function ritaSikte() {
+    if (fas !== 'vinkel' && fas !== 'kraft') return;
+    var a = vinkel * Math.PI / 180, l = 1.2 + (fas === 'kraft' ? kraft * 2.2 : 0.6);
+    var sp = K.spets(vinkel), x0 = sp.x, y0 = sp.y;
+    ctx.save();
+    ctx.setLineDash([X(0.1), X(0.16)]);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = X(0.07);
+    ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.lineTo(X(x0 + Math.cos(a) * l), Y(y0 + Math.sin(a) * l)); ctx.stroke();
+    ctx.restore();
+    // Kraftmätaren nere till vänster om katapulten.
+    if (fas === 'kraft') {
+      var mx = X(2.4), mb = Y(0.3), mh = X(3.2), mw = X(0.35);
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillRect(mx, mb - mh, mw, mh);
+      ctx.fillStyle = accent();
+      ctx.fillRect(mx, mb - mh * kraft, mw, mh * kraft);
+      ctx.strokeStyle = 'rgba(255,255,255,.6)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx + 0.75, mb - mh + 0.75, mw - 1.5, mh - 1.5);
+    }
+  }
+
+  function ritaSpar(spar, farg) {
+    if (!spar) return;
+    ctx.fillStyle = farg;
+    for (var i = 0; i < spar.length; i += 2) {
+      ctx.beginPath(); ctx.arc(X(spar[i][0]), Y(spar[i][1]), Math.max(1.2, X(0.045)), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function ritaSten() {
+    if (!v.sten) return;
+    var p = v.sten.getPosition();
+    if (p.y > K.HOJD - MARK + K.STEN_R) {
+      // Över kanten: en liten pil där den är.
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      ctx.beginPath(); ctx.moveTo(X(p.x), 3); ctx.lineTo(X(p.x) - 6, 13); ctx.lineTo(X(p.x) + 6, 13); ctx.closePath(); ctx.fill();
+      return;
+    }
+    ctx.save();
+    ctx.translate(X(p.x), Y(p.y));
+    ctx.rotate(-v.sten.getAngle());
+    ctx.beginPath(); ctx.arc(0, 0, X(K.STEN_R), 0, Math.PI * 2);
+    ctx.fillStyle = '#8E8E8E'; ctx.fill();
+    ctx.strokeStyle = '#5A5A5A'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.beginPath(); ctx.arc(-X(0.08), -X(0.08), X(0.09), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function rita() {
+    if (!bredd || !v) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, bredd, hojd);
+    ritaMark();
+    ritaSockel();
+    ritaSpar(senastSpar, 'rgba(255,255,255,.28)');
+    if (fas === 'flyger') ritaSpar(v.spar, 'rgba(255,255,255,.5)');
+    ritaKlossar();
+    ritaLyktor();
+    ritaKatapult();
+    ritaSikte();
+    ritaSten();
+  }
+
+  // ---------- Text och knappar ----------
+  function medalj(n) { return n <= GULD ? 'guld' : n <= SILVER ? 'silver' : n <= BRONS ? 'brons' : ''; }
+  function total() {
+    var n = 0;
+    for (var i = 0; i < s.skott.length; i++) {
+      if (!s.skott[i]) continue;
+      var klart = i < s.nr || s.slut;
+      n += klart ? K.tornPoang(s.skott[i].length, s.klar[i]) : s.skott[i].length;
+    }
+    return n;
+  }
+
+  function uppdatera() {
+    var spelar = s.startad && !s.slut;
+    var fore = !s.startad && !s.slut;
+    $('start').hidden = !fore;
+    var ruta = $('regler');
+    if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
+    if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
+    $('reglerVecka').textContent = ovning ? 'These are practice towers. Practice rounds don’t count.' :
+      'Everyone gets the same three towers this week. Only your first try counts. Practice as much as you like, before or after.';
+    $('bana').hidden = !spelar;
+    $('tips').hidden = !spelar;
+    $('tornNr').textContent = (Math.min(s.nr, s.torn.length - 1) + 1) + ' of ' + s.torn.length;
+    $('lyktorNere').textContent = spelar && v ? K.antalNere(v) + ' / ' + v.lyktor.length : '–';
+    $('skott').textContent = spelar ? (s.skott[s.nr] || []).length + ' / ' + K.MAX_SKOTT : '–';
+    $('totalt').textContent = total();
+    $('under').textContent = ovning ? 'Practice round' : 'This week’s towers · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('ovningsmarke').hidden = !ovning;
+    $('tips').textContent = !spelar ? '' : fas === 'vinkel' ? 'Angle ' + Math.round(vinkel) + '°. Tap to pick the angle.' :
+      fas === 'kraft' ? 'Power ' + Math.round(kraft * 100) + '%. Tap to shoot.' : '';
+    $('igen').hidden = !ovning && s.startad && !s.slut;
+    $('igen').textContent = ovning && s.slut ? 'Practice again' : ovning ? 'New practice towers' : 'Practice';
+    $('tillVeckans').hidden = !ovning || !Hemlig.vecka || prov;
+    ritaSlut();
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    if (!s.slut) return;
+    var n = total(), m = medalj(n);
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three towers done';
+    $('slutPoang').textContent = n + ' shots';
+    $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+    var rader = '<tr><th>Tower</th><th style="text-align:center">Shots</th></tr>';
+    s.torn.forEach(function (t, i) {
+      var antal = (s.skott[i] || []).length;
+      rader += '<tr><td style="text-align:left">' + (i + 1) + '. ' + K.namn(t.niva) + '</td><td>' +
+        K.tornPoang(antal, s.klar[i]) + (s.klar[i] ? '' : ' (out of shots)') + '</td></tr>';
+    });
+    rader += '<tr><th>Total</th><td>' + n + '</td></tr>';
+    $('kortet').innerHTML = rader;
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+  }
+
+  function visaLager(stor, text, ms) {
+    $('lagerStor').textContent = stor;
+    $('lagerText').textContent = text || '';
+    $('lager').hidden = false;
+    clearTimeout(visaLager.t);
+    visaLager.t = setTimeout(function () { $('lager').hidden = true; }, ms || 1300);
+  }
+
+  // ---------- Skjuta ----------
+  function tryck() {
+    if (!s.startad || s.slut) return;
+    var nu = performance.now();
+    if (fas === 'vinkel') {
+      vinkel = K.vinkelVid((nu - fasStart) / 1000);
+      fas = 'kraft'; fasStart = nu; kraft = 0;
+    } else if (fas === 'kraft') {
+      kraft = K.kraftVid((nu - fasStart) / 1000);
+      var sk = [Math.round(vinkel * 100) / 100, Math.round(kraft * 1000) / 1000];
+      s.skott[s.nr].push(sk);
+      spara();
+      $('lager').hidden = true;
+      K.skjut(v, sk[0], sk[1]);
+      fas = 'flyger';
+      overSteg = 0;
+    }
+    rita(); uppdatera();
+  }
+
+  function gang(nu) {
+    if (!s.startad || s.slut) { igang = false; return; }
+    requestAnimationFrame(gang);
+    var dt = Math.min(0.1, (nu - senast) / 1000);
+    senast = nu;
+    if (fas === 'vinkel') vinkel = K.vinkelVid((nu - fasStart) / 1000);
+    else if (fas === 'kraft') kraft = K.kraftVid((nu - fasStart) / 1000);
+    else if (fas === 'flyger') {
+      overSteg += dt / K.STEG;
+      while (overSteg >= 1) {
+        overSteg--;
+        if (K.steg(v)) { efterSkott(); break; }
+      }
+    }
+    rita();
+    uppdatera();
+  }
+  function startaLoop() {
+    if (igang) return;
+    igang = true;
+    senast = performance.now(); overSteg = 0;
+    requestAnimationFrame(gang);
+  }
+
+  bana.addEventListener('pointerdown', function (e) { e.preventDefault(); tryck(); });
+  bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && (e.target.closest('.fragaruta-bakgrund') || e.target.closest('button, summary'))) return;
+    if (e.key === ' ' || e.key === 'Enter') { if (s.startad && !s.slut) { e.preventDefault(); tryck(); } }
+  });
+
+  function borja(lage, ov) {
+    fas = 'vila'; v = null; senastSpar = null;
+    $('lager').hidden = true;
+    ovning = ov;
+    s = lage;
+    $('regler').open = !Advent.lasa(REGLER_SEDDA, false);
+    if (s.startad && !s.slut) laddaTorn();
+    else if (s.slut) v = null;
+    uppdatera();
+    storlek();
+    window.scrollTo(0, 0);
+  }
+  function starta() {
+    Advent.spara(REGLER_SEDDA, true);
+    s.startad = true;
+    spara();
+    uppdatera();
+    laddaTorn();
+    uppdatera();
+    storlek();
+    visaTornNamn();
+  }
+  function nyOvning() { borja(nyttLage(K.ovningsRunda(Advent.nySlump())), true); }
+  $('startKnapp').addEventListener('click', starta);
+  $('igen').addEventListener('click', nyOvning);
+  $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
+
+  // Läsbart läge för testerna (vanner/vecka/katapulten/tester/).
+  window.__kp = function () {
+    return { fas: fas, nr: s.nr, slut: s.slut, startad: s.startad, ovning: ovning, skott: JSON.parse(JSON.stringify(s.skott)),
+      klar: s.klar.slice(), nere: v ? K.antalNere(v) : null, lyktor: v ? v.lyktor.length : null, total: total() };
+  };
+  window.__kpSkjut = function (vk, kr) {   // testerna skjuter med exakta värden i stället för att trycka i tid
+    if (fas !== 'vinkel') return false;
+    fas = 'kraft'; vinkel = vk; fasStart = performance.now() - kr * K.KRAFT_TID * 1000;
+    tryck();
+    return true;
+  };
+
+  // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) borja(veckansLage(), false); else nyOvning();
+  // Lämnar man sidan medan armen eller mätaren rör sig visas pausrutan, och efter Fortsätt börjar armen om.
+  Advent.pausKlocka({
+    gar: function () { return fas === 'vinkel' || fas === 'kraft'; },
+    flytta: function () { sikta(); },
+    nyckel: function () { return null; }
+  });
+  window.addEventListener('resize', storlek);
+  if (window.ResizeObserver) new ResizeObserver(storlek).observe(bana);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(rita);
+})();
+</script>
+</body>
+</html>

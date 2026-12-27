@@ -1,0 +1,41 @@
+# Closest Relative / Närmaste släkting (vännernas veckokalender 2027, Q2, lördag 15 maj)
+
+Eget djurspel som ersätter länkveckan Metazooa (Metazooa har inget arkiv, så alla kan inte få samma djur hela veckan).
+Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
+Planen: projektmappen `vanner/vecka/narmaste-slakting-plan.md`.
+
+- Tio frågor: "Who is the closest relative of the hippo?" med tre svar. Rätt svar är djuret med den närmaste
+  gemensamma förfadern (släktträdet, inte utseendet). Ett försök per fråga, sedan rätt/fel och en mening om varför.
+- Klockan går bara medan en fråga väntar på svar. Den står still medan förklaringen visas och startar med nästa fråga.
+- Flest rätt vinner, sedan lägst tid. Jämförbart värde `Slakting.varde`: (10 − rätt)·100000 + tiondelar.
+- Medaljer (gissade): guld 10 rätt, silver 8–9, brons 6–7. Ändras i `GULD`, `SILVER`, `BRONS`.
+- Svarens ordning bestäms av frågan (`Slakting.ordning`), så alla ser samma ordning.
+- Startskärm med reglerna och Start, som de andra veckospelen. Reglerna är öppna tills man tryckt Start en gång
+  (`friends:slakting:regler-sedda`).
+- Klockan pausas när man lämnar sidan (`Advent.pausKlocka`).
+- Övning: tio slumpade frågor ur `fragor.js` (65 st), före och efter veckans omgång, inte mitt i. `?runda=N` (1–6) ger
+  en fast övningsrunda, för test.
+- Sparas i telefonen med prefixet `friends:` (`slakting:<lördagens datum>`) efter varje svar. Omladdning fortsätter där
+  man var, också mitt i en förklaring.
+- Fungerar i Mästarprovet (`?prov=1` i en ram) och med kvartalets tema (`?kvartal=1–4`, bara `--himmel`/`--accent`).
+- Testerna ligger i projektmappen `vanner/vecka/narmaste-slakting/tester/` (`node e2e.js` från repots rot).
+
+## Frågorna
+
+Varje djur har en släktlinje (t.ex. `…>Laurasiatheria>Artiodactyla>Cetruminantia>Whippomorpha>Hippopotamidae`) med
+bara grupper som forskarna är eniga om. Osäkra grupper är utelämnade, så att en osäker fråga blir oavgjord i
+kontrollen i stället för fel. `Slakting.giltig(fråga)` kräver att rätt svar delar en djupare grupp med frågans djur
+än båda de andra. Alla frågor, också veckans, kontrolleras av testerna.
+
+    node vecka/spel/narmaste-slakting/valj-fragor.js bank.js
+
+`valj-fragor.js` läser hela frågebanken (75 frågor, utanför repot), skriver övningsfrågorna i `fragor.js` och väljer
+veckans tio (4 däggdjur, 2 fåglar/kräldjur, 1 fisk/groddjur, 3 ryggradslösa) med en hemlig slump. Frågorna i planen
+(flodhäst, höna, elefant) var bara övning. Banken raderades efteråt (2026-12-26), så inte heller Claude vet vilka
+tio det blev. Vill man ändra övningsfrågor görs det direkt i `fragor.js`.
+
+## Hemligt
+
+Veckans frågor står förvrängda i `VECKANS` (`Hemlig.las`, `js/hemlig.js`), och provsidan öppnar övningen. Veckans
+omgång nås bara med `?vecka=1`. Behnosh tävlar själv: skicka henne aldrig en länk med `?vecka=1`, och visa bara
+övningsfrågor på skärmdumpar. `S.veckans()` i node ger tillbaka frågorna om de behöver kontrolleras, men skriv inte ut dem.
