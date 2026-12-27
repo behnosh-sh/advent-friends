@@ -115,6 +115,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <p class="tips" id="tips" aria-live="polite" hidden></p>
   <div class="hav" id="hav" role="grid" aria-label="The sea, 10 by 10 squares" hidden></div>
@@ -162,6 +163,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="sanka-skepp.js?v=2"></script>
 <script>
@@ -176,7 +180,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('sanka-skepp') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'sanka-skepp:' + vecka;
   var ovning = false;
 
@@ -272,13 +276,14 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     var n = L.skott, m = medalj(n);
     $('slutRubrik').textContent = ovning ? 'Practice done' : 'The whole fleet is sunk';
     $('slutPoang').textContent = n + ' shots';
     $('slutText').textContent = Math.round(L.traffar / n * 100) + '% of your shots were hits. ' +
       (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
-    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : '';
   }
 
   function tips(text) { $('tips').textContent = text; }
@@ -295,7 +300,9 @@
     senaste = i;
     L = S.lage(skepp, s.skott);
     if (L.klar) s.slut = true;
+    if (L.klar && !ovning) s.resultat = { status: 'klar', varde: L.skott, medalj: medalj(L.skott), text: L.skott + ' shots' };
     spara();
+    if (L.klar && !ovning && koppling) koppling.klar();
     if (u === 'miss') tips(S.namn(i) + ': miss.');
     else if (u === 'traff') tips(S.namn(i) + ': hit!');
     else {
@@ -341,6 +348,9 @@
       ruta: L.ruta.slice(), skepp: ovning ? skepp.map(function (x) { return S.rutor(x); }) : null };
   };
 
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Sink the Fleet', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
   if (Hemlig.vecka) borja(veckansLage(), false); else borja(nyttLage(Math.floor(Math.random() * 4294967296)), true);
 })();

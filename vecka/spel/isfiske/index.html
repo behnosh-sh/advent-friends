@@ -107,6 +107,7 @@
     <table class="forsoken" id="forsoken"></table>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
@@ -156,6 +157,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="isfiske.js?v=1"></script>
 <script>
 // Ice Fishing: 30 sekunder, släpp kroken i rätt ögonblick. Logiken ligger i isfiske.js.
@@ -179,7 +183,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('isfiske') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'isfiske:' + vecka;
 
   // s = { fiskar, forsok: [resultat], pagaende: null | { tryck: [steg], n } }
@@ -200,7 +204,15 @@
   }
   function spara() {
     if (ovning) return;
-    Advent.spara(sparNyckel, { forsok: s.forsok, pagaende: s.pagaende });
+    var g = Advent.lasa(sparNyckel, null) || {};
+    if (allaKlara() && !g.resultat) {
+      // Flest fiskar, vid lika tyngst: (1000 − fiskar)·100000 + (99999 − hekto·10). Lägre är bättre.
+      var b = I.basta(s.forsok);
+      g.resultat = { status: 'klar', varde: (1000 - b.fiskar) * 100000 + (99999 - Math.min(99999, Math.round(b.vikt * 100))),
+        medalj: '', text: fiskText(b.fiskar) + ' · ' + kg(b.vikt) };
+    }
+    Advent.spara(sparNyckel, { forsok: s.forsok, pagaende: s.pagaende, resultat: g.resultat, skickad: g.skickad });
+    if (g.resultat && koppling) koppling.klar();
   }
   // Ett försök som pågick när sidan stängdes räknas som slut där (med trycken fram till dess).
   function avslutaPagaende() {
@@ -486,6 +498,7 @@
   function ritaSlut() {
     var visa = !f && s.forsok.length > 0 && (ovning || allaKlara());
     $('slut').hidden = !visa;
+    $('veckotavla').hidden = !(koppling && !ovning && visa);
     if (!visa) return;
     var b = ovning ? s.forsok[s.forsok.length - 1] : I.basta(s.forsok);
     $('slutRubrik').textContent = ovning ? 'Practice done' : 'All ' + I.FORSOK + ' attempts done';
@@ -503,7 +516,7 @@
       t.appendChild(tr);
     });
     $('slutInfo').textContent = (b.stovlar ? b.stovlar + (b.stovlar === 1 ? ' boot' : ' boots') + ' on the hook. ' : '') +
-      (ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.');
+      (ovning ? 'Practice rounds don’t count.' : '');
   }
 
   function visaLager(stor, text, ms) {
@@ -620,6 +633,9 @@
   });
 
   lasFarger();
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = true ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Ice Fishing', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   borja(veckansLage(), false);
   window.addEventListener('resize', storlek);
   if (window.ResizeObserver) new ResizeObserver(storlek).observe(sjoEl);

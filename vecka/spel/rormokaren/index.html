@@ -135,6 +135,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
@@ -154,7 +155,7 @@
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s boards</button>
   </div>
-  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+  <p class="liten" id="testsida" hidden></p>
 </main>
 
 <script>
@@ -180,6 +181,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="rormokaren.js?v=1"></script>
 <script>
@@ -198,7 +202,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('rormokaren') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'rormokaren:' + vecka;
   var prov = Advent.Prov.aktiv;
   var ovning = false;
@@ -317,6 +321,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     if (s.slut === 'gavupp') {
       $('slutRubrik').textContent = ovning ? 'Here’s a solution' : 'You gave up';
@@ -328,7 +333,7 @@
     $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three boards done';
     $('slutPoang').textContent = tidExakt(s.tidFore);
     $('slutText').textContent = 'Boards: ' + s.tider.map(tidExakt).join(' + ') + '. ' + summa(s.tryck) + ' taps.';
-    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : '';
   }
 
   // ===== Klockan =====
@@ -354,11 +359,13 @@
       if (s.nr === BANOR - 1) {
         s.slut = 'klar';
         if (prov) Advent.Prov.runda(Math.floor(s.tidFore / 100), tidExakt(s.tidFore));
+        if (!ovning) s.resultat = { status: 'klar', varde: Math.floor(s.tidFore / 100), medalj: '', text: tidExakt(s.tidFore) };
       } else s.mellan = true;
       setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
     }
     sparaVeckans();
     rita();
+    if (s.slut === 'klar' && !ovning && koppling) koppling.klar();
   }
   $('bana').addEventListener('click', function (e) {
     var b = e.target.closest('.ruta');
@@ -401,8 +408,10 @@
     stoppaKlockan();
     s.mellan = false;
     s.slut = 'gavupp';
+    if (!ovning) s.resultat = { status: 'gav upp', varde: 0, medalj: '', text: '' };
     if (!bana) laddaBana();
     visaLosning();
+    if (!ovning && koppling) koppling.klar();
   }
 
   function nyOvning() {
@@ -437,6 +446,9 @@
   // För testerna: banan som visas just nu.
   window.RormokarenSida = { bana: function () { return bana; } };
 
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = !prov ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'The Plumber', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (prov) { $('testsida').hidden = true; nyOvning(); } else tillVeckans();
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
