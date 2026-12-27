@@ -157,6 +157,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="reglerNere"></div>
 
@@ -165,7 +166,7 @@
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s word</button>
   </div>
-  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+  <p class="liten" id="testsida" hidden></p>
 </main>
 <script>
 // Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
@@ -190,6 +191,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="../../../spel/wordle/ord.js?v=2"></script>
@@ -212,7 +216,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('wordle') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'wordle:' + vecka;
 
   function tidText(ms) { return Advent.formateraTid(Math.floor(ms / 1000)); }
@@ -340,9 +344,10 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     var ORD = ord.toUpperCase();
-    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : '';
     if (s.slut === 'gavupp' || s.slut === 'visad') {
       $('slutRubrik').textContent = ovning ? 'Here’s the answer' : 'You gave up';
       $('slutPoang').textContent = ORD;
@@ -372,9 +377,16 @@
     if (s.start) { s.tidKlar += Date.now() - s.start; s.start = null; }
     stoppaKlockan();
     s.slut = orsak;
+    // Färst gissningar, vid lika snabbast (W.varde, som i december). Missat ord = 7, ge upp sist.
+    if (!ovning) {
+      var n = orsak === 'klar' ? s.gissningar.length : orsak === 'miss' ? W.MISS : 0;
+      s.resultat = n ? { status: 'klar', varde: W.varde(n, s.tidKlar), medalj: orsak === 'klar' ? W.medalj(n) : '',
+        text: (n === W.MISS ? 'X' : n) + '/' + MAX + ' · ' + tidText(s.tidKlar) } : { status: 'gav upp', varde: 0, medalj: '', text: '' };
+    }
     nollstall();
     spara();
     rita();
+    if (!ovning && koppling) koppling.klar();
     if (prov) {
       var n = orsak === 'klar' ? s.gissningar.length : orsak === 'miss' ? W.MISS : 0;
       if (n) Advent.Prov.runda(W.varde(n, s.tidKlar), (n === W.MISS ? 'X' : n) + '/' + MAX + ' · ' + tidText(s.tidKlar));
@@ -503,6 +515,9 @@
   };
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = !prov && Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Wordle', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) borja(veckansLage(), false); else nyOvning();
   // Klockan står still medan man är borta från sidan, och brädet döljs (js/gemensam.js).
   Advent.pausKlocka({

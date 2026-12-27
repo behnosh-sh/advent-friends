@@ -115,6 +115,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
@@ -161,6 +162,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="curling.js?v=1"></script>
 <script>
 // Curling: 8 egna stenar mot boet, 3 röda motståndarstenar från veckans frö. Logiken ligger i curling.js.
@@ -175,7 +179,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('curling') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'curling:' + vecka;
   var ovning = false;
 
@@ -205,7 +209,15 @@
     s.pagaende = null;
     s.kastade++;
     if (s.kastade >= C.STENAR) s.slut = true;
+    veckoResultat();
     spara();
+  }
+  // Flest poäng, vid lika närmast mitten: (poäng + 100)·10000 + (9999 − mm till närmaste gula). Högre är bättre.
+  function veckoResultat() {
+    if (!s.slut || ovning || s.resultat) return;
+    var r = C.rakna(s.stenar), mm = r.narmast == null ? 9999 : Math.min(9999, Math.round(r.narmast * 1000));
+    s.resultat = { status: 'klar', varde: (r.poang + 100) * 10000 + (9999 - mm), medalj: medalj(r.poang),
+      text: tal(r.poang) + (Math.abs(r.poang) === 1 ? ' point' : ' points') };
   }
 
   // ---------- Ritning ----------
@@ -387,6 +399,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     $('lager').hidden = true;
     if (!s.slut) return;
     var r = C.rakna(s.stenar), m = medalj(r.poang);
@@ -396,7 +409,7 @@
     $('slutText').textContent = (delar.length ? '(' + delar.map(function (p, i) { return (p < 0 ? '−' : i ? '+' : '') + Math.abs(p); }).join(' ').replace(/ −/g, ' − ').replace(/ \+/g, ' + ') + ') ' : '') +
       (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
     $('slutInfo').textContent = (r.narmast != null ? 'Closest yellow stone: ' + cm(r.narmast) + ' from the middle. ' : '') +
-      (ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.');
+      (ovning ? 'Practice rounds don’t count.' : '');
   }
 
   function visaLager(stor, text, ms) {
@@ -462,9 +475,11 @@
     s.pagaende = null;
     s.kastade++;
     if (s.kastade >= C.STENAR) s.slut = true;
+    veckoResultat();
     spara();
     rita();
     uppdatera();
+    if (s.slut && !ovning && koppling) koppling.klar();
     var roda = klart.ute.filter(function (st) { return st.lag === 'rod'; }).length;
     if (s.slut) { var p = C.rakna(s.stenar).poang; visaLager(tal(p) + (Math.abs(p) === 1 ? ' point' : ' points'), '', 1600); }
     else if (klart.kort) visaLager('Too short', 'The stone must get past the red line.');
@@ -524,6 +539,9 @@
   $('igen').addEventListener('click', function () { borja(nyttLage(Advent.nySlump()), true); });
   $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
 
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = true ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Curling', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   borja(veckansLage(), false);
   window.addEventListener('resize', storlek);
   if (window.ResizeObserver) new ResizeObserver(storlek).observe(bana);

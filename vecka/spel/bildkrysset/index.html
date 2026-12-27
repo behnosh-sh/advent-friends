@@ -152,6 +152,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
@@ -199,6 +200,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="bilder.js?v=2"></script>
 <script src="bildkrysset.js?v=2"></script>
@@ -216,7 +220,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('bildkrysset') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'bildkrysset:' + vecka;
   // lage: 'vecka' | 'ovning' | 'forklaring' (5×5 utan klocka)
   var lage = 'vecka';
@@ -398,6 +402,7 @@
   function ritaSlut() {
     var visa = !!s.slut && lage !== 'forklaring';
     $('slut').hidden = !visa;
+    $('veckotavla').hidden = !(koppling && lage === 'vecka' && s.slut);
     if (!visa) return;
     if (s.slut === 'gavupp') {
       $('slutRubrik').textContent = lage === 'ovning' ? 'Here’s the picture' : 'You gave up';
@@ -411,7 +416,7 @@
     $('slutPoang').textContent = tidText(s.tidFore);
     $('slutText').textContent = (s.tider.length > 1 ? '(' + s.tider.map(tidText).join(' + ') + ') ' : '') +
       (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
-    $('slutInfo').textContent = lage === 'ovning' ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = lage === 'ovning' ? 'Practice rounds don’t count.' : '';
   }
 
   function startaKlockan() { if (!s.start && lage !== 'forklaring') s.start = Date.now(); }
@@ -443,6 +448,10 @@
     s.tider[s.nr] = stoppaKlockan();
     historik = []; framtid = [];
     if (s.nr === s.bilder.length - 1) s.slut = 'klar'; else s.mellan = true;
+    if (s.slut && lage === 'vecka') {
+      s.resultat = { status: 'klar', varde: Math.floor(s.tidFore / 100), medalj: medalj(Math.floor(s.tidFore / 1000)), text: tidText(s.tidFore) };
+      setTimeout(function () { if (koppling) koppling.klar(); }, 0);   // efter att läget har sparats
+    }
     setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
   }
 
@@ -567,9 +576,11 @@
     stoppaKlockan();
     s.mellan = false;
     s.slut = 'gavupp';
+    if (lage === 'vecka') s.resultat = { status: 'gav upp', varde: 0, medalj: '', text: '' };
     if (!bild) laddaBild();
     sparaVeckans();
     rita();
+    if (lage === 'vecka' && koppling) koppling.klar();
   }
 
   function borjaOvning(nyttLageNamn, bilder) {
@@ -625,6 +636,9 @@
 
   setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
 
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Picture Cross', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
   if (Hemlig.vecka) tillVeckans(); else nyOvning();
   Advent.pausKlocka({

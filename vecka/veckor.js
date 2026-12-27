@@ -10,7 +10,7 @@ var VECKOR = [
   { datum: '2027-01-30', spel: 'sanka-skepp', namn: 'Sink the Fleet', ikon: '🚢', om: 'Find the hidden ships with as few shots as possible.' },
   { datum: '2027-02-06', foto: true, namn: 'Photo week', ikon: '📷', om: 'The view from my window right now.' },
   { datum: '2027-02-13', spel: 'who-sells-what', namn: 'Who Sells What?', ikon: '🏷️', om: 'Which country exports this? Eight questions.' },
-  { datum: '2027-02-20', spel: 'curling', namn: 'Curling', ikon: '🥌', om: 'Slide your stones closest to the button.' },
+  { datum: '2027-02-20', spel: 'curling', hogre: true, namn: 'Curling', ikon: '🥌', om: 'Slide your stones closest to the button.' },
   { datum: '2027-02-27', spel: 'flag-sort', namn: 'Flag Sort', ikon: '🏳️', om: 'Put six flags in the right order.' },
   { datum: '2027-03-06', spel: 'bildkrysset', namn: 'Picture Cross', ikon: '🧩', om: 'Fill in squares by the numbers until a picture appears.' },
   { datum: '2027-03-13', spel: 'isfiske', namn: 'Ice Fishing', ikon: '🎣', om: 'Drop the hook at just the right moment.' },
