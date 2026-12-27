@@ -111,6 +111,7 @@
       <p id="slutText"></p>
       <button class="knapp" id="ovaKnapp" type="button">Practice</button>
     </div>
+  <section id="veckotavla" hidden></section>
 
     <details class="regler kort">
       <summary><h2>How to play</h2></summary>
@@ -118,9 +119,9 @@
         <li>The top card shows its number. Guess if the bottom card is higher or lower.</li>
         <li>Right, and the bottom card moves up and a new one appears. Wrong, and the round is over.</li>
         <li>It starts easy and gets closer as your streak grows. There is no time limit.</li>
-        <li>Everyone gets the same cards today. The longest streak wins.</li>
+        <li id="regelDag">Everyone gets the same cards today. The longest streak wins.</li>
       </ol>
-      <p class="liten">Only your first round of the day counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="regelForst">Only your first round of the day counts. Practice as much as you like, before or after.</p>
       <p class="liten" id="kalla"></p>
     </details>
 
@@ -138,6 +139,9 @@
   var m = /[?&]kvartal=([1-4])/.exec(location.search);
   // Högre eller lägre: varje kategori hör till ett kvartal, så utan ?kvartal= visas kategorins kvartal.
   var kat = { cities: 1, animals: 2, heights: 3, countries: 4 }[new URLSearchParams(location.search).get('kategori')];
+  // Veckans omgång (?vecka=ÅÅÅÅ-MM-DD från startsidan): veckans kvartal.
+  var v = /[?&]vecka=\d{4}-(\d{2})-\d{2}/.exec(location.search);
+  if (v) kat = Math.floor((+v[1] - 1) / 3) + 1;
   var q = m ? +m[1] : kat || Math.floor(new Date().getMonth() / 3) + 1;
   var T = {
     1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
@@ -156,6 +160,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script>
 // Högre eller lägre: motorn. Varje kategori ligger i kort/<id>.js och anmäler sig med HogreLagre.kategori({...}).
 window.HogreLagre = (function () {
@@ -187,6 +194,10 @@ window.HogreLagre = (function () {
     { id: 'countries', namn: 'Countries', ikon: '🗺️', text: 'Which country is bigger?', kvartal: 'Q4' }
   ];
   var katId = new URLSearchParams(location.search).get('kategori');
+  // Veckans omgång i The Weekly Kerfuffle: ?vecka=<lördagens datum>. Kategorin följer kvartalet
+  // (Q1 städer, Q2 djur, Q3 höjder, Q4 länder) och samma kort gäller hela veckan, även i efterhand.
+  var vecka = /[?&]vecka=\d{4}-\d{2}-\d{2}/.test(location.search) ? Advent.Vecka.veckan('hogre-eller-lagre') : null;
+  if (vecka) katId = ['cities', 'animals', 'heights', 'countries'][Math.floor((+vecka.slice(5, 7) - 1) / 3)];
   var valdKat = KATEGORIER.filter(function (k) { return k.id === katId; })[0];
 
   if (!valdKat) { visaVal(); return; }
@@ -249,14 +260,19 @@ window.HogreLagre = (function () {
 
   function starta(kat) {
     $('spelsida').hidden = false;
-    $('tillbaka').hidden = false;
+    $('tillbaka').hidden = !!vecka;
+    if (vecka) {
+      $('regelDag').textContent = 'Everyone gets the same cards this week. The longest streak wins.';
+      $('regelForst').textContent = 'Only your first round of the week counts. Practice as much as you like, before or after.';
+      $('tillDagens').textContent = 'Back to this week’s round';
+    }
     document.title = 'Higher or Lower: ' + kat.namn;
     $('fragan').textContent = kat.fraga;
     $('hogre').textContent = '▲ ' + kat.hogre;
     $('lagre').textContent = '▼ ' + kat.lagre;
     $('kalla').textContent = kat.kalla;
 
-    var datum = idag();
+    var datum = vecka || idag();
     var sparNyckel = 'hogre:' + kat.id + ':' + datum;
     var bastaNyckel = 'hogre:' + kat.id + ':basta';   // bästa serien någonsin, dagens runda och övning
     var ovning = false;
@@ -295,7 +311,7 @@ window.HogreLagre = (function () {
       $('serie').textContent = st.serie;
       var bast = Advent.lasa(bastaNyckel, 0);
       $('basta').textContent = bast ? bast : '–';
-      $('under').textContent = kat.namn + ' · ' + (ovning ? 'practice round' : 'today’s round');
+      $('under').textContent = kat.namn + ' · ' + (ovning ? 'practice round' : vecka ? 'this week’s round' : 'today’s round');
       $('ovningsmarke').hidden = !ovning;
       // Övning går före och efter dagens runda, men inte mitt i.
       $('igen').hidden = ovning || st.pos > 0 || st.slut;
@@ -349,6 +365,12 @@ window.HogreLagre = (function () {
       var a = kat.kort[st.foljd[st.pos]], b = kat.kort[st.foljd[st.pos + 1]];
       if (st.serie > Advent.lasa(bastaNyckel, 0)) Advent.spara(bastaNyckel, st.serie);
       $('slut').hidden = false;
+      $('veckotavla').hidden = !(koppling && !ovning);
+      if (!ovning && vecka && !st.resultat) {
+        st.resultat = { status: 'klar', varde: st.serie, medalj: '', text: st.serie + ' in a row' };
+        sparaDagens();
+      }
+      if (!ovning && koppling) koppling.klar();
       $('slutRubrik').textContent = allaKort ? 'You got through every card!' : 'Wrong!';
       $('slutPoang').textContent = 'Streak: ' + st.serie;
       $('slutText').textContent = allaKort || !b ? '' : b.namn + ' ' + kat.har + ' ' + vardeText(b) + (kat.efter || '') + ' and ' + a.namn + ' ' + kat.har + ' ' + vardeText(a) + (kat.efter || '') + '.';
@@ -366,7 +388,7 @@ window.HogreLagre = (function () {
       var utan = dagens.slut ? null : dagens.foljd.slice(0, 2);
       ovning = true;
       st = { foljd: byggFoljd(kat, Advent.nySlump(), utan), pos: 0, serie: 0, slut: false };
-      $('slut').hidden = true;
+      $('slut').hidden = true; $('veckotavla').hidden = true;
       rita(false);
       window.scrollTo(0, 0);
     }
@@ -374,7 +396,7 @@ window.HogreLagre = (function () {
     function tillDagens() {
       ovning = false;
       st = dagensLage();
-      $('slut').hidden = true;
+      $('slut').hidden = true; $('veckotavla').hidden = true;
       rita(false);
       if (st.slut) visaDagensSlut();
       window.scrollTo(0, 0);
@@ -383,7 +405,7 @@ window.HogreLagre = (function () {
     // Dagens runda är redan spelad: visa resultatet och erbjud övning.
     function visaDagensSlut() {
       avsluta(st.pos + 1 >= st.foljd.length);
-      $('slutRubrik').textContent = 'Today’s round is done';
+      $('slutRubrik').textContent = vecka ? 'This week’s round is done' : 'Today’s round is done';
     }
 
     $('hogre').addEventListener('click', function () { gissa(true); });
@@ -395,6 +417,10 @@ window.HogreLagre = (function () {
       if (e.key === 'ArrowUp') { e.preventDefault(); gissa(true); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); gissa(false); }
     });
+
+    // Veckoresultatet (js/vecka-resultat.js): bara i veckans omgång. Längst serie vinner (hogre: true i veckor.js).
+    var koppling = vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Higher or Lower', sparNyckel: sparNyckel,
+      resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
 
     tillDagens();
   }

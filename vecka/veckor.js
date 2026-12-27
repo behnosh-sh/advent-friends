@@ -3,7 +3,7 @@
 // de styr bara bakgrunden. Ändra här om ett spel byts eller flyttas.
 // hogre: true = högre värde är bättre på veckans tavla (standard: lägre är bättre, t.ex. tid eller drag).
 var VECKOR = [
-  { datum: '2027-01-02', spel: 'hogre-eller-lagre', namn: 'Higher or Lower', ikon: '⬆️', om: 'Which is bigger? Keep the streak going.' },
+  { datum: '2027-01-02', spel: 'hogre-eller-lagre', hogre: true, namn: 'Higher or Lower', ikon: '⬆️', om: 'Which is bigger? Keep the streak going.' },
   { datum: '2027-01-09', spel: 'knack-koden', namn: 'Crack the Code', ikon: '🔐', om: 'Find the secret colour code in as few guesses as you can.' },
   { datum: '2027-01-16', spel: 'ordletaren', namn: 'Word Search', ikon: '🔎', om: 'Ten hidden words on a secret theme.' },
   { datum: '2027-01-23', spel: 'isbanan', namn: 'Ice Slide', ikon: '🛷', om: 'Slide the sled onto the flag. It only stops at a rock.' },
