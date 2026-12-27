@@ -5,7 +5,7 @@ Planen: `vanner/vecka/bildpusslet-plan.md` i projektets filer (godkänd av Behno
 
 - Ett foto delas i rutor som blandas. Tryck på en bit och sedan på en annan så byter de plats, eller dra en bit till
   en annan. Tryck på den valda biten igen för att släppa den (eller Esc). Enter/mellanslag fungerar som tryck.
-- Tre bilder i rad: 4×4, 5×5 och 6×6. Snabbast sammanlagd tid vinner (ändrat 27 dec, Behnoshs val). Antal byten och minimum visas bara som kuriosa. Klockan står still mellan
+- Tre bilder i rad: 3×3, 4×4 och 5×5 (ändrat från 4–6 den 27 dec, för svårt). Snabbast sammanlagd tid vinner (ändrat 27 dec, Behnoshs val). Antal byten och minimum visas bara som kuriosa. Klockan står still mellan
   bilderna och pausas när man lämnar sidan (`Advent.pausKlocka`). Ge upp via `Advent.fraga` (veckans omgång tar slut). I övningen lägger "Show the picture" den bilden rätt och man går vidare till nästa (ingen medalj då).
 - Ingen ångra-knapp: att byta tillbaka är ett nytt byte. En bit som hamnar rätt lyser till kort (ingen bestående markering).
 - Bitar som hör ihop (Behnoshs idé 27 dec): ligger två grannar från bilden bredvid varandra åt rätt håll, var som helst på
@@ -14,7 +14,7 @@ Planen: `vanner/vecka/bildpusslet-plan.md` i projektets filer (godkänd av Behno
   lägger 30 sekunder på klockan (`TITT`, `s.tittar`), och klockan går under tiden. Finns i övningen och veckans omgång.
 - Ingen bit ligger rätt från början, och inga två grannar ligger bredvid varandra som i bilden (`Bildpusslet.brakigt`).
   Minsta möjliga antal byten = rutor minus cykler (`Bildpusslet.minstaByten`) och visas efter varje bild.
-- Medaljer (gissade): guld ≤ 5:00, silver ≤ 9:00, brons ≤ 15:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
+- Medaljer (gissade): guld ≤ 3:00, silver ≤ 5:00, brons ≤ 9:00 sammanlagt. Ändras i `GULD`, `SILVER`, `BRONS`.
 - "First time? Try a tiny one": en 3×3 av en övningsbild, utan klocka.
 - Övning (andra bilder än veckans, ny blandning i telefonen varje gång) går före och efter, inte mitt i.
 - Sparas i telefonen med prefixet `friends:` (`bildpusslet:<lördagens datum>`) efter varje byte. Första försöket räknas,

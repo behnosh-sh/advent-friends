@@ -10,7 +10,7 @@ function kolla(namn, ok, text) { console.log((ok ? 'ok  ' : 'FEL ') + namn + '  
 B.veckans.forEach(function (b, i) {
   var n = b.n, start = b.start || [];
   var giltig = start.length === n * n && start.slice().sort(function (a, c) { return a - c; }).every(function (t, k) { return t === k; });
-  kolla('veckans-' + (i + 1), giltig && !P.brakigt(start, n) && n === [4, 5, 6][i] && fs.existsSync(path.join(__dirname, b.fil)) ,
+  kolla('veckans-' + (i + 1), giltig && !P.brakigt(start, n) && n === [3, 4, 5][i] && fs.existsSync(path.join(__dirname, b.fil)) ,
     n + '×' + n + ', minst ' + (giltig ? P.minstaByten(start) : '?') + ' byten');
 });
 kolla('veckans antal', B.veckans.length === 3, B.veckans.length + ' bilder');
