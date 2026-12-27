@@ -63,7 +63,7 @@ land.forEach(function (f) {
   polys.forEach(function (poly) {
     var yttre = poly[0], mitt = yttre.reduce(function (a, p) { return [a[0] + p[0] / yttre.length, a[1] + p[1] / yttre.length]; }, [0, 0]);
     var del = DELAR[P.varldsdel(kod, mitt[1], mitt[0])];
-    poly.forEach(function (r, i) { if (i === 0 && area(r) < 0.02) return; if (i > 0 && area(r) < 0.05) return; landBanor[del] += ring(r, true); });
+    poly.forEach(function (r, i) { if (i === 0 && area(r) < 0.01) return; if (i > 0 && area(r) < 0.05) return; landBanor[del] += ring(r, true); });
   });
 });
 var granser = topojson.mesh(topo, topo.objects.countries, function (a, b) { return a !== b; });
