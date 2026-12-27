@@ -10,7 +10,8 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   +/−, dra med ett finger. Ett kort tryck utan att dra sätter nålen. Kartan går ut till skärmkanterna på telefonen.
 - Ledtråd: "Hint: which continent? +500 km" visar världsdelen ("A city in Asia") och lägger till 500 km (`STRAFF`)
   på den platsen. En per plats. Världsdelen färgas in i accentfärgen på kartan och resten blir svagare. Världsdelen (`del`) kommer från GeoNames kontinentkod för landet, med Ryssland öster
-  om Ural som Asien, Istanbul som Europa och Hawaii/Påskön som Oceanien (`varldsdel` i platser.js).
+  om Ural som Asien, Istanbul som Europa och Franska Guyana som Sydamerika (`varldsdel` i platser.js). Annars
+  följer världsdelen landet som står i facit, så Påskön är Sydamerika och Hawaii Nordamerika.
 - Lägst summa km för alla fem vinner, sedan lägst tid. Klockan går bara medan man letar (inte medan facit visas),
   startar med Start och pausas när man lämnar sidan (`Advent.pausKlocka`).
 - Medaljer (gissade): guld ≤ 1 500 km, silver ≤ 4 000 km, brons ≤ 8 000 km totalt. Ändras i `GULD`, `SILVER`, `BRONS`.
