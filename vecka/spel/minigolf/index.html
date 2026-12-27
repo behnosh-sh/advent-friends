@@ -42,6 +42,14 @@
     cursor: crosshair;
   }
   .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Look ahead: håll in för att se hela hålet. */
+  .titta {
+    position: absolute; right: 2.5cqw; top: 2.5cqw; z-index: 2;
+    font: 600 max(14px, 4.2cqw) var(--text-typsnitt); color: var(--accent-text, var(--himmel));
+    background: var(--accent); border: 0; border-radius: 999px; padding: 1.8cqw 3.6cqw;
+    box-shadow: 0 2px 0 rgba(0,0,0,.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .titta[aria-pressed="true"] { filter: brightness(1.1); }
   .lager {
     position: absolute; left: 6%; right: 6%; top: 38%;
     display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -85,13 +93,14 @@
 
   <div class="start kort" id="start" hidden>
     <h2>Mini golf on a summer evening</h2>
-    <p>Three holes, each harder than the last. Pull back from the ball and let go to putt. Fewest strokes wins. You only see this week’s holes when you tap Start.</p>
+    <p>Six holes, each harder than the last. The long ones scroll, so hold Look ahead to see the whole hole. Pull back from the ball and let go to putt. Fewest strokes wins. You only see this week’s holes when you tap Start.</p>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
 
   <p class="tips" id="tips" aria-live="polite" hidden></p>
   <div class="bana" id="bana" hidden>
     <canvas id="duk" aria-label="The mini golf hole seen from above"></canvas>
+    <button class="titta" id="titta" type="button" aria-pressed="false" hidden>Look ahead</button>
     <div class="lager" id="lager" hidden><b id="lagerStor"></b><span id="lagerText"></span></div>
   </div>
 
@@ -106,17 +115,20 @@
   <details class="regler kort">
     <summary><h2>How to play</h2></summary>
     <ol>
-      <li>Get the ball into the hole in as few strokes as you can. There are three holes.</li>
+      <li>Get the ball into the hole in as few strokes as you can. There are six holes.</li>
       <li>Pull back on the course and let go, like a slingshot. The ball goes the other way. The longer you pull, the harder the putt.</li>
-      <li>The ball bounces off the walls and posts. Sand slows it down.</li>
+      <li>The ball bounces off the walls and posts. The yellow bumpers send it off faster than it came. Sand slows it down.</li>
+      <li>A ball that rolls into a tunnel comes out at the other end.</li>
+      <li>Rafts float back and forth on the water and carry the ball across. Off the raft, it’s in the water.</li>
       <li>Water costs one extra stroke, and the ball goes back to where you hit it from.</li>
       <li>Slopes (the darker grass with arrows) pull a rolling ball the way the arrows point.</li>
       <li>The windmill sails keep turning and knock the ball away. Time your putt.</li>
       <li>A ball that rolls too fast skips over the hole.</li>
-      <li>After 6 strokes on a hole the ball is picked up, and the hole counts as 7.</li>
-      <li>The holes get harder: par 3, 4 and 5. Fewest strokes in total wins. Gold for 12 or fewer, silver for 15, bronze for 18.</li>
+      <li>On the long holes the view follows the ball. Hold Look ahead to see the whole hole.</li>
+      <li>After par + 3 strokes on a hole the ball is picked up, and the hole counts as par + 4.</li>
+      <li>The holes get harder, par 2 to 5, 21 in total. Fewest strokes wins. Gold for <span id="guldText"></span> or fewer, silver for <span id="silverText"></span>, bronze for <span id="bronsText"></span>.</li>
     </ol>
-    <p class="liten">Everyone gets the same three holes this week. Only your first try counts. Practice as much as you like before and after, on other holes.</p>
+    <p class="liten">Everyone gets the same six holes this week. Only your first try counts. Practice as much as you like before and after, on other holes.</p>
   </details>
 
   <div class="knappar">
@@ -150,13 +162,13 @@
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="minigolf.js?v=3"></script>
+<script src="minigolf.js?v=4"></script>
 <script>
 // Mini Golf: tre hål, färst slag vinner. Logiken och hålen ligger i minigolf.js.
 (function () {
   var M = window.Minigolf;
   var $ = function (id) { return document.getElementById(id); };
-  var GULD = 12, SILVER = 15, BRONS = 18;   // högsta totala antal slag för medaljen (gissade, se README)
+  var GULD = 21, SILVER = 25, BRONS = 30;   // högsta totala antal slag för medaljen (gissade, se README)
   var DRAG_LANGD = 0.42;                  // så långt (andel av banans höjd) man drar för full kraft
   var MIN_DRAG = 12;                      // pixlar: kortare drag avbryter
 
@@ -190,6 +202,28 @@
     if (s.slag[s.nr] == null) s.slag[s.nr] = 0;
     if (!s.boll) s.boll = { x: h.boll[0], y: h.boll[1], t: 0 };
     b = { x: s.boll.x, y: s.boll.y, t: s.boll.t, vx: 0, vy: 0 };
+    // Kameran: på ett långt hål som inte påbörjats flyger den från flaggan ner till bollen.
+    kam.z = 1; titta = false; sistaKraft = null; slowFran = Infinity;
+    kam.y = kameraMal(b.y);
+    flyg = h.hojd > M.HOJD && s.slag[s.nr] === 0 ? performance.now() : 0;
+    if (flyg) kam.y = kameraMal(h.kopp[1] + 4);
+  }
+
+  // Kameran visar 16 enheter av hålet; bollen hamnar en bit under mitten.
+  var kam = { y: 0, z: 1 }, flyg = 0, titta = false, skak = 0, konfetti = [], slowFran = Infinity, sistaKraft = null;
+  function kameraMal(y) { return Math.max(0, Math.min(h.hojd - M.HOJD, y - M.HOJD * 0.62)); }
+  function flyttaKamera(dt) {
+    if (!h) return;
+    var malY, malZ = 1, takt = 6;
+    if (titta) { malZ = Math.min(1, M.HOJD / h.hojd); malY = 0; takt = 8; }
+    else if (flyg) {
+      var gatt = performance.now() - flyg;
+      if (gatt < 800) { malY = kameraMal(h.kopp[1] + 4); takt = 0; }
+      else { malY = kameraMal(b.y); takt = 1.6; if (Math.abs(kam.y - malY) < 0.05) flyg = 0; }
+    } else malY = kameraMal(b ? b.y : h.boll[1]);
+    var k = Math.min(1, dt * takt);
+    kam.y += (malY - kam.y) * k;
+    kam.z += (malZ - kam.z) * k;
   }
 
   // Ett slag som pågick när sidan stängdes körs klart direkt.
@@ -212,7 +246,7 @@
     if (utfall === 'vatten' && !knuff) s.slag[nr]++;
     var tillbaka = utfall === 'vatten' || utfall === 'ute';
     s.boll = tillbaka ? { x: fran.x, y: fran.y, t: pos.t } : { x: pos.x, y: pos.y, t: pos.t };
-    if (s.slag[nr] >= M.MAX_SLAG) {
+    if (s.slag[nr] >= M.maxSlag(h)) {
       s.klar[nr] = false;
       s.boll = null;
       halKlart(tyst, utfall === 'vatten');
@@ -233,7 +267,7 @@
   }
 
   function halKlart(tyst, vatten) {
-    var nr = s.nr, poang = M.halPoang(s.slag[nr], s.klar[nr]);
+    var nr = s.nr, poang = M.halPoang(h, s.slag[nr], s.klar[nr]);
     var sista = nr >= s.hal.length - 1;
     if (sista) s.slut = true; else { s.nr++; }
     spara();
@@ -242,6 +276,7 @@
     rita();
     var text = s.klar[nr] ? poang + (poang === 1 ? ' stroke' : ' strokes') : (vatten ? 'Splash! ' : '') + 'The hole counts as ' + poang + '.';
     visaLager(halText(s.slag[nr], h.par, s.klar[nr]), text, 1700);
+    if (s.klar[nr] && s.slag[nr] < h.par) kastaKonfetti(s.slag[nr] === 1 ? 140 : 70);
     setTimeout(function () {
       mellan = false;
       if (!s.slut) laddaHal();
@@ -281,14 +316,14 @@
     ctx.lineWidth = kant * 2;
     ctx.strokeStyle = '#7A4E33';
     ctx.stroke();
-    var g = ctx.createLinearGradient(0, 0, 0, hojd);
+    var g = ctx.createLinearGradient(0, 0, 0, X(h.hojd));
     g.addColorStop(0, '#5DB870'); g.addColorStop(1, '#3F9A57');
     ctx.fillStyle = g;
     ctx.fill();
     ctx.clip();
     // Klippta ränder i gräset.
     ctx.fillStyle = 'rgba(255,255,255,.045)';
-    for (var y = 0; y < M.HOJD; y += 2) ctx.fillRect(0, X(y), bredd, X(1));
+    for (var y = 0; y < h.hojd; y += 2) ctx.fillRect(0, X(y), bredd, X(1));
     // Sand och vatten.
     h.sand.forEach(function (r) {
       ctx.fillStyle = '#E9D29A';
@@ -313,6 +348,19 @@
           if (xx === r[0] + 0.3) ctx.moveTo(X(xx), X(vy)); else ctx.lineTo(X(xx), X(vy));
         }
         ctx.stroke();
+      }
+    });
+    // Flottar: plankor som flyter fram och tillbaka.
+    h.flottar.forEach(function (f) {
+      var fr = M.flotte(f, b ? b.t : 0);
+      ctx.fillStyle = 'rgba(0,0,0,.2)';
+      rundRekt([fr[0] + 0.06, fr[1] + 0.1, fr[2], fr[3]], 0.15); ctx.fill();
+      ctx.fillStyle = '#B98552';
+      rundRekt(fr, 0.15); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,55,30,.55)';
+      ctx.lineWidth = 1.5;
+      for (var py = fr[1] + 0.55; py < fr[1] + fr[3] - 0.1; py += 0.55) {
+        ctx.beginPath(); ctx.moveTo(X(fr[0] + 0.08), X(py)); ctx.lineTo(X(fr[0] + fr[2] - 0.08), X(py)); ctx.stroke();
       }
     });
     // Backar: mörkare nedför, med pilar som visar åt vilket håll bollen dras.
@@ -354,11 +402,40 @@
       ctx.fill();
       ctx.beginPath();
       ctx.arc(X(st[0]), X(st[1]), X(st[2]), 0, Math.PI * 2);
-      ctx.fillStyle = '#F2EEE6';
+      ctx.fillStyle = st[3] ? '#FFD66B' : '#F2EEE6';
       ctx.fill();
-      ctx.lineWidth = X(0.07);
-      ctx.strokeStyle = '#E5484D';
+      ctx.lineWidth = X(st[3] ? 0.1 : 0.07);
+      ctx.strokeStyle = st[3] ? '#E08A1E' : '#E5484D';
       ctx.stroke();
+      if (st[3]) {
+        ctx.beginPath();
+        ctx.arc(X(st[0]), X(st[1]), X(st[2] * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = '#E08A1E';
+        ctx.fill();
+      }
+    });
+    // Tunnlar: en mörk öppning i en stenring, och samma ring med en pil där bollen kommer ut.
+    h.tunnlar.forEach(function (tu) {
+      [[tu.in[0], tu.in[1], null], tu.ut].forEach(function (o) {
+        ctx.beginPath();
+        ctx.arc(X(o[0]), X(o[1]), X(M.TUNNEL_R + 0.12), 0, Math.PI * 2);
+        ctx.fillStyle = '#9AA3AB';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(X(o[0]), X(o[1]), X(M.TUNNEL_R), 0, Math.PI * 2);
+        ctx.fillStyle = o[2] == null ? '#14181C' : '#3A4248';
+        ctx.fill();
+        if (o[2] != null) {
+          var cx = X(o[0]), cy = X(o[1]), v = o[2], l = X(M.TUNNEL_R * 0.7);
+          ctx.strokeStyle = '#FFD66B'; ctx.lineWidth = X(0.08); ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(v) * l, cy - Math.sin(v) * l); ctx.lineTo(cx + Math.cos(v) * l, cy + Math.sin(v) * l);
+          ctx.moveTo(cx + Math.cos(v) * l + Math.cos(v + 2.5) * l * 0.6, cy + Math.sin(v) * l + Math.sin(v + 2.5) * l * 0.6);
+          ctx.lineTo(cx + Math.cos(v) * l, cy + Math.sin(v) * l);
+          ctx.lineTo(cx + Math.cos(v) * l + Math.cos(v - 2.5) * l * 0.6, cy + Math.sin(v) * l + Math.sin(v - 2.5) * l * 0.6);
+          ctx.stroke();
+        }
+      });
     });
     // Utslaget.
     ctx.fillStyle = 'rgba(255,255,255,.35)';
@@ -456,12 +533,49 @@
     if (!bredd || !h) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, bredd, hojd);
+    var z = kam.z, ox = (bredd - bredd * z) / 2, oy = -X(kam.y) * z;
+    if (skak > 0.3) { ox += (Math.random() - 0.5) * skak; oy += (Math.random() - 0.5) * skak; }
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy);
     ritaBana();
     var t = b ? b.t : 0;
     if (b && !mellan) ritaBoll(b.x, b.y);
     ritaSnurror(t);
     ritaFlagga();
     ritaSikte();
+    ritaKonfetti();
+  }
+
+  // Konfetti vid hole in one och under par (i skärmens koordinater).
+  function kastaKonfetti(n) {
+    var farger = ['#FFD66B', '#E5484D', '#7FE0C0', '#F4B6C2', '#FFB38A', '#FFFFFF'];
+    for (var i = 0; i < n; i++) {
+      konfetti.push({ x: bredd / 2 + (Math.random() - 0.5) * bredd * 0.3, y: hojd * 0.45, vx: (Math.random() - 0.5) * bredd * 1.6,
+        vy: -hojd * (0.5 + Math.random() * 0.9), v: Math.random() * 6, w: (Math.random() - 0.5) * 14, f: farger[i % farger.length], liv: 2.2 });
+    }
+    if (!konfetti.loop) { konfetti.loop = true; konfetti.senast = performance.now(); requestAnimationFrame(konfettiSteg); }
+  }
+  function konfettiSteg(nu) {
+    var dt = Math.min(0.05, (nu - konfetti.senast) / 1000);
+    konfetti.senast = nu;
+    for (var i = konfetti.length - 1; i >= 0; i--) {
+      var k = konfetti[i];
+      k.vy += hojd * 1.4 * dt; k.vx *= 0.985; k.x += k.vx * dt; k.y += k.vy * dt; k.v += k.w * dt; k.liv -= dt;
+      if (k.liv <= 0 || k.y > hojd + 20) konfetti.splice(i, 1);
+    }
+    if (mellan || !igang) rita();
+    if (konfetti.length) requestAnimationFrame(konfettiSteg); else { konfetti.loop = false; rita(); }
+  }
+  function ritaKonfetti() {
+    if (!konfetti.length) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    konfetti.forEach(function (k) {
+      ctx.save();
+      ctx.translate(k.x, k.y); ctx.rotate(k.v);
+      ctx.globalAlpha = Math.min(1, k.liv * 2);
+      ctx.fillStyle = k.f;
+      ctx.fillRect(-4, -2.5, 8, 5);
+      ctx.restore();
+    });
   }
 
   // ---------- Text och knappar ----------
@@ -471,7 +585,7 @@
     for (var i = 0; i < s.slag.length; i++) {
       if (s.slag[i] == null) continue;
       var klart = i < s.nr || s.slut;
-      n += klart ? M.halPoang(s.slag[i], s.klar[i]) : s.slag[i];
+      n += klart ? M.halPoang(M.hal(s.hal[i]), s.slag[i], s.klar[i]) : s.slag[i];
     }
     return n;
   }
@@ -491,7 +605,9 @@
     $('ovningsmarke').hidden = !ovning;
     $('tips').textContent = !spelar ? '' : mellan ? '' : rullar() ? (h.snurror.length ? 'Watch out for the windmill.' : '') :
       siktar && siktar.ok ? 'Power ' + Math.round(siktar.kraft * 100) + '%. Let go to putt.' :
-      siktar ? 'Pull further.' : (h.namn + ' · Pull back and let go to putt.');
+      siktar ? 'Pull further.' : sistaKraft != null ? h.namn + ' · Last putt: ' + Math.round(sistaKraft * 100) + '% power.' :
+      (h.namn + ' · Pull back and let go to putt.');
+    $('titta').hidden = !spelar || mellan || !h || h.hojd <= M.HOJD;
     $('igen').hidden = !ovning && s.startad && !s.slut;
     $('igen').textContent = ovning ? 'Practice again' : 'Practice';
     $('tillVeckans').hidden = !ovning || !Hemlig.vecka;
@@ -502,7 +618,7 @@
     $('slut').hidden = !s.slut;
     if (!s.slut) return;
     var n = total(), par = M.par(s.hal), m = medalj(n), d = n - par;
-    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three holes done';
+    $('slutRubrik').textContent = ovning ? 'Practice done' : 'All ' + ['', 'one', 'two', 'three', 'four', 'five', 'six'][s.hal.length] + ' holes done';
     $('slutPoang').textContent = n + ' strokes';
     $('slutText').textContent = (d === 0 ? 'Even par. ' : d < 0 ? (-d) + ' under par. ' : d + ' over par. ') +
       (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.');
@@ -510,7 +626,7 @@
     s.hal.forEach(function (id, i) {
       var hh = M.hal(id);
       rader += '<tr><td style="text-align:left">' + (i + 1) + '. ' + hh.namn + '</td><td>' + hh.par + '</td><td>' +
-        M.halPoang(s.slag[i], s.klar[i]) + (s.klar[i] ? '' : ' (picked up)') + '</td></tr>';
+        M.halPoang(hh, s.slag[i], s.klar[i]) + (s.klar[i] ? '' : ' (picked up)') + '</td></tr>';
     });
     rader += '<tr><th>Total</th><td>' + par + '</td><td>' + n + '</td></tr>';
     $('kortet').innerHTML = rader;
@@ -540,6 +656,10 @@
     s.slag[s.nr]++;
     s.pagaende = { fran: fran, vinkel: vinkel, kraft: kraft };
     spara();
+    sistaKraft = kraft;
+    // Går bollen i under par (samma fysik, så vi vet det redan) blir slutet i slowmotion.
+    var forut = M.korSlag(h, fran, vinkel, kraft);
+    slowFran = forut.utfall === 'i' && s.slag[s.nr] < h.par ? forut.t - 0.8 : Infinity;
     b = M.sla(fran, vinkel, kraft);
     uppdatera();
   }
@@ -550,14 +670,16 @@
     requestAnimationFrame(gang);
     var dt = Math.min(0.1, (nu - senast) / 1000);
     senast = nu;
-    if (mellan || !b) return;
-    if (!rullar() && !h.snurror.length) { rita(); return; }
-    overSteg += dt / M.STEG;
+    flyttaKamera(dt);
+    skak *= 0.85;
+    if (mellan || !b) { rita(); return; }
+    if (!rullar() && !h.snurror.length && !h.flottar.length) { rita(); return; }
+    overSteg += dt * (b.t > slowFran ? 0.3 : 1) / M.STEG;
     var stot = false;
     while (overSteg >= 1) {
       overSteg--;
       var u = M.steg(h, b);
-      stot = stot || b.stot;
+      if (b.stot) { stot = true; var fart = Math.sqrt(b.vx * b.vx + b.vy * b.vy); skak = Math.max(skak, b.stot === 2 ? 7 : fart > 5 ? fart * 0.6 : 0); }
       if (s.pagaende) {
         if (u || M.stilla(b)) {
           var p = s.pagaende;
@@ -583,8 +705,10 @@
   }
 
   bana.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('#titta')) return;
     e.preventDefault();
-    if (!redo()) return;
+    if (flyg) { flyg = 0; kam.y = kameraMal(b.y); return; }
+    if (!redo() || titta) return;
     bana.setPointerCapture(e.pointerId);
     var p = punkt(e);
     siktar = { x0: p.x, y0: p.y, vinkel: 0, kraft: 0, ok: false, id: e.pointerId };
@@ -607,8 +731,17 @@
   bana.addEventListener('pointercancel', slapp);
   bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
+  $('guldText').textContent = GULD; $('silverText').textContent = SILVER; $('bronsText').textContent = BRONS;
+  var tittaKnapp = $('titta');
+  function satTitta(v) { titta = v; tittaKnapp.setAttribute('aria-pressed', String(v)); if (v) { flyg = 0; siktar = null; } }
+  tittaKnapp.addEventListener('pointerdown', function (e) { e.preventDefault(); tittaKnapp.setPointerCapture(e.pointerId); satTitta(true); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { tittaKnapp.addEventListener(t, function () { satTitta(false); }); });
+  tittaKnapp.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); satTitta(true); } });
+  tittaKnapp.addEventListener('keyup', function () { satTitta(false); });
+  tittaKnapp.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
   function borja(lage, ov) {
-    siktar = null; mellan = false; b = null; h = null;
+    siktar = null; mellan = false; b = null; h = null; sistaKraft = null; slowFran = Infinity;
     $('lager').hidden = true;
     ovning = ov;
     s = lage;
