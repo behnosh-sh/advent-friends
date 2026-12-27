@@ -136,14 +136,14 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
 <script>
 // Travle-veckan: alla spelar samma utmaning (travle.earth/challenge-friends/<id>) och klistrar in delningstexten här.
 // Logiken ligger i travle.js. Veckans id står förvrängt (js/hemlig.js) och används bara med ?vecka=1; utan den går
-// Play till en övningsutmaning (Spanien till Tyskland), så att en testlänk aldrig visar veckans rutt.
+// Play till en övningsutmaning (Spanien till Rumänien, 4 länder emellan), så att en testlänk aldrig visar veckans rutt.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TR = window.Travle;
   // VECKANS-START
   var VECKANS = 'NG7tU1cd+cbFvw==';
   // VECKANS-SLUT
-  var OVNING = 'ilvzh2x3';
+  var OVNING = 'ej2ni4b3';
   var ID = Hemlig.vecka ? Hemlig.las(VECKANS) : OVNING;
   var testIdag = /[?&]idag=(\d{4}-\d\d-\d\d)/.exec(location.search);
   function idag() {
