@@ -160,7 +160,9 @@
     if (d <= 1) return 'tomorrow';
     return 'in ' + d + ' days';
   }
-  function lank(v, riktig) { return 'spel/' + v.spel + '/' + (riktig ? '?vecka=1' : ''); }
+  // Med ?datum= eller ?demo= öppnar Play bara övningen, så att en testlänk aldrig visar veckans riktiga omgång.
+  var test = /[?&](datum|demo)=/.test(q);
+  function lank(v, riktig) { return 'spel/' + v.spel + '/' + (riktig && !test ? '?vecka=1' : ''); }
   function el(tagg, cls, text) { var e = document.createElement(tagg); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   // ---- Påhittade resultat för provversionen (resultaten för veckorna finns inte än). ----
