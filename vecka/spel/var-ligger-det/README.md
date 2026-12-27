@@ -6,9 +6,10 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
   plats ("A natural wonder", "A famous landmark"), varken namn eller land. Man vrider jordgloben och trycker där man
   tror att platsen ligger, kan flytta nålen genom att trycka igen, och låser den med "Place the pin". Sedan vrids
   globen så att båda syns, med den rätta platsen, kortaste vägen (storcirkeln, streckad), namn, land, km och
-  fotots källa.
+  fotots källa, och början av Wikipedia-artikeln (tre meningar, utan parenteser) med en länk till resten.
+  Efter "Next place" scrollar sidan upp till nästa foto.
 - Fotona: huvudbilden i sevärdhetens engelska Wikipedia-artikel (`wiki` i platser.js). Telefonen hämtar alla fem med
-  ett enda anrop till Wikipedias API (pageimages, 960 px) när omgången laddas. Inga bilder ligger i repot, så veckans
+  ett enda anrop till Wikipedias API (pageimages 960 px och extracts) när omgången laddas. Inga bilder ligger i repot, så veckans
   sevärdheter förblir hemliga. Källan (länk till filen på Wikimedia Commons, med fotograf och licens) syns först i facit,
   eftersom filnamnet kan avslöja platsen. Tryck på fotot för att se hela. Går fotot inte att hämta visas namnet direkt,
   utan avdrag, och en ikon. (Molnmiljön får ofta "för många anrop" från Wikimedia, telefonerna påverkas inte.)
@@ -24,7 +25,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Medaljer (gissade): guld ≤ 1 500 km, silver ≤ 4 000 km, brons ≤ 8 000 km totalt, ledtrådar inräknade.
   Ändras i `GULD`, `SILVER`, `BRONS`.
 - `platser.js`: avstånd (haversine), storcirkel, ledtrådens cirkel, 64 övningssevärdheter i klartext (`OVNING`,
-  Behnosh får se dem, lägena handskrivna) och veckans fem förvrängda (`VECKANS`). Övningen tar fem slumpade, inte samma
+  Behnosh får se dem, lägena handskrivna och jämförda med Wikipedias koordinater 2026-12-27) och veckans fem förvrängda (`VECKANS`). Övningen tar fem slumpade, inte samma
   som förra.
 - `karta.js` byggs av `bygg-karta.js` från Natural Earth 1:50m (world-atlas 2.0.2), förenklad till ca 190 kB,
   med Antarktis. Ändra inte karta.js för hand.
