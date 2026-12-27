@@ -64,12 +64,18 @@
   .forra { list-style: none; margin: 0; padding: 0; }
   .forra li { border-top: 1px solid rgba(255,255,255,.08); }
   .forra li:first-child { border-top: 0; }
-  .forra a { display: grid; grid-template-columns: 34px 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 2px; color: var(--himmel-text); text-decoration: none; }
+  .forra .rad { width: 100%; font: inherit; background: none; border: 0; text-align: left; cursor: pointer; display: grid; grid-template-columns: 34px 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 2px; color: var(--himmel-text); text-decoration: none; }
   .forra .i { grid-row: span 2; font-size: 24px; text-align: center; }
   .forra .n { font-weight: 600; }
   .forra .d { font-size: 13px; color: var(--himmel-dampad); }
   .forra .m { grid-row: span 2; text-align: right; font-size: 14px; color: var(--himmel-dampad); }
   .forra .m em { font-style: normal; font-size: 24px; }
+  .forra .m .spela { font-weight: 600; color: var(--accent); }
+  .forra-tavla { padding: 0 2px 14px 46px; }
+  .forra-tavla .ova { display: inline-block; margin-top: 8px; font-size: 14px; color: var(--accent); }
+  .logga { margin: 18px 0 0; }
+  .logga h3 { margin: 0 0 6px; font-size: 16px; }
+  .laddar { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--himmel-dampad); }
   .forra .foto .n { font-weight: 400; font-style: italic; }
 
   .stallning { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -90,6 +96,11 @@
 
   <section class="veckan" id="veckan" aria-live="polite"></section>
 
+  <section class="logga kort" id="logga" hidden>
+    <h3>Sign in to see the results</h3>
+    <div id="loggaInne"></div>
+  </section>
+  <p class="laddar" id="laddar" hidden>Loading results…</p>
   <section class="vilka" id="vilka" hidden>
     <h3>Played this week</h3>
     <ul id="vilkaLista"></ul>
@@ -112,10 +123,13 @@
 </main>
 
 <script src="../js/gemensam.js?v=6"></script>
-<script src="veckor.js?v=1"></script>
+<script src="../js/resultat.js?v=6"></script>
+<script src="veckor.js?v=2"></script>
+<script src="../js/vecka-resultat.js?v=1"></script>
 <script>
 // The Weekly Kerfuffle: bara veckans lucka syns. Tidigare veckor under Past weeks, kommande syns inte alls.
-// Test: ?datum=ÅÅÅÅ-MM-DD låtsas att det är den dagen. ?demo=1 visar påhittade resultat (resultaten finns inte än),
+// Resultaten kommer från arket (fliken Veckor, google/resultat.gs) via js/vecka-resultat.js.
+// Test: ?datum=ÅÅÅÅ-MM-DD låtsas att det är den dagen. ?demo=1 visar påhittade resultat utan arket,
 // ?demo=spelat som om man själv har spelat veckan.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -127,7 +141,6 @@
   if (m) nu = new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0);
   function lordag(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0); }
   VECKOR.forEach(function (v, i) { v.nr = i + 1; v.start = lordag(v.datum); v.slut = new Date(v.start.getTime() + 7 * 864e5); });
-
   var idx = -1;
   VECKOR.forEach(function (v, i) { if (v.start <= nu) idx = i; });
   if (idx >= 0 && nu >= VECKOR[idx].slut) idx = -2;   // året är slut
@@ -153,8 +166,8 @@
   })();
 
   var KORT = { month: 'short', day: 'numeric' };
+  var MED = { guld: '🥇', silver: '🥈', brons: '🥉' };
   function fmt(d, o) { return d.toLocaleDateString('en-US', o); }
-
   function omHurLange(till) {
     var ms = till - nu, h = Math.round(ms / 36e5), d = Math.round(ms / 864e5);
     if (h < 1) return 'in less than an hour';
@@ -162,36 +175,61 @@
     if (d <= 1) return 'tomorrow';
     return 'in ' + d + ' days';
   }
-  function lank(v, riktig) { return 'spel/' + v.spel + '/' + (riktig ? '?vecka=1' : ''); }
+  // Veckans omgång öppnas med ?vecka=<lördagens datum>, så att en vecka går att spela även efteråt.
+  function lank(v, riktig) { return 'spel/' + v.spel + '/' + (riktig ? '?vecka=' + v.datum : ''); }
   function el(tagg, cls, text) { var e = document.createElement(tagg); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function lista(namn) { return namn.length < 2 ? namn.join('') : namn.slice(0, -1).join(', ') + ' and ' + namn[namn.length - 1]; }
 
-  // ---- Påhittade resultat för provversionen (resultaten för veckorna finns inte än). ----
   var demo = /[?&]demo=/.test(q);
-  var jagSpelat = /[?&]demo=spelat/.test(q);
-  var spelare = Advent.lasa('advent-spelare', null) || ['Behnosh', 'Alex', 'Jamie', 'Robin', 'Sam', 'Kim'];
-  var jag = Advent.lasa('advent-namn', null) || spelare[0];
-  var MED = { guld: '🥇', silver: '🥈', brons: '🥉' };
-  function slumpFor(v) { return Advent.skapaSlump('demo-' + v.datum); }
-  function demoVecka(v) {
-    var r = slumpFor(v), med = ['guld', 'silver', 'brons', null];
-    var lista = spelare.map(function (n) { return { namn: n, medalj: med[Math.floor(r() * 4)] }; });
-    return { vinnare: lista[Math.floor(r() * lista.length)].namn, min: lista.filter(function (x) { return x.namn === jag; })[0].medalj };
-  }
   if (demo) $('demo').hidden = false;
+
+  // ---- Påhittade resultat för provversionen, i samma form som arkets svar (Advent.Vecka.alla). ----
+  function demoSvar() {
+    var spelare = ['Behnosh', 'Alex', 'Jamie', 'Robin', 'Sam', 'Kim'];
+    var jag = Advent.Resultat.namn() || spelare[0];
+    if (spelare.indexOf(jag) === -1) spelare[0] = jag;
+    var jagSpelat = /[?&]demo=spelat/.test(q);
+    var veckor = {};
+    VECKOR.forEach(function (v) {
+      if (!v.spel || v.start > nu) return;
+      var r = Advent.skapaSlump('demo-' + v.datum), pagaende = v === veckan;
+      var rader = [];
+      spelare.forEach(function (n) {
+        var spelat = n === jag ? (!pagaende || jagSpelat) : (!pagaende || r() < 0.5);
+        if (!spelat || (n === jag && !pagaende && r() < 0.15)) return;
+        var sek = 60 + Math.floor(r() * 360);
+        rader.push({ spelare: n, status: 'klar', varde: v.hogre ? 600 - sek : sek, medalj: sek < 140 ? 'guld' : sek < 220 ? 'silver' : sek < 300 ? 'brons' : '',
+          text: Advent.formateraTid(sek) });
+      });
+      var harSpelat = rader.some(function (x) { return x.spelare === jag; });
+      var d = { vecka: v.datum, harSpelat: harSpelat, antal: rader.length, spelade: rader.map(function (x) { return x.spelare; }) };
+      var ordnade = Advent.Vecka.ordna(v.datum, { rader: rader }, []);
+      d.placering = ordnade.map(function (x) { return { spelare: x.spelare, plats: x.plats, medalj: x.medalj }; });
+      if (harSpelat) d.rader = rader;
+      veckor[v.datum] = d;
+    });
+    return Promise.resolve({ namn: jag, spelare: spelare, veckor: veckor });
+  }
 
   // ---- Veckans kort. ----
   var kort = $('veckan');
-  if (idx === -1) {
-    kort.appendChild(el('p', 'nr', 'Coming soon'));
-    kort.appendChild(el('div', 'ikon', '🗓️'));
-    kort.appendChild(el('h2', null, 'A new game every Saturday'));
-    kort.appendChild(el('p', 'om', 'The first one opens Saturday, January 2, at midnight wherever you are.'));
-  } else if (idx === -2) {
-    kort.appendChild(el('p', 'nr', 'That was 2027'));
-    kort.appendChild(el('div', 'ikon', '🏆'));
-    kort.appendChild(el('h2', null, 'Thanks for playing'));
-    kort.appendChild(el('p', 'om', 'All 52 weeks are under Past weeks.'));
-  } else {
+  function ritaKort(svar) {
+    kort.textContent = '';
+    if (idx === -1) {
+      kort.appendChild(el('p', 'nr', 'Coming soon'));
+      kort.appendChild(el('div', 'ikon', '🗓️'));
+      kort.appendChild(el('h2', null, 'A new game every Saturday'));
+      kort.appendChild(el('p', 'om', 'The first one opens Saturday, January 2, at midnight wherever you are.'));
+      return;
+    }
+    if (idx === -2) {
+      kort.appendChild(el('p', 'nr', 'That was 2027'));
+      kort.appendChild(el('div', 'ikon', '🏆'));
+      kort.appendChild(el('h2', null, 'Thanks for playing'));
+      kort.appendChild(el('p', 'om', 'All 52 weeks are under Past weeks.'));
+      return;
+    }
     var v = veckan;
     var fre = new Date(v.slut - 864e5);
     kort.appendChild(el('p', 'nr', 'Week ' + v.nr + ' · ' + fmt(v.start, KORT) + '–' + (fre.getMonth() === v.start.getMonth() ? fre.getDate() : fmt(fre, KORT))));
@@ -200,77 +238,138 @@
     if (v.foto) {
       kort.appendChild(el('p', 'uppdrag', v.om));
       kort.appendChild(el('p', 'om', 'Share a photo in the Signal chat.'));
-    } else {
-      if (demo && jagSpelat && !v.final) {
-        var mitt = el('div', 'mitt');
-        mitt.appendChild(el('span', 'medalj', '🥈'));
-        var t = el('div'); t.appendChild(el('b', null, '2:14')); t.appendChild(el('span', null, 'Your result · 2nd so far'));
-        mitt.appendChild(t); kort.appendChild(mitt);
-        var igen = el('a', 'knapp ljus', 'See the board'); igen.href = lank(v, true); kort.appendChild(igen);
-      } else {
-        var spela = el('a', 'knapp', v.final ? 'Open the finale' : 'Play'); spela.href = lank(v, true); kort.appendChild(spela);
-      }
-      if (demo && jagSpelat && nasta) kort.appendChild(el('p', 'frist', 'Next game ' + omHurLange(nasta.start) + '.'));
+      return;
     }
-
-    // Vilka har spelat.
-    if (!v.foto && demo) {
-      var r = slumpFor(v), ul = $('vilkaLista');
-      spelare.forEach(function (n) {
-        var klar = n === jag ? jagSpelat : r() < 0.5;
-        var li = el('li', klar ? 'klar' : '', n === jag ? n + ' (you)' : n);
-        ul.appendChild(li);
-      });
-      $('vilka').hidden = false;
+    var d = svar && svar.veckor[v.datum];
+    var min = d && d.rader && d.rader.filter(function (r) { return r.spelare === svar.namn; })[0];
+    if (min && !v.final) {
+      var mitt = el('div', 'mitt');
+      if (min.status === 'klar' && min.medalj) mitt.appendChild(el('span', 'medalj', MED[min.medalj]));
+      var t = el('div');
+      t.appendChild(el('b', null, min.status === 'klar' ? min.text : 'Gave up'));
+      var p = (d.placering || []).filter(function (x) { return x.spelare === svar.namn; })[0];
+      t.appendChild(el('span', null, 'Your result' + (p ? ' · ' + ordinal(p.plats) + ' so far' : '')));
+      mitt.appendChild(t); kort.appendChild(mitt);
+      var igen = el('a', 'knapp ljus', 'See the board'); igen.href = lank(v, true); kort.appendChild(igen);
+      if (nasta) kort.appendChild(el('p', 'frist', 'Next game ' + omHurLange(nasta.start) + '.'));
+    } else {
+      var spela = el('a', 'knapp', v.final ? 'Open the finale' : 'Play'); spela.href = lank(v, true); kort.appendChild(spela);
     }
   }
 
-  // ---- Past weeks: alla veckor som har passerat, nyast först. ----
-  if (forra.length) {
+  // ---- Played this week: alla namn, de som har skickat är tända. ----
+  function ritaVilka(svar) {
+    var v = veckan;
+    if (!v || v.foto || v.final || !svar) { $('vilka').hidden = true; return; }
+    var d = svar.veckor[v.datum] || { spelade: [] };
+    var ul = $('vilkaLista');
+    ul.textContent = '';
+    svar.spelare.forEach(function (n) {
+      ul.appendChild(el('li', d.spelade.indexOf(n) !== -1 ? 'klar' : '', n === svar.namn ? n + ' (you)' : n));
+    });
+    $('vilka').hidden = false;
+  }
+
+  // ---- Past weeks: alla veckor som har passerat, nyast först. En vecka man har spelat fälls ut till sin tavla;
+  // en vecka man inte har spelat visar inget om de andra, bara Play (resultat får skickas när som helst). ----
+  function ritaForra(svar) {
+    if (!forra.length) return;
     $('forraRuta').hidden = false;
     $('forraAntal').textContent = forra.length + (forra.length === 1 ? ' week' : ' weeks');
-    var lista = $('forra');
+    var ul = $('forra');
+    ul.textContent = '';
     forra.forEach(function (v) {
       var li = el('li', v.foto ? 'foto' : '');
-      var a = el('a');
-      a.href = v.spel ? lank(v, false) : '#';
-      if (!v.spel) a.addEventListener('click', function (e) { e.preventDefault(); });
-      a.appendChild(el('span', 'i', v.ikon));
-      a.appendChild(el('span', 'n', v.foto ? '“' + v.om + '”' : v.namn));
+      var d = svar && svar.veckor[v.datum];
+      var rad = el(v.spel && d && d.harSpelat ? 'button' : 'a', 'rad');
+      rad.appendChild(el('span', 'i', v.ikon));
+      rad.appendChild(el('span', 'n', v.foto ? '“' + v.om + '”' : v.namn));
       var mm = el('span', 'm');
       var under = 'Week ' + v.nr + ' · ' + fmt(v.start, KORT) + (v.foto ? ' · Photo week' : '');
-      if (!v.foto && demo) {
-        var dv = demoVecka(v);
-        if (dv.min) mm.appendChild(el('em', null, MED[dv.min]));
-        under += ' · ' + (dv.vinnare === jag ? 'You won 🏆' : dv.vinnare + ' won');
+      if (v.spel && d && d.harSpelat) {
+        var min = (d.placering || []).filter(function (x) { return x.spelare === svar.namn; })[0];
+        if (min && min.medalj) mm.appendChild(el('em', null, MED[min.medalj]));
+        var vinnare = (d.placering || []).filter(function (x) { return x.plats === 1; }).map(function (x) { return x.spelare; });
+        if (vinnare.indexOf(svar.namn) !== -1) under += vinnare.length === 1 ? ' · You won 🏆' : ' · You shared the win 🏆';
+        else if (vinnare.length) under += ' · ' + lista(vinnare) + ' won';
+        rad.type = 'button';
+        rad.setAttribute('aria-expanded', 'false');
+        var tavla = el('div', 'forra-tavla'); tavla.hidden = true;
+        var ol = el('ol', 'tavla-lista');
+        Advent.Vecka.ritaRader(ol, v.datum, d, svar.spelare, svar.namn);
+        tavla.appendChild(ol);
+        var ova = el('a', 'ova', 'Practice'); ova.href = lank(v, false);
+        tavla.appendChild(ova);
+        rad.addEventListener('click', function () {
+          tavla.hidden = !tavla.hidden;
+          rad.setAttribute('aria-expanded', String(!tavla.hidden));
+        });
+        rad.appendChild(mm);
+        rad.appendChild(el('span', 'd', under));
+        li.appendChild(rad); li.appendChild(tavla);
+      } else {
+        if (v.spel) {
+          rad.href = lank(v, true);
+          mm.appendChild(el('span', 'spela', 'Play'));
+        } else {
+          rad.href = '#';
+          rad.addEventListener('click', function (e) { e.preventDefault(); });
+        }
+        rad.appendChild(mm);
+        rad.appendChild(el('span', 'd', under));
+        li.appendChild(rad);
       }
-      a.appendChild(mm);
-      a.appendChild(el('span', 'd', under));
-      li.appendChild(a); lista.appendChild(li);
+      ul.appendChild(li);
     });
   }
 
-  // ---- Standings: årets tabell (påhittad i provversionen). ----
-  if (demo && forra.some(function (v) { return v.spel; })) {
+  // ---- Standings: årets tabell. ----
+  function ritaStallning(svar) {
+    if (svar) {   // bara veckor som har börjat (spelar roll med ?datum=)
+      var veckor = {};
+      VECKOR.forEach(function (v) { if (v.start <= nu && svar.veckor[v.datum]) veckor[v.datum] = svar.veckor[v.datum]; });
+      svar = { namn: svar.namn, spelare: svar.spelare, veckor: veckor };
+    }
+    if (!svar || !Object.keys(svar.veckor).length) { $('stallningRuta').hidden = true; return; }
     $('stallningRuta').hidden = false;
-    var st = {}; spelare.forEach(function (n) { st[n] = { namn: n, vann: 0, guld: 0, silver: 0, brons: 0 }; });
-    forra.forEach(function (v) {
-      if (!v.spel) return;
-      var r = slumpFor(v), med = ['guld', 'silver', 'brons', null];
-      var dv = demoVecka(v); st[dv.vinnare].vann++;
-      spelare.forEach(function (n) { var x = med[Math.floor(r() * 4)]; if (x) st[n][x]++; });
-    });
-    var rader = Object.keys(st).map(function (k) { return st[k]; }).sort(function (a, b) {
-      return b.vann - a.vann || b.guld - a.guld || b.silver - a.silver || b.brons - a.brons;
-    });
     var tab = $('stallning');
-    tab.innerHTML = '<tr><th></th><th>Wins</th><th>🥇</th><th>🥈</th><th>🥉</th></tr>';
-    rader.forEach(function (x) {
-      var tr = el('tr', x.namn === jag ? 'jag' : '');
-      [x.namn, x.vann, x.guld, x.silver, x.brons].forEach(function (c) { tr.appendChild(el('td', null, String(c))); });
+    tab.innerHTML = '<tr><th></th><th>Wins</th><th>🥇</th><th>🥈</th><th>🥉</th><th>Played</th></tr>';
+    Advent.Vecka.stallning(svar).forEach(function (x) {
+      var tr = el('tr', x.namn === svar.namn ? 'jag' : '');
+      [x.namn, x.vann, x.guld, x.silver, x.brons, x.spelade].forEach(function (c) { tr.appendChild(el('td', null, String(c))); });
       tab.appendChild(tr);
     });
   }
+
+  function ritaAllt(svar) { ritaKort(svar); ritaVilka(svar); ritaForra(svar); ritaStallning(svar); }
+
+  // Inloggning: samma kod som i decemberkalendern. Utan kod syns kodrutan under veckans kort.
+  function ritaInloggning(fel) {
+    var ruta = $('logga');
+    ruta.hidden = false;
+    var inne = $('loggaInne');
+    Advent.Vecka.kodruta(inne, function () { ruta.hidden = true; ladda(); });
+    if (fel) inne.insertBefore(el('p', 'tavla-fel', fel), inne.firstChild);
+  }
+
+  function ladda() {
+    if (demo) { demoSvar().then(ritaAllt); return; }
+    ritaAllt(null);
+    if (!Advent.Resultat.arInkopplad()) return;
+    if (!Advent.Resultat.kod()) { ritaInloggning(); return; }
+    $('laddar').hidden = false;
+    Advent.Vecka.alla().then(function (svar) {
+      $('laddar').hidden = true;
+      ritaAllt(svar);
+    }, function (fel) {
+      $('laddar').hidden = true;
+      if (!Advent.Resultat.kod()) { ritaInloggning(fel.message); return; }
+      if (fel.message === 'Unknown action.') return;   // arkets script har inte veckorna än
+      $('laddar').hidden = false;
+      $('laddar').textContent = fel.message;
+    });
+  }
+  ladda();
 })();
 </script>
 </body>

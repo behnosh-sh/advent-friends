@@ -244,6 +244,7 @@
 
   Advent.Resultat = {
     arInkopplad: arInkopplad,
+    anrop: anrop,           // används av js/vecka-resultat.js (The Weekly Kerfuffle)
     kod: kod,
     namn: namn,
     loggaIn: loggaIn,
