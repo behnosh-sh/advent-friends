@@ -178,7 +178,7 @@
   var sparNyckel = 'bildpusslet:' + vecka;
   // lage: 'vecka' | 'ovning' | 'forklaring' (3×3 utan klocka)
   var lage = 'vecka';
-  // s = { bilder: [{ id, n }], nr, braden: [[bit]], byten: [antal], minsta: [antal], tider: [ms], tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
+  // s = { bilder: [{ id, n }], nr, braden: [[bit]], byten: [antal], minsta: [antal], tider: [ms], visade: [true om bilden visades (övning)], tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
   var s, bild = null, vald = -1, glimt = {};
 
   // Veckans bilder ligger blandade i sina filer, i just den ordning som brädet börjar med (start).
@@ -317,11 +317,12 @@
     var visa = (s.mellan || s.slut) && bild;
     $('avslojad').hidden = !visa;
     if (!visa) return;
-    var gavUpp = s.slut === 'gavupp', i = s.nr;
-    $('avslojadRubrik').textContent = gavUpp ? 'Here’s the picture' : 'Picture ' + (i + 1) + ' done!';
+    var i = s.nr, visad = s.slut === 'gavupp' || !!(s.visade && s.visade[i]);
+    $('avslojadRubrik').textContent = visad ? 'Here’s the picture' : 'Picture ' + (i + 1) + ' done!';
     var text = '';
     if (lage === 'forklaring') text = 'That’s all there is to it. The real pictures have more pieces, and every swap counts.';
-    else if (!gavUpp) text = s.byten[i] + ' swaps (fewest possible: ' + s.minsta[i] + ') in ' + tidText(s.tider[i]) + '.' +
+    else if (visad && s.mellan) text = 'The next picture has more pieces. The clock starts when you tap the button.';
+    else if (!visad) text = s.byten[i] + ' swaps (fewest possible: ' + s.minsta[i] + ') in ' + tidText(s.tider[i]) + '.' +
       (s.mellan ? ' The clock is stopped. The next picture has more pieces, and the clock starts when you tap the button.' : '');
     $('avslojadText').textContent = text;
     $('avslojadText').hidden = !text;
@@ -342,7 +343,15 @@
       return;
     }
     var byten = summa(s.byten), minsta = summa(s.minsta), over = byten - minsta;
+    var visade = (s.visade || []).filter(Boolean).length;
     $('slutRubrik').textContent = lage === 'ovning' ? 'Practice done' : 'All three pictures done';
+    if (visade) {
+      // Övning där man tittade på en eller flera bilder: ingen medalj.
+      $('slutPoang').textContent = byten + ' swaps · ' + tidText(s.tidFore);
+      $('slutText').textContent = 'You looked at ' + (visade === 1 ? 'one picture' : visade + ' pictures') + ', so no medal this time.';
+      $('slutInfo').textContent = 'Practice rounds don’t count.';
+      return;
+    }
     $('slutPoang').textContent = byten + ' swaps · ' + tidText(s.tidFore);
     $('slutText').textContent = 'The fewest possible was ' + minsta + '. ' +
       (over <= 0 ? '🥇 Gold, not a single extra swap!' : over <= SILVER ? '🥈 Silver!' : over <= BRONS ? '🥉 Bronze!' : 'No medal this time.');
@@ -457,6 +466,20 @@
     window.scrollTo(0, 0);
   }
 
+  // Övning: "Show the picture" lägger den här bilden rätt och går vidare till nästa, som när man löser den själv.
+  function visaBilden() {
+    if (!aktiv()) return;
+    s.tider[s.nr] = stoppaKlockan();
+    s.visade = s.visade || [];
+    s.visade[s.nr] = true;
+    var b0 = bradet();
+    for (var k = 0; k < b0.length; k++) b0[k] = k;
+    vald = -1;
+    if (s.nr === s.bilder.length - 1) s.slut = 'klar'; else s.mellan = true;
+    rita();
+    setTimeout(function () { if (s.mellan) $('nasta').focus({ preventScroll: true }); }, 0);
+  }
+
   function geUpp() {
     stoppaKlockan();
     s.mellan = false;
@@ -502,7 +525,7 @@
   $('nasta').addEventListener('click', nastaBild);
   $('igen').addEventListener('click', nyOvning);
   $('tillVeckans').addEventListener('click', tillVeckans);
-  $('visaSvar').addEventListener('click', geUpp);
+  $('visaSvar').addEventListener('click', visaBilden);
   $('geUpp').addEventListener('click', function () {
     Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
       .then(function (ok) { if (ok) geUpp(); });
