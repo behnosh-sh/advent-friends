@@ -455,9 +455,9 @@
     ovning = true;
     ovningsSlump = Advent.nySlump();
     s = nyttLage([]);
-    s.startad = true;
     historik = [];
-    laddaBana(function () { startaKlockan(); rita(); });
+    bana = null;
+    rita();   // Övningen börjar också med Start, så att man hinner läsa reglerna.
     window.scrollTo(0, 0);
   }
 

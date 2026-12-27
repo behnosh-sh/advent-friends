@@ -46,6 +46,7 @@
     cursor: pointer;
   }
   .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager .knapp { pointer-events: auto; width: auto; margin-top: 14px; padding: 12px 36px; }
   .lager {
     position: absolute; inset: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -291,10 +292,12 @@
   }
 
   var drar = null;
+  // Planen tar bara emot tryck när spelet är igång. Före start och efter slutet går det att scrolla förbi planen
+  // utan att något startar; då startar man med knappen.
+  function igang() { return !!(runda && runda.igang && kanSpela()); }
   bana.addEventListener('pointerdown', function (e) {
+    if (!igang()) return;
     e.preventDefault();
-    if (runda && runda.o.slut) { if (tryckEfterSlut()) spelaIgen(); return; }
-    if (!kanSpela()) return;
     drar = e.pointerId;
     try { bana.setPointerCapture(e.pointerId); } catch (x) { /* ignorera */ }
     if (!runda.vantar) T.styr(runda.o, varldX(e));
@@ -309,8 +312,8 @@
   bana.addEventListener('pointerup', slapp);
   bana.addEventListener('pointercancel', slapp);
   // Hindrar att sidan scrollar eller zoomar när man drar (äldre Safari bryr sig inte om touch-action).
-  bana.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
-  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchstart', function (e) { if (igang()) e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchmove', function (e) { if (igang()) e.preventDefault(); }, { passive: false });
   bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   document.addEventListener('keydown', function (e) {
@@ -490,11 +493,11 @@
     if (runda.lager === 'slut' && runda.res) {
       var r = runda.res;
       visa = { stor: poangText(r.poang), text: r.orsak === 'klar' ? 'All three boards cleared!' + (r.bollBonus ? ' +' + r.bollBonus + ' for balls left' : '') : 'Out of balls on board ' + (r.nr + 1) + '.',
-        mer: ovning ? 'Tap to play again.' : 'Your result is below the board.' };
+        mer: ovning ? 'Play again is below the board.' : 'Your result is below the board.' };
     } else if (!ovning && s.resultat && !runda.igang) {
       visa = { stor: 'Done for this week', text: poangText(s.resultat.poang), mer: 'Practice as much as you like below.' };
     } else if (runda.lager === 'start' && !runda.igang) {
-      visa = { stor: 'Board 1 of 3', text: ovning ? 'Practice' : 'Only your first game counts', mer: 'Tap to launch the ball.' };
+      visa = { stor: 'Board 1 of 3', text: ovning ? 'Practice' : 'Only your first game counts', knapp: 'Start', gor: function () { skjut(); } };
     } else if (runda.lager === 'bana' && o.boll.fast) {
       visa = { stor: 'Board cleared! +' + T.BANA_BONUS, text: 'Board ' + (o.nr + 1) + ' of 3 · ' + poangText(o.poang) + ' so far', mer: 'Tap to launch the ball.' };
     }
@@ -503,6 +506,12 @@
     lager.appendChild(el('b', null, visa.stor));
     if (visa.text) lager.appendChild(el('span', null, visa.text));
     if (visa.mer) lager.appendChild(el('small', null, visa.mer));
+    if (visa.knapp) {
+      var k = el('button', 'knapp', visa.knapp);
+      k.type = 'button';
+      k.addEventListener('click', visa.gor);
+      lager.appendChild(k);
+    }
     bana.appendChild(lager);
   }
 
@@ -521,12 +530,12 @@
   function standardTips() {
     if (!runda) return tips('');
     var o = runda.o;
-    if (o.slut) return tips(ovning ? 'Tap the board or Play again for a new practice game.' : '');
+    if (o.slut) return tips(ovning ? 'Tap Play again for a new practice game.' : '');
     if (!ovning && s.resultat) return tips('This week’s game is done. Tap Practice to play more.');
     if (runda.vantar) return tips('Paused. Tap the board to keep going.');
     if (o.boll.fast) {
       if (runda.lager === 'tappad') return tips('Ball lost. ' + (o.bollar === 1 ? '1 ball left.' : o.bollar + ' balls left.') + ' Tap to launch the next one.');
-      return tips(runda.igang ? 'Tap to launch the ball.' : 'Drag left and right to move the paddle. Tap to launch the ball.');
+      return tips(runda.igang ? 'Tap to launch the ball.' : 'Tap Start to launch the first ball. Then drag left and right to move the paddle.');
     }
     tips('Hit the ball with the edge of the paddle to send it off to the side.');
   }

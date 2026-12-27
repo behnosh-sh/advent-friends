@@ -102,7 +102,7 @@
   </div>
 
   <div class="startskarm" id="start" hidden>
-    <details class="regler kort" id="regler" open>
+    <details class="regler kort" id="regler">
       <summary><h2>How to play</h2></summary>
       <ol>
         <li>One card is already on the timeline, with its year. The timeline runs left to right, earliest first.</li>
@@ -447,7 +447,7 @@
   }
 
   // Varje runda börjar på startskärmen. Reglerna är öppna tills man har tryckt Start en gång.
-  function visaStart() { $('regler').open = !Advent.lasa(REGLER_SEDDA, false); }
+  function visaStart() { $('regler').open = false; }   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
 
   // Övningen blandas varje gång. ?blanda=N ger samma ordning varje gång (för test).
   var testFro = /[?&]blanda=(\d+)/.exec(location.search);

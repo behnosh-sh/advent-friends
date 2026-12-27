@@ -43,6 +43,7 @@
     cursor: pointer;
   }
   .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager .knapp { pointer-events: auto; width: auto; margin-top: 14px; padding: 12px 36px; }
   .lager {
     position: absolute; inset: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -300,10 +301,12 @@
     tryck();
   });
   var bana = $('bana');
-  bana.addEventListener('pointerdown', function (e) { e.preventDefault(); tryck(); });
+  // Planen tar bara emot tryck medan man bygger. Före start och efter en miss går det att scrolla förbi planen
+  // utan att något startar; då startar man med knappen.
+  bana.addEventListener('pointerdown', function (e) { if (!bygger()) return; e.preventDefault(); tryck(); });
   // Hindrar att sidan scrollar eller zoomar när man trycker snabbt (äldre Safari bryr sig inte om touch-action).
-  bana.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
-  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchstart', function (e) { if (bygger()) e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchmove', function (e) { if (bygger()) e.preventDefault(); }, { passive: false });
   bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   // Paus: lämnar man sidan står klossen still. Efter Fortsätt väntar den tills man trycker igen.
@@ -461,21 +464,27 @@
       var n = T.vaningar(runda.o);
       visa = { rubrik: vaningText(n), text: 'The block missed the tower.', mer: merText() };
     } else if (!runda.igang && !(!ovning && s.slut)) {
-      visa = { rubrik: 'Tap to start', text: ovning ? 'Practice, doesn’t count' : 'Attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK };
+      visa = { rubrik: ovning ? 'Practice' : 'Attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK, text: ovning ? 'Doesn’t count' : '', knapp: 'Start', gor: function () { tryck(); } };
     }
     if (!visa) return;
     var lager = el('div', runda.slut ? 'lager over' : 'lager');
     lager.appendChild(el('b', null, visa.rubrik));
     lager.appendChild(el('span', null, visa.text));
     if (visa.mer) lager.appendChild(el('small', null, visa.mer));
+    if (visa.knapp) {
+      var k = el('button', 'knapp', visa.knapp);
+      k.type = 'button';
+      k.addEventListener('click', visa.gor);
+      lager.appendChild(k);
+    }
     bana.appendChild(lager);
   }
 
   function merText() {
-    if (ovning) return 'Tap to build again.';
+    if (ovning) return 'Tap Build again below the board.';
     if (s.slut) return 'Done for this week. Your result is below the board.';
     var kvar = T.FORSOK - s.forsok.length;
-    return (kvar === 1 ? '1 attempt left.' : kvar + ' attempts left.') + ' Tap to build again.';
+    return (kvar === 1 ? '1 attempt left.' : kvar + ' attempts left.') + ' Tap Build again below the board.';
   }
 
   function ritaMatare() {
@@ -507,9 +516,9 @@
     if (runda.vantar) return tips('Tap to keep going. The block starts moving again.');
     if (runda.igang) return tips('Tap to drop the block.');
     if (!ovning && s.slut) return tips('');
-    if (ovning) return tips('Tap the board to start.');
+    if (ovning) return tips('Tap Start when you’re ready.');
     var kvar = T.FORSOK - s.forsok.length;
-    tips(kvar === T.FORSOK ? 'Tap the board to start. You get ' + T.FORSOK + ' attempts and the tallest tower counts.' : 'Tap the board to start attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK + '.');
+    tips(kvar === T.FORSOK ? 'Tap Start when you’re ready. You get ' + T.FORSOK + ' attempts and the tallest tower counts.' : 'Tap Start for attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK + '.');
   }
 
   function ritaSlut() {

@@ -388,7 +388,7 @@
     if (reglerPaStart === paStart) return;
     reglerPaStart = paStart;
     $(paStart ? 'reglerStart' : 'reglerPlats').appendChild($('regler'));
-    if (paStart) $('regler').open = !Advent.lasa('vagen:regler-lasta', false);
+    if (paStart) $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
   }
   $('startKnapp').addEventListener('click', function () { Advent.spara('vagen:regler-lasta', true); }, true);
 

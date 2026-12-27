@@ -50,6 +50,7 @@
   }
   .lager b { font: 600 9cqw var(--text-typsnitt); }
   .lager span { font-size: 5cqw; font-weight: 600; }
+  .lager .knapp { pointer-events: auto; width: auto; margin-top: 14px; padding: 12px 36px; }
   .lager small { margin-top: 10px; padding: 0 8%; font-size: 4.4cqw; color: var(--glod); font-weight: 600; }
     .lager.over { justify-content: flex-start; padding-top: 9%; background: linear-gradient(180deg, color-mix(in srgb, var(--himmel) 80%, transparent), transparent 55%); }
   @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
@@ -266,7 +267,11 @@
   }
 
   var bana = $('bana');
+  // Planen tar bara emot tryck när ett försök pågår. Före start och efter ett fall går det att scrolla förbi planen
+  // utan att något startar; då startar man med knappen.
+  function igang() { return !!(runda && runda.igang && !runda.slut); }
   bana.addEventListener('pointerdown', function (e) {
+    if (!igang()) return;
     e.preventDefault();
     tryck();
     fingrar = fingrar.filter(function (f) { return f.id !== e.pointerId; });
@@ -281,8 +286,8 @@
   bana.addEventListener('pointercancel', slapp);
   bana.addEventListener('lostpointercapture', slapp);
   // Hindrar att sidan scrollar eller zoomar (äldre Safari bryr sig inte om touch-action).
-  bana.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
-  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchstart', function (e) { if (igang()) e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchmove', function (e) { if (igang()) e.preventDefault(); }, { passive: false });
   bana.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   function tangent(e, ner) {
@@ -497,21 +502,27 @@
     if (runda.slut) {
       visa = { rubrik: meterText(T.meter(runda.o)), text: runda.slut === 'avbrutet' ? 'Attempt ended.' : 'You fell.', mer: merText() };
     } else if (!runda.igang && !(!ovning && s.slut)) {
-      visa = { rubrik: 'Tap to start', text: ovning ? 'Practice, doesn’t count' : 'Attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK };
+      visa = { rubrik: ovning ? 'Practice' : 'Attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK, text: ovning ? 'Doesn’t count' : '', knapp: 'Start' };
     }
     if (!visa) return;
     var lager = el('div', runda.slut ? 'lager over' : 'lager');
     lager.appendChild(el('b', null, visa.rubrik));
     lager.appendChild(el('span', null, visa.text));
     if (visa.mer) lager.appendChild(el('small', null, visa.mer));
+    if (visa.knapp) {
+      var k = el('button', 'knapp', visa.knapp);
+      k.type = 'button';
+      k.addEventListener('click', function () { tryck(); });
+      lager.appendChild(k);
+    }
     bana.appendChild(lager);
   }
 
   function merText() {
-    if (ovning) return 'Tap to hop again.';
+    if (ovning) return 'Tap Hop again below the board.';
     if (s.slut) return 'Done for this week. Your result is below the board.';
     var kvar = T.FORSOK - s.forsok.length;
-    return (kvar === 1 ? '1 attempt left.' : kvar + ' attempts left.') + ' Tap to hop again.';
+    return (kvar === 1 ? '1 attempt left.' : kvar + ' attempts left.') + ' Tap Hop again below the board.';
   }
 
   function ritaMatare() {
@@ -545,9 +556,9 @@
     if (runda.vantar) return tips('Tap to keep going.');
     if (runda.igang) return tips(T.meter(runda.o) < 30 ? 'Hold the left or right half to move.' : 'Cracked platforms break. Springs send you high.');
     if (!ovning && s.slut) return tips('');
-    if (ovning) return tips('Tap the board to start.');
+    if (ovning) return tips('Tap Start when you’re ready.');
     var kvar = T.FORSOK - s.forsok.length;
-    tips(kvar === T.FORSOK ? 'Tap the board to start. You get ' + T.FORSOK + ' attempts and the highest counts.' : 'Tap the board to start attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK + '.');
+    tips(kvar === T.FORSOK ? 'Tap Start when you’re ready. You get ' + T.FORSOK + ' attempts and the highest counts.' : 'Tap Start for attempt ' + (s.forsok.length + 1) + ' of ' + T.FORSOK + '.');
   }
 
   function ritaSlut() {

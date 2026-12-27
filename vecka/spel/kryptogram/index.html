@@ -419,9 +419,7 @@
     ovningsNr = nr;
     s = nyttLage(nr, Math.floor(Math.random() * 4294967296));
     byggOmgang();
-    s.startad = true;
-    vald = forstaBokstav();
-    startaKlockan();
+    vald = null;
     meddela('');
     rita();
     window.scrollTo(0, 0);

@@ -35,6 +35,8 @@
   .start h2 { margin: 0 0 4px; font-size: 20px; }
   .start p { margin: 0 0 12px; }
 
+  /* Före Start tar banan inte emot tryck, så att man kan scrolla förbi den. */
+  .bana.vantar { touch-action: pan-y; }
   /* Banan sedd uppifrån. Dra kulan i sidled, svep uppåt för att kasta. */
   .bana {
     container-type: inline-size;
@@ -107,7 +109,7 @@
   <div class="tavla matare" aria-label="Score card"><div id="rutor" style="display: contents"></div></div>
 
   <div class="start kort" id="start" hidden>
-    <h2>Five frames on this week’s lane</h2>
+    <h2 id="startRubrik">Five frames on this week’s lane</h2>
     <p>Drag the ball sideways to choose where to stand, then swipe it up the lane. Curve your swipe to put spin on it. Every lane has its own feel, so watch how the ball moves. Most points wins.</p>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
@@ -631,6 +633,8 @@
   function uppdatera() {
     var spelar = s.startad && !s.slut;
     $('start').hidden = s.startad;
+    bana.classList.toggle('vantar', !s.startad);
+    $('startRubrik').textContent = prov ? 'Five frames' : ovning ? 'Five frames on a practice lane' : 'Five frames on this week’s lane';
     $('bana').hidden = !spelar && !(s.slut && (mellan || repris));
     $('tips').hidden = !spelar && !repris;
     var ban = B.bana(s.bana);
@@ -699,6 +703,7 @@
   }
 
   bana.addEventListener('pointerdown', function (e) {
+    if (!s.startad) return;   // före Start går det att scrolla förbi banan
     e.preventDefault();
     if (!redo() || svep) return;
     bana.setPointerCapture(e.pointerId);
@@ -809,7 +814,6 @@
   $('reprisKnapp').addEventListener('click', function () { if (!repris) startaRepris(); });
   $('igen').addEventListener('click', function () {
     borja(nyttLage(B.ovningsBana(Advent.nySlump())), true);
-    starta();
   });
   $('tillVeckans').addEventListener('click', function () { borja(veckansLage(), false); });
 
@@ -825,7 +829,7 @@
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
   if (Hemlig.vecka && !prov) borja(veckansLage(), false);
-  else { borja(nyttLage(B.ovningsBana(Advent.nySlump())), true); starta(); }
+  else borja(nyttLage(B.ovningsBana(Advent.nySlump())), true);   // övningen börjar också med Start
   window.addEventListener('resize', storlek);
   if (window.ResizeObserver) new ResizeObserver(storlek).observe(bana);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(rita);

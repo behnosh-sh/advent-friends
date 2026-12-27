@@ -636,9 +636,7 @@
     forraOvning = platser.map(function (p) { return p.namn; });
     s = nyttLage(platser);
     hamtaBilder(platser);
-    s.startad = true;
-    pin = null;
-    startaKlockan();
+    pin = null;   // Övningen börjar också med Start, så att man hinner läsa reglerna.
     aterstall();
     rita();
     window.scrollTo(0, 0);

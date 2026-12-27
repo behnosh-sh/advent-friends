@@ -309,7 +309,7 @@
     var mal = visaStart ? $('reglerStart') : $('reglerNere');
     if ($('regler').parentNode !== mal) {
       mal.appendChild($('regler'));
-      $('regler').open = visaStart && !Advent.lasa('bildpusslet:regler-lasta', false);
+      $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
     }
     if ((s.startad || s.slut) && !bild) laddaBild();
     ritaBradet();
