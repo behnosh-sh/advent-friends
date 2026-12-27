@@ -3,12 +3,20 @@
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 Planen: projektmappen `vanner/vecka/wikitrivia-plan.md` (ersätter länkveckan till Wikitrivia, som saknar arkiv).
 
-- Ett eget tidslinjespel i Wikitrivias anda, med eget utseende och egna, ovanligare kort i en blandning:
-  jul, ord, vardagsprylar, mat och märken, udda historia.
-- Ett kort ligger på tidslinjen från start. Nästa kort sitter fast upptill; man trycker på en lucka på tidslinjen.
-  Rätt lucka ger en poäng. Fel lucka kostar ett av tre liv och kortet flyttas till rätt plats (gul kant, ✗).
+- Utseende och dra-och-släpp efter Behnoshs egen Tidslinjen i `behnosh-sh/mina-varden` (`app/MinaVarden/Timeline.swift`,
+  regler i `Games.swift`), med egna, ovanligare kort i en blandning: jul, ord, vardagsprylar, mat och märken, udda historia.
+- Stående kort (112×150) med rubrik upptill och bild nertill, pastellfärg efter tidsålder (före Kr., före 1500,
+  före 1800, före 1900, senare). Tidslinjen är en vågrät rad, tidigast till vänster. Årtalet står på en bricka under
+  kortet: grön = rätt lagt, röd = fel, grå = startkortet.
+- Man drar nästa kort ner till raden. Över raden öppnas en streckad lucka där kortet hamnar (räknat från kortens
+  mittpunkter som om luckan inte fanns, som i mina-varden). Nära radens kanter rullar raden av sig själv.
+  Släpps kortet utanför raden händer inget.
+- Rätt plats ger en poäng. Fel plats kostar ett av tre liv och kortet flyttas till rätt plats.
   Slut efter tre fel eller när alla 45 kort är lagda. Ingen klocka.
-- Förklaringen syns på kortet man just lade, och på alla kort när rundan är slut.
+- Förklaringen till kortet man just lade står under raden. Tryck på ett kort för att läsa om det.
+- Bilderna hämtas från engelska Wikipedia i telefonen (`prop=pageimages`, två anrop per lek, `w` på varje kort).
+  Saknas en bild, eller går Wikipedia inte att nå, visas kortets emoji (`b`). Övningslekens artiklar är kontrollerade
+  (2026-12-27, alla har bild). Veckans gick inte att kontrollera härifrån (Wikipedia svarade 429); de som saknar bild visar emojin.
 - Flest rätt lagda kort vinner, lika = delad plats. `Tidslinjen.varde(lage)` = antal rätt.
 - Medaljer: guld ≥ 15, silver ≥ 10, brons ≥ 5 (`GULD`, `SILVER`, `BRONS` i index.html), godkända 2026-12-26.
 - Varje runda, även övning, börjar på en startskärm med reglerna och Start. Reglerna är öppna tills man har tryckt
@@ -23,12 +31,12 @@ Planen: projektmappen `vanner/vecka/wikitrivia-plan.md` (ersätter länkveckan t
 
 ## Korten
 
-Claude skrev korten och valde årtal som är väl belagda. Inga två kort i samma lek har samma år.
+Claude skrev korten och valde årtal som är väl belagda. Varje kort: `t` text, `y` år, `b` emoji, `w` Wikipedia-artikel, `f` förklaring. Inga två kort i samma lek har samma år.
 Veckans kort skrevs i en fil utanför repot och lades in med
 
     node vecka/spel/tidslinjen/valj-veckans.js veckans.json
 
-som kontrollerar dem (45 kort, olika år, inga kort från övningen), blandar dem med en hemlig slump och skriver
+som kontrollerar dem (45 kort, olika år, emoji och artikel ifyllda, inga kort från övningen), blandar dem med en hemlig slump och skriver
 dem förvrängda i `tidslinjen.js`. Filen raderades efteråt (2026-12-26).
 
 ## Hemligt
