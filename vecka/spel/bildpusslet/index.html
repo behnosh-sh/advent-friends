@@ -55,6 +55,10 @@
   .start h2 { margin: 0 0 4px; font-size: 20px; }
   .start p { margin: 0 0 12px; }
   .start .knapp + .knapp { margin-top: 10px; }
+  .titta { width: min(100%, 460px); margin: 0 auto 12px; text-align: center; }
+  .titta .knapp { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .titta .liten { margin-top: 6px; }
+  .bradet.titt .bit { transition: none; box-shadow: none; filter: none; }
   .start .regler { margin: 0 0 14px; text-align: left; padding: 0; background: none; box-shadow: none; }
 
   .avslojad { text-align: center; margin-bottom: 12px; }
@@ -98,6 +102,11 @@
 
   <div class="ram" id="ram"><div class="bradet" id="bradet" role="grid" aria-label="Puzzle"></div></div>
 
+  <div class="titta" id="titta" hidden>
+    <button class="knapp ljus" id="tittKnapp" type="button">Hold to peek at the picture</button>
+    <p class="liten">Each peek costs 2 swaps.</p>
+  </div>
+
   <div class="avslojad kort" id="avslojad" hidden>
     <h2 id="avslojadRubrik"></h2>
     <p id="avslojadText"></p>
@@ -118,6 +127,7 @@
       <li>Each picture is cut into squares and mixed up. No piece starts in the right place.</li>
       <li>Tap a piece, then tap another one, and they swap places. You can also drag a piece onto another. Tap a chosen piece again to let go of it.</li>
       <li>Every swap counts, also a swap back. There is no undo. A piece flashes briefly when it lands in its right place.</li>
+      <li>Stuck? Hold the Peek button to see the whole picture. Each peek adds 2 swaps.</li>
       <li>There are three pictures: 4×4, 5×5 and 6×6. The clock stops between them.</li>
       <li>Fewest swaps in total wins. If two players have the same number, the faster one wins.</li>
       <li>Afterwards you see the fewest swaps possible. Gold if you match it, silver for up to 5 extra swaps, bronze for up to 15.</li>
@@ -178,8 +188,8 @@
   var sparNyckel = 'bildpusslet:' + vecka;
   // lage: 'vecka' | 'ovning' | 'forklaring' (3×3 utan klocka)
   var lage = 'vecka';
-  // s = { bilder: [{ id, n }], nr, braden: [[bit]], byten: [antal], minsta: [antal], tider: [ms], visade: [true om bilden visades (övning)], tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
-  var s, bild = null, vald = -1, glimt = {};
+  // s = { bilder: [{ id, n }], nr, braden: [[bit]], byten: [antal], minsta: [antal], tider: [ms], visade: [true om bilden visades (övning)], tittar: [antal Peek], tidFore, start, startad, mellan, slut: null | 'klar' | 'gavupp' }
+  var s, bild = null, vald = -1, glimt = {}, titt = false;
 
   // Veckans bilder ligger blandade i sina filer, i just den ordning som brädet börjar med (start).
   // Bit t ligger alltså på plats start.indexOf(t) i filen. Övningsbildernas filer är hela (bit t på plats t).
@@ -250,9 +260,10 @@
     if (!visas) return;
     var ny = p.dataset.bild !== bild.data.id + ':' + sida();
     if (ny) { byggBradet(); p.classList.add('ny'); }
-    var nn = bild.n, r = sida() / nn, b = bradet(), facit = s.slut === 'gavupp';
+    var nn = bild.n, r = sida() / nn, b = bradet(), facit = s.slut === 'gavupp' || (titt && aktiv());
+    p.classList.toggle('titt', titt && aktiv());
     var lostNu = facit || P.lost(b);
-    p.classList.toggle('lost', lostNu);
+    p.classList.toggle('lost', lostNu && !(titt && aktiv()));
     p.classList.toggle('facit', facit);
     var bitar = p.children;
     for (var cell = 0; cell < b.length; cell++) {
@@ -298,6 +309,7 @@
     $('ovningsmarke').textContent = lage === 'forklaring' ? 'Tutorial' : 'Practice';
     $('geUpp').hidden = lage !== 'vecka' || !!s.slut || !s.startad;
     $('visaSvar').hidden = lage === 'vecka' || !aktiv();
+    $('titta').hidden = !aktiv() || lage === 'forklaring';
     // Övning går före och efter veckans omgång, men inte mitt i (då skulle veckans klocka gå under tiden).
     $('igen').hidden = lage === 'vecka' && s.startad && !s.slut;
     $('igen').textContent = lage === 'ovning' ? 'Practice again' : 'Practice';
@@ -322,7 +334,8 @@
     var text = '';
     if (lage === 'forklaring') text = 'That’s all there is to it. The real pictures have more pieces, and every swap counts.';
     else if (visad && s.mellan) text = 'The next picture has more pieces. The clock starts when you tap the button.';
-    else if (!visad) text = s.byten[i] + ' swaps (fewest possible: ' + s.minsta[i] + ') in ' + tidText(s.tider[i]) + '.' +
+    else if (!visad) text = s.byten[i] + ' swaps' + (s.tittar && s.tittar[i] ? ', including ' + 2 * s.tittar[i] + ' for ' + (s.tittar[i] === 1 ? 'one peek' : s.tittar[i] + ' peeks') : '') +
+      ' (fewest possible: ' + s.minsta[i] + ') in ' + tidText(s.tider[i]) + '.' +
       (s.mellan ? ' The clock is stopped. The next picture has more pieces, and the clock starts when you tap the button.' : '');
     $('avslojadText').textContent = text;
     $('avslojadText').hidden = !text;
@@ -393,7 +406,7 @@
     for (var i = 0; i < bitar.length; i++) bitar[i].classList.toggle('mal', drag && drag.flyttad && +bitar[i].dataset.cell === cell && cell !== drag.cell);
   }
   $('bradet').addEventListener('pointerdown', function (e) {
-    if (!aktiv() || e.button > 0) return;
+    if (!aktiv() || titt || e.button > 0) return;
     var cell = cellVid(e.clientX, e.clientY);
     if (cell < 0) return;
     e.preventDefault();
@@ -444,6 +457,34 @@
     else { byt(vald, cell); el.focus(); return; }
     rita();
   });
+
+  // Peek: håll in knappen så ligger alla bitar på sin rätta plats. Varje titt räknas som 2 byten. Klockan går.
+  function borjaTitt(e) {
+    if (e) e.preventDefault();
+    if (titt || !aktiv()) return;
+    titt = true;
+    vald = -1;
+    s.tittar = s.tittar || [];
+    s.tittar[s.nr] = (s.tittar[s.nr] || 0) + 1;
+    s.byten[s.nr] = (s.byten[s.nr] || 0) + 2;
+    sparaVeckans();
+    rita();
+  }
+  function slutaTitt() {
+    if (!titt) return;
+    titt = false;
+    if (bild) { $('bradet').classList.add('ny'); rita(); void $('bradet').offsetWidth; $('bradet').classList.remove('ny'); }
+  }
+  $('tittKnapp').addEventListener('pointerdown', function (e) {
+    try { $('tittKnapp').setPointerCapture(e.pointerId); } catch (_) { /* ignorera */ }
+    borjaTitt(e);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (h) { $('tittKnapp').addEventListener(h, slutaTitt); });
+  $('tittKnapp').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  $('tittKnapp').addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) borjaTitt(e); });
+  $('tittKnapp').addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') slutaTitt(); });
+  window.addEventListener('blur', slutaTitt);
+  document.addEventListener('visibilitychange', slutaTitt);
 
   function starta() {
     if (s.startad) return;
