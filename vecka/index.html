@@ -311,24 +311,9 @@
     kort.appendChild(el('p', 'uppdrag', '52 weeks' + (medaljer ? ', ' + medaljer + ' medals' : '') + '. Thank you for sharing your time!'));
     if (!svar) return;
 
-    // One more round? Ens bästa vecka som ett minne, och övningen.
-    var bv = basta(svar);
-    if (bv) {
-      var mitt = el('div', 'final-del');
-      mitt.appendChild(el('h3', null, 'One more round?'));
-      var MEDALJ_ORD = { guld: 'gold', silver: 'silver', brons: 'bronze' };
-      var vad = bv.plats === 1 ? 'you won ' + bv.v.namn
-        : bv.medalj ? 'you got ' + MEDALJ_ORD[bv.medalj] + ' in ' + bv.v.namn
-        : 'you came ' + ordinal(bv.plats) + ' in ' + bv.v.namn;
-      mitt.appendChild(el('p', 'basta', 'In the week of ' + fmt(bv.v.start, { month: 'long', day: 'numeric' }) + ', ' + vad + (/[?!]$/.test(vad) ? '' : '.') + (bv.medalj ? ' ' + MED[bv.medalj] : '')));
-      var igen = el('a', 'knapp', 'Play it again'); igen.href = spelaIgenLank(bv.v);
-      mitt.appendChild(igen);
-      kort.appendChild(mitt);
-    }
-
     // Can you guess who won? En knapp per namn. Efter gissningen: vinnaren och tabellen.
     var etta = finalensVinnare(svar);
-    if (!etta.length) return;
+    if (!etta.length) { ritaIgen(svar); return; }
     var del = el('div', 'final-del');
     var gissning = lasGissning();
     if (!gissning) {
@@ -352,7 +337,24 @@
     del.appendChild(el('h3', null, etta.length === 1 ? (visa[0] === 'You' ? 'You won the year!' : visa[0] + ' won the year!')
       : 'Shared win: ' + lista(visa) + '!'));
     kort.appendChild(del);
+    ritaIgen(svar);
     $('stallningRuta').open = true;
+  }
+  // One more round? Ens bästa vecka som ett minne, med Play it again. Visas efter vinnaren, så att man inte missar den.
+  function ritaIgen(svar) {
+    var bv = basta(svar);
+    if (bv) {
+      var mitt = el('div', 'final-del');
+      mitt.appendChild(el('h3', null, 'One more round?'));
+      var MEDALJ_ORD = { guld: 'gold', silver: 'silver', brons: 'bronze' };
+      var vad = bv.plats === 1 ? 'you won ' + bv.v.namn
+        : bv.medalj ? 'you got ' + MEDALJ_ORD[bv.medalj] + ' in ' + bv.v.namn
+        : 'you came ' + ordinal(bv.plats) + ' in ' + bv.v.namn;
+      mitt.appendChild(el('p', 'basta', 'In the week of ' + fmt(bv.v.start, { month: 'long', day: 'numeric' }) + ', ' + vad + (/[?!]$/.test(vad) ? '' : '.') + (bv.medalj ? ' ' + MED[bv.medalj] : '')));
+      var igen = el('a', 'knapp', 'Play it again'); igen.href = spelaIgenLank(bv.v);
+      mitt.appendChild(igen);
+      kort.appendChild(mitt);
+    }
   }
 
   // ---- Played this week: alla namn, de som har skickat är tända. ----
