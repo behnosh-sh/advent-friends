@@ -1,4 +1,4 @@
-# Who Did It? / Vem gjorde det? (vännernas veckokalender 2027, Q2 vecka 10)
+# Who Did It? / Vem gjorde det? (vännernas veckokalender 2027, Q3 vecka 10, lördag 4 september)
 
 Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla och inget script än.
 
@@ -15,7 +15,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Medaljer (gissade, bara om fallet är löst): guld ≤ 3:00, silver ≤ 5:00, brons ≤ 8:00. Ändras i `GULD`, `SILVER`, `BRONS`.
 - Fallen står i `fall.js`: två övningsfall i klartext (`OVNING`). Övning går före och efter veckans fall, inte mitt i. Veckans riktiga fall står förvrängt i `VECKANS`
   så att det inte går att läsa i källkoden. Behnosh tävlar och ska inte se det. Veckans fall är skrivet och
-  förvrängt (lördag 5 juni 2027, `VECKANS_DATUM`). Provsidan öppnar övningen; veckans fall nås bara med `?vecka=1`.
+  förvrängt (lördag 4 september 2027, `VECKANS_DATUM`). Provsidan öppnar övningen; veckans fall nås bara med `?vecka=1`.
   `?fall=N` öppnar övningsfall N direkt.
   Klartexten finns inte sparad någonstans; `V.avkoda(VECKANS)` i node ger tillbaka den om fallet behöver ändras.
 - Varje påstående och plats har ett `logik`-uttryck om världen (vem var inne, extra sant/falskt-värden).
