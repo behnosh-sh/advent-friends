@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nerdle</title>
+<meta name="theme-color" content="#3B2550">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../../css/gemensam.css?v=7">
+<style>
+  /* Kvartalets tema (vanner/vecka/tema.md). Sätts av skriptet nedan tills veckornas gemensamma temafil finns. */
+  html[data-kvartal] body::before { animation: none; background-image: var(--sken), var(--bakgrund); background-size: auto; }
+  html[data-kvartal] .knapp:not(.ljus):not(.diskret) { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+
+  h1 { margin: 4px 0 2px; font-size: 30px; line-height: 1.1; }
+  .under { margin: 0 0 16px; color: var(--accent); font-size: 14px; }
+  .ikon { text-align: center; font-size: 72px; line-height: 1; margin: 8px 0 4px; }
+  .intro { margin: 0; text-align: center; line-height: 1.4; }
+  .knappar { display: grid; gap: 12px; margin: 16px 0; }
+  .oppnar { margin: 0; text-align: center; font-weight: 600; }
+  .regler h2 { margin: 0 0 6px; font-size: 18px; }
+  .regler ol { margin: 0; padding-left: 22px; line-height: 1.45; }
+  .regler b { font-weight: 600; }
+  .liten { font-size: 14px; color: var(--himmel-dampad); text-align: center; margin: 10px 0 0; }
+
+  .skicka { display: grid; gap: 10px; margin-bottom: 16px; }
+  .skicka h2 { margin: 0; font-size: 18px; }
+  .skicka label { font-weight: 600; }
+  .skicka textarea { font: inherit; font-size: 14px; color: var(--text); border: 2px solid var(--kant); border-radius: 14px; padding: 10px; background: var(--kort); resize: vertical; min-height: 110px; }
+  .skicka .last { margin: 0; font-size: 14px; color: var(--dampad); }
+  .skicka .last b { color: var(--text); }
+  .skicka .fel { margin: 0; font-size: 14px; color: var(--fel, #A23B2A); }
+  .skicka .fel:empty, .skicka .last:empty { display: none; }
+
+  .resultat { text-align: center; margin-bottom: 16px; }
+  .resultat h2 { margin: 0 0 6px; font-size: 18px; }
+  .resultat .poang { margin: 0; font: 600 24px var(--text-typsnitt); font-variant-numeric: tabular-nums; }
+  .resultat p { margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <h1>Nerdle</h1>
+  <p class="under" id="under"></p>
+
+  <div class="kort">
+    <div class="ikon" aria-hidden="true">🧮</div>
+    <p class="intro">Like Wordle, but with math. Everyone plays the same equation all week: Nerdle from Saturday 14 August 2027. Fewest guesses wins.</p>
+  </div>
+
+  <div class="knappar">
+    <a class="knapp" id="spela" href="https://nerdlegame.com/classic/20270814" target="_blank" rel="noopener" hidden>Play this week’s Nerdle</a>
+    <p class="oppnar kort" id="oppnar" hidden>This week’s Nerdle opens on Saturday 14 August.</p>
+  </div>
+
+  <div class="skicka kort" id="skicka" hidden>
+    <h2>Your result</h2>
+    <label for="inklistrat">Paste the text from Share</label>
+    <textarea id="inklistrat" placeholder="nerdlegame 2033 4/6&#10;&#10;⬛⬛🟪⬛⬛🟪⬛🟩&#10;🟪🟪🟩⬛⬛⬛🟩🟩&#10;⬛⬛🟩🟩🟩🟪🟩🟩&#10;🟩🟩🟩🟩🟩🟩🟩🟩"></textarea>
+    <p class="last" id="last"></p>
+    <p class="fel" id="skickafel"></p>
+    <button class="knapp" id="skickaknapp" type="button" disabled>Save my result</button>
+    <button class="knapp diskret" id="gavupp" type="button">I give up</button>
+    <p class="liten">Only your first result counts.</p>
+  </div>
+
+  <div class="resultat kort" id="resultat" hidden>
+    <h2 id="resRubrik">Your result</h2>
+    <p class="poang" id="resPoang"></p>
+    <p id="resText"></p>
+    <p class="liten">Results aren’t saved anywhere yet. This is a test page.</p>
+  </div>
+
+  <details class="regler kort" id="regler">
+    <summary><h2>How to play</h2></summary>
+    <ol>
+      <li>Tap <b>Play this week’s Nerdle</b>. Nerdle from 14 August opens (the classic one with 8 boxes, no account needed). On Saturday it’s the daily puzzle, the rest of the week it opens as a replay of that day.</li>
+      <li>Type an equation that’s correct, for example <b>12+35=47</b>. Green is the right character in the right spot, purple is in the equation but in the wrong spot, black isn’t in it at all.</li>
+      <li>When the game is over, tap <b>Share</b>, come back here and paste the text. It starts with “nerdlegame 2033”.</li>
+    </ol>
+    <p class="liten">Fewest guesses wins; a tie means a shared place. If you don’t solve it in six tries, you end up last among those who played.<br>Medals: gold for 1 to 3 guesses, silver for 4, bronze for 5.<br>Practice on other days’ puzzles as much as you like, before or after. Just don’t pick 14 August.</p>
+  </details>
+
+  <div class="knappar">
+    <a class="knapp diskret" href="https://nerdlegame.com/replay.html" target="_blank" rel="noopener">Practice</a>
+  </div>
+  <p class="liten">Test page for the friends’ weekly calendar 2027.</p>
+</main>
+
+<script>
+// Kvartalets tema efter veckans datum, eller ?kvartal=1–4 för test (vanner/vecka/tema.md).
+// Tas bort när veckornas gemensamma temafil finns.
+(function () {
+  var m = /[?&]kvartal=([1-4])/.exec(location.search);
+  var q = m ? +m[1] : 3;   // veckan 14 aug 2027 ligger i Q3 (Skymning)
+  var T = {
+    1: ['#0F2038', 'linear-gradient(180deg,#0C1830,#0F2038 60%,#132845)', 'radial-gradient(120% 50% at 30% 0%, rgba(90,220,170,.35), transparent 70%), radial-gradient(100% 40% at 80% 0%, rgba(80,170,230,.30), transparent 70%)', '#7FE0C0', '#0C1830'],
+    2: ['#1A3329', 'linear-gradient(180deg,#1E3A30,#1A3329 60%,#162C24)', 'radial-gradient(120% 45% at 50% 0%, rgba(244,182,194,.22), transparent 70%)', '#F4B6C2', '#1E3A30'],
+    3: ['#3B2550', 'linear-gradient(180deg,#1E1838 0%,#3B2550 45%,#7A3E5C 78%,#C96A5A 100%)', 'none', '#FFB38A', '#2A1A2E'],
+    4: ['#3A2219', 'linear-gradient(180deg,#2A1A16,#3A2219 60%,#46281C)', 'radial-gradient(120% 45% at 50% 100%, rgba(242,169,59,.18), transparent 70%)', '#F2A93B', '#2A1A16']
+  }[q];
+  var st = document.documentElement.style;
+  document.documentElement.dataset.kvartal = q;
+  st.setProperty('--himmel', T[0]);
+  st.setProperty('--bakgrund', T[1]);
+  st.setProperty('--sken', T[2]);
+  st.setProperty('--accent', T[3]);
+  st.setProperty('--accent-hover', T[3]);
+  st.setProperty('--accent-text', T[4]);
+})();
+</script>
+<script src="../../../js/gemensam.js?v=6"></script>
+<script>
+// Nerdle, länkvecka lör 14 – fre 20 augusti 2027 (vanner/vecka/nerdle-plan.md).
+// Alla spelar Nerdles pussel från 14 augusti 2027 (nr 2033): på lördagen som dagens pussel, sedan via
+// nerdlegame.com/classic/ÅÅÅÅMMDD (Behnosh testade 2026-12-26: /classic/20261220 gav nr 1796, samma delningstext).
+// ?idag=ÅÅÅÅ-MM-DD låtsas att det är ett annat datum (för test).
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NR = 2033, LORDAG = '2027-08-14';
+  var sparNyckel = 'nerdle:' + LORDAG;
+
+  // Nr 1742 = 27 okt 2026, ett nummer per dag. Kontroll att NR stämmer med datumet.
+  function nummer(iso) {
+    var p = iso.split('-');
+    return 1742 + Math.round((Date.UTC(+p[0], p[1] - 1, +p[2]) - Date.UTC(2026, 9, 27)) / 86400000);
+  }
+  if (nummer(LORDAG) !== NR) throw new Error('Fel pusselnummer');
+
+  function idag() {
+    var m = /[?&]idag=(\d{4}-\d{2}-\d{2})/.exec(location.search);
+    if (m) return m[1];
+    var nu = new Date();
+    return nu.getFullYear() + '-' + String(nu.getMonth() + 1).padStart(2, '0') + '-' + String(nu.getDate()).padStart(2, '0');
+  }
+  var oppen = idag() >= LORDAG;
+
+  function medalj(g) { return g <= 3 ? 'guld' : g === 4 ? 'silver' : g === 5 ? 'brons' : ''; }
+
+  // "nerdlegame 2033 4/6\n\n⬛⬛🟪…" – X/6 = klarade inte (räknas som 7). Mini, Maxi m.fl. har eget namn före och avvisas.
+  // Från iPhone kan texten komma URL-kodad.
+  function lasDelning(text) {
+    if (/%[0-9A-F]{2}/i.test(text)) {
+      try { text = decodeURIComponent(text.replace(/\+/g, ' ')); } catch (e) { /* inte URL-kodad ändå */ }
+    }
+    var rad = text.match(/(\S*)[ \t]*nerdlegame\s+(\d+)\s+([1-6X])\s*\/\s*6/i);
+    if (!rad) return { fel: 'This doesn’t look like a Nerdle result. Play with the Play button and paste the text from Share.' };
+    if (rad[1] && !/^#?$/.test(rad[1])) return { fel: 'This is ' + rad[1] + ' Nerdle. Play the classic Nerdle with the Play button.' };
+    if (+rad[2] !== NR) return { fel: 'That text is from Nerdle #' + rad[2] + ', but this week’s is #' + NR + '. Play it with the Play button.' };
+    if (rad[3].toUpperCase() === 'X') return { gissningar: 7, text: 'didn’t solve it' };
+    var g = +rad[3];
+    return { gissningar: g, text: g === 1 ? '1 guess' : g + ' guesses' };
+  }
+
+  function rita() {
+    var sparat = Advent.lasa(sparNyckel, null);
+    $('under').textContent = 'Week of 14 August 2027';
+    $('spela').hidden = !oppen || !!sparat;
+    $('oppnar').hidden = oppen;
+    $('skicka').hidden = !oppen || !!sparat;
+    $('resultat').hidden = !sparat;
+    if (!sparat) return;
+    $('regler').open = false;
+    if (sparat.status === 'gav upp') {
+      $('resRubrik').textContent = 'You gave up';
+      $('resPoang').textContent = '';
+      $('resText').textContent = 'This week’s try doesn’t count.';
+      return;
+    }
+    $('resRubrik').textContent = 'Your result';
+    $('resPoang').textContent = sparat.text;
+    var m = medalj(sparat.gissningar);
+    $('resText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
+  }
+
+  var lastResultat = null;
+  $('inklistrat').addEventListener('input', function () {
+    var t = $('inklistrat').value.trim();
+    $('skickafel').textContent = '';
+    $('last').textContent = '';
+    lastResultat = null;
+    if (t) {
+      var r = lasDelning(t);
+      if (r.fel) $('skickafel').textContent = r.fel;
+      else {
+        lastResultat = r;
+        $('last').textContent = 'We read: ';
+        $('last').appendChild(document.createElement('b')).textContent = r.text;
+      }
+    }
+    $('skickaknapp').disabled = !lastResultat;
+  });
+  $('skickaknapp').addEventListener('click', function () {
+    if (!lastResultat || Advent.lasa(sparNyckel, null)) return;
+    // Lägst vinner. X/6 sparas som 7 så att det hamnar efter 6/6.
+    Advent.spara(sparNyckel, { status: 'klar', gissningar: lastResultat.gissningar, text: lastResultat.text, medalj: medalj(lastResultat.gissningar) });
+    rita();
+  });
+  $('gavupp').addEventListener('click', function () {
+    Advent.fraga({ rubrik: 'Give up?', text: 'Then you can’t save a result this week.', ja: 'Give up', nej: 'Cancel' })
+      .then(function (ok) {
+        if (!ok) return;
+        Advent.spara(sparNyckel, { status: 'gav upp' });
+        rita();
+      });
+  });
+
+  window.NerdleVecka = { lasDelning: lasDelning, nummer: nummer };
+  rita();
+})();
+</script>
+</body>
+</html>
