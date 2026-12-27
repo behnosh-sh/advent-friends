@@ -9,7 +9,7 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - Kartan: land och landsgränser utan namn, Millers projektion, 84° N – 57° S. Zooma med två fingrar, hjulet eller
   +/−, dra med ett finger. Ett kort tryck utan att dra sätter nålen. Kartan går ut till skärmkanterna på telefonen.
 - Ledtråd: "Hint: which continent? +500 km" visar världsdelen ("A city in Asia") och lägger till 500 km (`STRAFF`)
-  på den platsen. En per plats. Världsdelen (`del`) kommer från GeoNames kontinentkod för landet, med Ryssland öster
+  på den platsen. En per plats. Världsdelen färgas in i accentfärgen på kartan och resten blir svagare. Världsdelen (`del`) kommer från GeoNames kontinentkod för landet, med Ryssland öster
   om Ural som Asien, Istanbul som Europa och Hawaii/Påskön som Oceanien (`varldsdel` i platser.js).
 - Lägst summa km för alla fem vinner, sedan lägst tid. Klockan går bara medan man letar (inte medan facit visas),
   startar med Start och pausas när man lämnar sidan (`Advent.pausKlocka`).
@@ -17,7 +17,8 @@ Fristående provsida, inte länkad från decemberkalendern. Ingen resultattavla 
 - `platser.js`: projektion, avstånd (haversine), 62 övningsplatser i klartext (`OVNING`, Behnosh får se dem) och
   veckans fem förvrängda (`VECKANS`). Övningen tar fem slumpade övningsplatser, inte samma som förra omgången.
 - `karta.js` byggs av `bygg-karta.js` från Natural Earth 1:50m (world-atlas 2.0.2), förenklad till ca 190 kB.
-  Länder som korsar datumgränsen ritas på båda sidor. Ändra inte karta.js för hand.
+  Länder som korsar datumgränsen ritas på båda sidor. Landet är uppdelat i en bana per världsdel (ö för ö, med
+  `landkoder.json` och samma regler som ledtråden). Ändra inte karta.js för hand.
 - Sparas i telefonen med prefixet `friends:` (`varligger:<lördagens datum>`) efter varje nål, utan platsernas namn.
   Övning går före och efter veckans omgång, inte mitt i.
 - Fungerar i Mästarprovet (`?prov=1` i en ram): en övningsrunda, och `Advent.Prov.runda(km, text)` när den är klar.

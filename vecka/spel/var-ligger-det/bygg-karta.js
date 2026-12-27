@@ -49,12 +49,21 @@ function area(punkter) {
 }
 
 // Varje land för sig (inte sammanslaget), så att länder som korsar datumgränsen förblir delade där.
+// Landet sorteras in i sin världsdel (landkoder.json: ISO-nummer -> GeoNames kontinentkod, ur geonamescache 3.0.2),
+// ö för ö med samma regler som ledtråden (P.varldsdel), så att t.ex. Rysslands asiatiska del hamnar i Asien.
+var KODER = JSON.parse(fs.readFileSync(path.join(__dirname, 'landkoder.json'), 'utf8'));
+var UTAN_NUMMER = { 'Somaliland': 'AF', 'Kosovo': 'EU', 'N. Cyprus': 'AS', 'Indian Ocean Ter.': 'AS', 'Siachen Glacier': 'AS' };
+var DELAR = { Europe: 'EU', Asia: 'AS', Africa: 'AF', 'North America': 'NA', 'South America': 'SA', Oceania: 'OC' };
 var land = topojson.feature(topo, topo.objects.countries).features.filter(function (f) { return f.properties.name !== 'Antarctica' && f.geometry; });
-var landBana = '';
+var landBanor = { EU: '', AS: '', AF: '', NA: '', SA: '', OC: '' };
 land.forEach(function (f) {
+  var kod = KODER[f.id] || UTAN_NUMMER[f.properties.name];
+  if (!kod) throw new Error('Ingen världsdel för ' + f.properties.name);
   var polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
   polys.forEach(function (poly) {
-    poly.forEach(function (r, i) { if (i === 0 && area(r) < 0.02) return; if (i > 0 && area(r) < 0.05) return; landBana += ring(r, true); });
+    var yttre = poly[0], mitt = yttre.reduce(function (a, p) { return [a[0] + p[0] / yttre.length, a[1] + p[1] / yttre.length]; }, [0, 0]);
+    var del = DELAR[P.varldsdel(kod, mitt[1], mitt[0])];
+    poly.forEach(function (r, i) { if (i === 0 && area(r) < 0.02) return; if (i > 0 && area(r) < 0.05) return; landBanor[del] += ring(r, true); });
   });
 });
 var granser = topojson.mesh(topo, topo.objects.countries, function (a, b) { return a !== b; });
@@ -62,6 +71,9 @@ var gransBana = '';
 granser.coordinates.forEach(function (l) { gransBana += ring(l, false); });
 
 var ut = '// Byggd av bygg-karta.js från Natural Earth 1:50m (public domain) via world-atlas 2.0.2, förenklad. Ändra inte för hand.\n' +
-  'window.VarLiggerKarta = {\n  land: \'' + landBana + '\',\n  granser: \'' + gransBana + '\'\n};\n';
+  '// land: en bana per världsdel (samma namn som platsernas del), så att ledtråden kan färga in en världsdel.\n' +
+  'window.VarLiggerKarta = {\n  land: {\n' + Object.keys(DELAR).map(function (namn) {
+    return '    \'' + namn + '\': \'' + landBanor[DELAR[namn]] + '\'';
+  }).join(',\n') + '\n  },\n  granser: \'' + gransBana + '\'\n};\n';
 fs.writeFileSync(path.join(__dirname, 'karta.js'), ut);
 console.log('karta.js: ' + Math.round(ut.length / 1024) + ' kB');

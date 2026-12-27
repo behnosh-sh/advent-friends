@@ -34,7 +34,10 @@
   .kartram { position: relative; width: min(100vw, 820px); margin-left: 50%; transform: translateX(-50%); }
   .karta { display: block; width: 100%; aspect-ratio: 360 / 178.87; background: var(--hav); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .karta.drar { cursor: grabbing; }
-  .karta .land { fill: var(--land); }
+  .karta .land { fill: var(--land); transition: fill .3s, opacity .3s; }
+  /* Ledtråden: världsdelen färgas in och resten blir svagare. */
+  .karta.ledtrad .land { opacity: .3; }
+  .karta.ledtrad .land.markerad { opacity: 1; fill: var(--accent); }
   .karta .granser { fill: none; stroke: var(--grans); stroke-width: .8px; vector-effect: non-scaling-stroke; }
   .karta .linje { stroke: var(--glod); stroke-width: 2px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
   .karta .gissning { fill: #fff; stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
@@ -94,7 +97,7 @@
 
   <div class="kartram">
     <svg class="karta" id="karta" viewBox="0 0 360 178.87" role="img" aria-label="World map. Tap where you think the place is.">
-      <path class="land" id="land"></path>
+      <g id="land"></g>
       <path class="granser" id="granser"></path>
       <g id="lager"></g>
     </svg>
@@ -170,8 +173,8 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="platser.js?v=2"></script>
-<script src="karta.js?v=1"></script>
+<script src="platser.js?v=3"></script>
+<script src="karta.js?v=2"></script>
 <script>
 // Where Is It?: pricka in fem platser på världskartan. Platserna och avstånden ligger i platser.js, kartan i karta.js.
 (function () {
@@ -224,7 +227,13 @@
   function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
 
   // ---- Kartan: zoom och panorering med viewBox ----
-  $('land').setAttribute('d', VarLiggerKarta.land);
+  Object.keys(VarLiggerKarta.land).forEach(function (del) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    e.setAttribute('class', 'land');
+    e.setAttribute('d', VarLiggerKarta.land[del]);
+    e.dataset.del = del;
+    $('land').appendChild(e);
+  });
   $('granser').setAttribute('d', VarLiggerKarta.granser);
   var svg = $('karta'), vy = { x: 0, y: 0, b: P.BREDD };   // viewBox: övre vänstra hörnet och bredd
   function hojdFor(b) { return b * P.HOJD / P.BREDD; }
@@ -387,6 +396,9 @@
     $('satt').hidden = !aktiv();
     $('satt').disabled = !pin;
     $('ledtrad').hidden = !aktiv() || s.ledtrad;
+    var del = aktiv() && s.ledtrad && pl ? pl.del : null;
+    svg.classList.toggle('ledtrad', !!del);
+    document.querySelectorAll('#land .land').forEach(function (e) { e.classList.toggle('markerad', e.dataset.del === del); });
     $('nasta').hidden = !s.visar || s.slut;
     $('nasta').textContent = s.nr + 1 >= P.ANTAL ? 'See your total' : 'Next place';
     $('meddelande').textContent = aktiv() ? (pin ? 'Tap again to move the pin.' : 'Tap the map where you think it is.') : s.visar ? avstandText(s.gissningar[s.nr].km) : '';
