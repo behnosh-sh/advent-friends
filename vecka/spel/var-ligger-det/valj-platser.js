@@ -13,7 +13,7 @@ var fil = process.argv[2];
 if (!fil) { console.error('Ange en fil med kandidater.'); process.exit(1); }
 var ovning = P.OVNING.map(function (p) { return P.normalisera(p.namn); });
 var lista = JSON.parse(fs.readFileSync(fil, 'utf8')).filter(function (p) {
-  return p.namn && p.land && P.varldsdel(p.kontinent, p.lat, p.lon) && typeof p.lat === 'number' && typeof p.lon === 'number' && p.lat < P.NORR && p.lat > P.SODER &&
+  return p.namn && p.land && ['EU', 'AS', 'AF', 'NA', 'SA', 'OC'].indexOf(p.kontinent) !== -1 && typeof p.lat === 'number' && typeof p.lon === 'number' && p.lat < P.NORR && p.lat > P.SODER &&
     ['stad', 'natur', 'byggnad'].indexOf(p.typ) !== -1 && ovning.indexOf(P.normalisera(p.namn)) === -1;
 });
 var stader = lista.filter(function (p) { return p.typ === 'stad'; });
@@ -35,7 +35,7 @@ for (var forsok = 0; forsok < 100000 && !valda; forsok++) {
 if (!valda) { console.error('Hittade inga fem platser som passar.'); process.exit(1); }
 // Hemlig ordning.
 for (var i = valda.length - 1; i > 0; i--) { var j = crypto.randomInt(i + 1), t = valda[i]; valda[i] = valda[j]; valda[j] = t; }
-valda = valda.map(function (p) { return { namn: p.namn, land: p.land, lat: p.lat, lon: p.lon, typ: p.typ, del: P.varldsdel(p.kontinent, p.lat, p.lon) }; });
+valda = valda.map(function (p) { return { namn: p.namn, land: p.land, lat: p.lat, lon: p.lon, typ: p.typ }; });
 
 var js = path.join(__dirname, 'platser.js');
 var kod = fs.readFileSync(js, 'utf8');

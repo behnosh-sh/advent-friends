@@ -30,19 +30,10 @@
   .platsen span { display: block; font-size: 14px; color: var(--himmel-dampad); }
   .platsen .resultat { margin-left: auto; text-align: right; font: 600 18px var(--text-typsnitt); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  /* Kartan går ut till skärmens kanter på telefonen och blir bredare än spalten på datorn. */
-  .kartram { position: relative; width: min(100vw, 820px); margin-left: 50%; transform: translateX(-50%); }
-  .karta { display: block; width: 100%; aspect-ratio: 360 / 178.87; background: var(--hav); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* Globen går ut till skärmens kanter på telefonen. */
+  .kartram { position: relative; width: min(100vw, 560px); margin-left: 50%; transform: translateX(-50%); }
+  .karta { display: block; width: 100%; aspect-ratio: 1; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .karta.drar { cursor: grabbing; }
-  .karta .land { fill: var(--land); transition: fill .3s, opacity .3s; }
-  /* Ledtråden: världsdelen färgas in och resten blir svagare. */
-  .karta.ledtrad .land { opacity: .3; }
-  .karta.ledtrad .land.markerad { opacity: 1; fill: var(--accent); }
-  .karta .granser { fill: none; stroke: var(--grans); stroke-width: .8px; vector-effect: non-scaling-stroke; }
-  .karta .linje { stroke: var(--glod); stroke-width: 2px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
-  .karta .gissning { fill: #fff; stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
-  .karta .ratt { fill: var(--glod); stroke: #1A1A2E; vector-effect: non-scaling-stroke; stroke-width: 2px; }
-  .karta .namn { font-family: var(--text-typsnitt); font-weight: 600; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.7); }
   .zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 6px; }
   .zoom button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; font: 600 22px/1 var(--text-typsnitt); cursor: pointer; }
   .zoom button:focus-visible { outline: 3px solid var(--glod); }
@@ -96,12 +87,8 @@
   </div>
 
   <div class="kartram">
-    <svg class="karta" id="karta" viewBox="0 0 360 178.87" role="img" aria-label="World map. Tap where you think the place is.">
-      <g id="land"></g>
-      <path class="granser" id="granser"></path>
-      <g id="lager"></g>
-    </svg>
-    <p class="tips" id="tips">Pinch or scroll to zoom</p>
+    <canvas class="karta" id="karta" role="img" aria-label="Globe. Drag to turn it, and tap where you think the place is."></canvas>
+    <p class="tips" id="tips">Drag to turn the globe</p>
     <div class="zoom">
       <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
       <button type="button" id="zoomUt" aria-label="Zoom out">−</button>
@@ -110,7 +97,7 @@
 
   <div class="handling">
     <button class="knapp" id="satt" type="button" hidden disabled>Place the pin</button>
-    <button class="knapp ljus" id="ledtrad" type="button" hidden>Hint: which continent? +500 km</button>
+    <button class="knapp ljus" id="ledtrad" type="button" hidden>Hint: show the area +500 km</button>
     <button class="knapp" id="nasta" type="button" hidden>Next place</button>
   </div>
   <p class="meddelande" id="meddelande" aria-live="polite"></p>
@@ -127,10 +114,10 @@
     <summary><h2>How to play</h2></summary>
     <ol>
       <li>You get five places, one at a time: cities and famous sights around the world. You only get the name, and the country is shown once you’ve placed your pin.</li>
-      <li>Tap the map where you think the place is. Tap again to move the pin, and zoom in with two fingers or the + button.</li>
-      <li>Tap “Place the pin” to lock it in. You’ll see where the place really is and how far off you were.</li>
+      <li>Turn the globe with one finger and tap where you think the place is. Tap again to move the pin, and zoom in with two fingers or the + button.</li>
+      <li>Tap “Place the pin” to lock it in. You’ll see where the place really is, the shortest way there, and how far off you were.</li>
       <li>The total distance for all five places counts. The lowest total wins, and if it’s a tie, the fastest time.</li>
-      <li>No idea at all? The hint shows which continent it’s on and adds 500 km to that place.</li>
+      <li>No idea at all? The hint marks a circle about the size of a continent. The place is somewhere inside it, not necessarily in the middle. It adds 500 km to that place.</li>
       <li>The clock only runs while you’re looking for a place.</li>
       <li>Gold for 1,500 km or less in total, silver for 4,000 km, bronze for 8,000 km.</li>
     </ol>
@@ -173,8 +160,10 @@
 <script src="../../../js/gemensam.js?v=6"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
-<script src="platser.js?v=4"></script>
-<script src="karta.js?v=3"></script>
+<script src="platser.js?v=6"></script>
+<script src="karta.js?v=4"></script>
+<script src="vendor/d3-array.min.js?v=3.2"></script>
+<script src="vendor/d3-geo.min.js?v=3.1.2"></script>
 <script>
 // Where Is It?: pricka in fem platser på världskartan. Platserna och avstånden ligger i platser.js, kartan i karta.js.
 (function () {
@@ -182,10 +171,9 @@
   var P = window.VarLigger;
   var GULD = 1500, SILVER = 4000, BRONS = 8000;   // km totalt (gissade, se README)
   var STRAFF = 500;                                // km för ledtråden (världsdelen)
-  var MAXZOOM = 16;
+  var MAXZOOM = 20;
   var IKON = { stad: '🏙️', natur: '🏞️', byggnad: '🏛️' };
   var TYPTEXT = { stad: 'A city', natur: 'A natural wonder', byggnad: 'A famous landmark' };
-  var SVG = 'http://www.w3.org/2000/svg';
   var prov = Advent.Prov.aktiv;
   var km = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
   function kmText(v) { return km.format(Math.round(v)) + ' km'; }
@@ -226,91 +214,141 @@
   function startaKlockan() { if (!s.start) s.start = Date.now(); }
   function stoppaKlockan() { if (s.start) { s.tidFore += Math.max(0, Advent.klockaNu() - s.start); s.start = null; } }
 
-  // ---- Kartan: zoom och panorering med viewBox ----
-  Object.keys(VarLiggerKarta.land).forEach(function (del) {
-    var e = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    e.setAttribute('class', 'land');
-    e.setAttribute('d', VarLiggerKarta.land[del]);
-    e.dataset.del = del;
-    $('land').appendChild(e);
-  });
-  $('granser').setAttribute('d', VarLiggerKarta.granser);
-  var svg = $('karta'), vy = { x: 0, y: 0, b: P.BREDD };   // viewBox: övre vänstra hörnet och bredd
-  function hojdFor(b) { return b * P.HOJD / P.BREDD; }
-  function begransa() {
-    vy.b = Math.min(P.BREDD, Math.max(P.BREDD / MAXZOOM, vy.b));
-    vy.x = Math.min(P.BREDD - vy.b, Math.max(0, vy.x));
-    vy.y = Math.min(P.HOJD - hojdFor(vy.b), Math.max(0, vy.y));
-  }
-  function ritaVy() {
-    begransa();
-    svg.setAttribute('viewBox', vy.x + ' ' + vy.y + ' ' + vy.b + ' ' + hojdFor(vy.b));
-    $('zoomIn').disabled = vy.b <= P.BREDD / MAXZOOM + 1e-6;
-    $('zoomUt').disabled = vy.b >= P.BREDD - 1e-6;
-    ritaLager();
-  }
-  // Skärmpunkt -> kartenheter.
-  function tillKarta(cx, cy) {
-    var r = svg.getBoundingClientRect();
-    return [vy.x + (cx - r.left) / r.width * vy.b, vy.y + (cy - r.top) / r.height * hojdFor(vy.b)];
-  }
-  // Zooma med faktorn f runt kartpunkten [x, y].
-  function zooma(f, x, y) {
-    var nyB = Math.min(P.BREDD, Math.max(P.BREDD / MAXZOOM, vy.b / f)), k = nyB / vy.b;
-    vy.x = x - (x - vy.x) * k;
-    vy.y = y - (y - vy.y) * k;
-    vy.b = nyB;
-    ritaVy();
-  }
-  function zoomaMitt(f) { zooma(f, vy.x + vy.b / 2, vy.y + hojdFor(vy.b) / 2); }
-  // Visa punkterna (kartenheter) med lite marginal, men aldrig närmare än zoom 6.
-  function visaPunkter(punkter) {
-    var xs = punkter.map(function (p) { return p[0]; }), ys = punkter.map(function (p) { return p[1]; });
-    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-    var b = Math.max((x1 - x0) * 1.5, (y1 - y0) * 1.6 * P.BREDD / P.HOJD, P.BREDD / 6);
-    vy.b = b;
-    vy.x = (x0 + x1) / 2 - b / 2;
-    vy.y = (y0 + y1) / 2 - hojdFor(b) / 2;
-    ritaVy();
-  }
+  // ---- Jordgloben: d3-geo ritar på en canvas. Man vrider med ett finger och zoomar med två, hjulet eller +/−. ----
+  // Platserna och nålen är { lat, lon }. pin är [lon, lat] innan den är satt.
+  var canvas = $('karta'), ctx = canvas.getContext('2d');
+  var glob = { lon: 15, lat: 25, k: 1 };   // globens mitt och zoom (1 = hela globen syns)
+  var proj = d3.geoOrthographic().clipAngle(90).precision(0.4), vag = d3.geoPath(proj, ctx);
+  var stil = getComputedStyle(document.documentElement);
+  function farg(namn, annars) { return stil.getPropertyValue(namn).trim() || annars; }
+  var F = { hav: farg('--hav', '#2E5F86'), land: farg('--land', '#E8D2A6'), grans: farg('--grans', '#B0946A'), accent: farg('--accent', '#FFB38A'), glod: farg('--glod', '#FFD66B') };
+  var NAT = d3.geoGraticule10(), SFAR = { type: 'Sphere' };
+  function ringar(platt) { var ut = []; for (var i = 0; i < platt.length; i += 2) ut.push([platt[i], platt[i + 1]]); return ut; }
+  var LAND = { type: 'MultiPolygon', coordinates: VarLiggerKarta.land.map(function (poly) { return poly.map(ringar); }) };
+  var GRANSER = { type: 'MultiLineString', coordinates: VarLiggerKarta.granser.map(ringar) };
 
-  // Pekare: ett finger drar kartan, två fingrar zoomar, ett kort tryck utan att dra sätter nålen.
+  var bredd = 0, radie = 0, dpr = 1;
+  function storlek() {
+    var r = canvas.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1;
+    bredd = r.width;
+    radie = bredd / 2 - 6;
+    canvas.width = Math.round(bredd * dpr);
+    canvas.height = Math.round(bredd * dpr);
+  }
+  function stall() {
+    glob.k = Math.min(MAXZOOM, Math.max(1, glob.k));
+    glob.lat = Math.max(-89, Math.min(89, glob.lat));
+    glob.lon = ((glob.lon + 540) % 360) - 180;
+    proj.scale(radie * glob.k).translate([bredd / 2, bredd / 2]).rotate([-glob.lon, -glob.lat]);
+  }
+  function synlig(lon, lat) { return d3.geoDistance([lon, lat], [glob.lon, glob.lat]) < Math.PI / 2 - 1e-6; }
+
+  function ritaLager() {
+    if (!bredd) storlek();
+    stall();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, bredd, bredd);
+    ctx.beginPath(); vag(SFAR); ctx.fillStyle = F.hav; ctx.fill();
+    ctx.beginPath(); vag(NAT); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); vag(LAND); ctx.fillStyle = F.land; ctx.fill();
+    ctx.beginPath(); vag(GRANSER); ctx.strokeStyle = F.grans; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.beginPath(); vag(SFAR); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke();
+    if (!s) return;
+
+    // Ledtrådens cirkel: platsen ligger någonstans inuti.
+    var pl0 = s.platser[s.nr];
+    if (pl0 && s.startad && !s.slut && s.ledtrad) {
+      var c = P.ledtradsCirkel(pl0);
+      ctx.beginPath(); vag(d3.geoCircle().center([c.lon, c.lat]).radius(c.km / 6371 * 180 / Math.PI)());
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 2.5; ctx.strokeStyle = F.accent; ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    function prick(lon, lat, fyll, r) {
+      if (!synlig(lon, lat)) return;
+      var p = proj([lon, lat]);
+      ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI);
+      ctx.fillStyle = fyll; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#1A1A2E'; ctx.stroke();
+    }
+    function text(lon, lat, t) {
+      if (!synlig(lon, lat)) return;
+      var p = proj([lon, lat]), vanster = p[0] > bredd * 0.62;
+      ctx.font = '600 13px ' + (farg('--text-typsnitt', 'sans-serif'));
+      ctx.textAlign = vanster ? 'right' : 'left';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineJoin = 'round';
+      ctx.strokeText(t, p[0] + (vanster ? -10 : 10), p[1] + 4);
+      ctx.fillStyle = '#fff'; ctx.fillText(t, p[0] + (vanster ? -10 : 10), p[1] + 4);
+    }
+    var visa = s.slut ? s.gissningar.map(function (_, i) { return i; }) : s.visar ? [s.nr] : [];
+    visa.forEach(function (i) {
+      var g = s.gissningar[i], pl = s.platser[i];
+      // Kortaste vägen längs jordytan (storcirkeln), samma väg som avståndet räknas på.
+      ctx.beginPath(); vag({ type: 'LineString', coordinates: [[g.lon, g.lat], [pl.lon, pl.lat]] });
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = F.glod; ctx.stroke(); ctx.setLineDash([]);
+      prick(g.lon, g.lat, '#fff', 6);
+      prick(pl.lon, pl.lat, F.glod, 7);
+      text(pl.lon, pl.lat, s.slut ? String(i + 1) : pl.namn);
+    });
+    if (aktiv() && pin) prick(pin[0], pin[1], '#fff', 7);
+    $('zoomIn').disabled = glob.k >= MAXZOOM - 1e-6;
+    $('zoomUt').disabled = glob.k <= 1 + 1e-6;
+  }
+  var ritning = null;
+  function ritaVy() { if (!ritning) ritning = requestAnimationFrame(function () { ritning = null; ritaLager(); }); }
+
+  // Mjuk vridning och zoom till ett nytt läge.
+  var anim = null;
+  function flyttaTill(lon, lat, k) {
+    if (anim) cancelAnimationFrame(anim);
+    var fran = [glob.lon, glob.lat], k0 = glob.k, mellan = d3.geoInterpolate(fran, [lon, lat]), t0 = performance.now();
+    var langd = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600;
+    (function steg(t) {
+      var p = langd ? Math.min(1, (t - t0) / langd) : 1, e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      var c = mellan(e);
+      glob.lon = c[0]; glob.lat = c[1]; glob.k = k0 + (k - k0) * e;
+      ritaLager();
+      anim = p < 1 ? requestAnimationFrame(steg) : null;
+    })(t0);
+  }
+  // Visa gissningen och platsen: globen vrids till mitten av vägen och zoomar så att båda syns.
+  function visaPunkter(a, b) {
+    var mitt = d3.geoInterpolate([a.lon, a.lat], [b.lon, b.lat])(0.5);
+    var halv = d3.geoDistance([a.lon, a.lat], [b.lon, b.lat]) / 2;
+    flyttaTill(mitt[0], mitt[1], Math.min(6, Math.max(1, 0.75 / Math.max(Math.sin(Math.min(halv, Math.PI / 2)), 0.01))));
+  }
+  function stoppaAnim() { if (anim) { cancelAnimationFrame(anim); anim = null; } }
+  function aterstall() { stoppaAnim(); glob.k = 1; ritaLager(); }
+  function zoomaMitt(f) { if (anim) { cancelAnimationFrame(anim); anim = null; } glob.k *= f; ritaLager(); }
+
+  // Pekare: ett finger vrider globen, två fingrar zoomar, ett kort tryck utan att dra sätter nålen.
   var pekare = {}, drag = null;
   function antalPekare() { return Object.keys(pekare).length; }
-  function avstandPekare() {
-    var p = Object.keys(pekare).map(function (k) { return pekare[k]; });
-    return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-  }
-  function mittPekare() {
-    var p = Object.keys(pekare).map(function (k) { return pekare[k]; });
-    return [(p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2];
-  }
-  svg.addEventListener('pointerdown', function (e) {
-    svg.setPointerCapture(e.pointerId);
+  function lista() { return Object.keys(pekare).map(function (k) { return pekare[k]; }); }
+  function lokal(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    canvas.setPointerCapture(e.pointerId);
     pekare[e.pointerId] = { x: e.clientX, y: e.clientY };
-    if (antalPekare() === 1) drag = { x: e.clientX, y: e.clientY, vx: vy.x, vy: vy.y, rorde: false, tryck: true };
-    else if (antalPekare() === 2) {
-      var m = mittPekare();
-      drag = { nyp: true, d: avstandPekare(), b: vy.b, mitt: tillKarta(m[0], m[1]), tryck: false };
-    }
+    if (antalPekare() === 1) drag = { x: e.clientX, y: e.clientY, lon: glob.lon, lat: glob.lat, rorde: false, tryck: true };
+    else if (antalPekare() === 2) { var p = lista(); drag = { nyp: true, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), k: glob.k, tryck: false }; }
   });
-  svg.addEventListener('pointermove', function (e) {
+  canvas.addEventListener('pointermove', function (e) {
     if (!pekare[e.pointerId] || !drag) return;
     pekare[e.pointerId] = { x: e.clientX, y: e.clientY };
-    var r = svg.getBoundingClientRect();
     if (drag.nyp && antalPekare() === 2) {
-      // Punkten under fingrarnas mitt följer med fingrarna.
-      var m = mittPekare(), nyB = Math.min(P.BREDD, Math.max(P.BREDD / MAXZOOM, drag.b * drag.d / Math.max(1, avstandPekare())));
-      vy.b = nyB;
-      vy.x = drag.mitt[0] - (m[0] - r.left) / r.width * nyB;
-      vy.y = drag.mitt[1] - (m[1] - r.top) / r.height * hojdFor(nyB);
+      var p = lista();
+      glob.k = drag.k * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / Math.max(1, drag.d);
       ritaVy();
     } else if (!drag.nyp) {
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.rorde && Math.hypot(dx, dy) > 8) { drag.rorde = true; drag.tryck = false; svg.classList.add('drar'); }
+      if (!drag.rorde && Math.hypot(dx, dy) > 8) { drag.rorde = true; drag.tryck = false; canvas.classList.add('drar'); }
       if (drag.rorde) {
-        vy.x = drag.vx - dx / r.width * vy.b;
-        vy.y = drag.vy - dy / r.height * hojdFor(vy.b);
+        // Ett finger som drar en bit motsvarar så många grader på globens yta.
+        var grad = 180 / Math.PI / (radie * glob.k);
+        glob.lon = drag.lon - dx * grad / Math.max(0.2, Math.cos(glob.lat * Math.PI / 180));
+        glob.lat = drag.lat + dy * grad;
         ritaVy();
       }
     }
@@ -319,62 +357,44 @@
     if (!pekare[e.pointerId]) return;
     var tryck = drag && drag.tryck && e.type === 'pointerup';
     delete pekare[e.pointerId];
-    svg.classList.remove('drar');
-    if (tryck) sattPin(tillKarta(e.clientX, e.clientY));
-    if (antalPekare() === 1) {
-      // Kvar med ett finger efter nypet: fortsätt dra därifrån, men inget tryck.
-      var k = Object.keys(pekare)[0];
-      drag = { x: pekare[k].x, y: pekare[k].y, vx: vy.x, vy: vy.y, rorde: true, tryck: false };
-    } else if (!antalPekare()) drag = null;
+    canvas.classList.remove('drar');
+    if (tryck) sattPin(lokal(e));
+    if (antalPekare() === 1) { var k = Object.keys(pekare)[0]; drag = { x: pekare[k].x, y: pekare[k].y, lon: glob.lon, lat: glob.lat, rorde: true, tryck: false }; }
+    else if (!antalPekare()) drag = null;
   }
-  svg.addEventListener('pointerup', slapp);
-  svg.addEventListener('pointercancel', slapp);
-  svg.addEventListener('wheel', function (e) {
+  canvas.addEventListener('pointerup', slapp);
+  canvas.addEventListener('pointercancel', slapp);
+  canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
-    var p = tillKarta(e.clientX, e.clientY);
-    zooma(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), p[0], p[1]);
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    glob.k *= Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
+    ritaVy();
   }, { passive: false });
   $('zoomIn').addEventListener('click', function () { zoomaMitt(2); });
   $('zoomUt').addEventListener('click', function () { zoomaMitt(0.5); });
+  window.addEventListener('resize', function () { storlek(); ritaLager(); });
 
   function sattPin(xy) {
     if (!aktiv()) return;
-    if (xy[1] < 0 || xy[1] > P.HOJD) return;
-    pin = [Math.min(P.BREDD, Math.max(0, xy[0])), xy[1]];
+    var c = proj.translate();
+    if (Math.hypot(xy[0] - c[0], xy[1] - c[1]) > radie * glob.k) return;   // utanför globen
+    var ll = proj.invert(xy);
+    if (!ll || isNaN(ll[0])) return;
+    pin = ll;
     $('tips').hidden = true;
     rita();
   }
 
-  // Markeringar ritas om vid varje zoom, så att de har samma storlek på skärmen.
-  function el(namn, attr) {
-    var e = document.createElementNS(SVG, namn);
-    Object.keys(attr).forEach(function (k) { e.setAttribute(k, attr[k]); });
-    return e;
-  }
-  function ritaLager() {
-    var g = $('lager');
-    g.innerHTML = '';
-    if (!s) return;
-    var r = svg.getBoundingClientRect(), skala = vy.b / Math.max(1, r.width);   // kartenheter per skärmpixel
-    function prick(xy, klass, radie) { g.appendChild(el('circle', { cx: xy[0], cy: xy[1], r: radie * skala, class: klass })); }
-    function text(xy, t) {
-      // Namnet till höger om pricken, eller till vänster om det inte får plats.
-      var vanster = xy[0] > vy.x + vy.b * 0.62;
-      var e = el('text', { x: xy[0] + (vanster ? -9 : 9) * skala, y: xy[1] + 4 * skala, class: 'namn', 'font-size': 13 * skala, 'stroke-width': 3 * skala, 'text-anchor': vanster ? 'end' : 'start' });
-      e.textContent = t;
-      g.appendChild(e);
-    }
-    var visa = s.slut ? s.gissningar.map(function (_, i) { return i; }) : s.visar ? [s.nr] : [];
-    visa.forEach(function (i) {
-      var gis = s.gissningar[i], pl = s.platser[i];
-      var a = P.projicera(gis.lat, gis.lon), b = P.projicera(pl.lat, pl.lon);
-      g.appendChild(el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'linje' }));
-      prick(a, 'gissning', 6);
-      prick(b, 'ratt', 7);
-      text(b, s.slut ? String(i + 1) : pl.namn);
-    });
-    if (aktiv() && pin) prick(pin, 'gissning', 7);
-  }
+  // För testerna: skärmpunkt för en plats (vrider globen dit först om den inte syns).
+  window.VarLiggerGlob = {
+    skarm: function (lat, lon) {
+      stoppaAnim();
+      if (!synlig(lon, lat)) { glob.lon = lon; glob.lat = lat; ritaLager(); }
+      var p = proj([lon, lat]), r = canvas.getBoundingClientRect();
+      return [r.left + p[0], r.top + p[1]];
+    },
+    lage: function () { return { lon: glob.lon, lat: glob.lat, k: glob.k }; }
+  };
 
   // ---- Spelet ----
   function rita() {
@@ -385,7 +405,7 @@
       $('ikon').textContent = IKON[pl.typ] || '📍';
       $('platsNamn').textContent = pl.namn;
       // Landet syns först i facit, medan man letar står bara vad det är för sorts plats.
-      $('platsLand').textContent = s.visar ? pl.land : (TYPTEXT[pl.typ] || '') + (s.ledtrad ? ' in ' + pl.del : '');
+      $('platsLand').textContent = s.visar ? pl.land : (TYPTEXT[pl.typ] || '') + (s.ledtrad ? ', somewhere in the circle' : '');
       $('platsKm').textContent = s.visar ? kmText(poang(s.gissningar[s.nr])) : '';
     }
     $('nummer').textContent = s.startad ? Math.min(s.nr + 1, P.ANTAL) + '/' + P.ANTAL : '–';
@@ -396,12 +416,9 @@
     $('satt').hidden = !aktiv();
     $('satt').disabled = !pin;
     $('ledtrad').hidden = !aktiv() || s.ledtrad;
-    var del = aktiv() && s.ledtrad && pl ? pl.del : null;
-    svg.classList.toggle('ledtrad', !!del);
-    document.querySelectorAll('#land .land').forEach(function (e) { e.classList.toggle('markerad', e.dataset.del === del); });
     $('nasta').hidden = !s.visar || s.slut;
     $('nasta').textContent = s.nr + 1 >= P.ANTAL ? 'See your total' : 'Next place';
-    $('meddelande').textContent = aktiv() ? (pin ? 'Tap again to move the pin.' : 'Tap the map where you think it is.') : s.visar ? avstandText(s.gissningar[s.nr].km) : '';
+    $('meddelande').textContent = aktiv() ? (pin ? 'Tap again to move the pin.' : 'Turn the globe and tap where you think it is.') : s.visar ? avstandText(s.gissningar[s.nr].km) : '';
     // Övning går före och efter veckans omgång, men inte mitt i.
     $('igen').hidden = prov ? !s.slut : (!ovning && s.startad && !s.slut);
     $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
@@ -433,7 +450,7 @@
       li.appendChild(a); li.appendChild(b);
       ul.appendChild(li);
     });
-    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count. Turn the globe to see all five.' : 'Results aren’t saved anywhere yet. This is a test page.';
   }
 
   function starta() {
@@ -448,13 +465,13 @@
   function satt() {
     if (!aktiv() || !pin) return;
     stoppaKlockan();
-    var ll = P.tillbaka(pin[0], pin[1]), pl = s.platser[s.nr];
+    var ll = [pin[1], pin[0]], pl = s.platser[s.nr];
     s.gissningar[s.nr] = { lat: +ll[0].toFixed(3), lon: +ll[1].toFixed(3), km: P.avstand(ll[0], ll[1], pl.lat, pl.lon), ledtrad: s.ledtrad };
     s.ledtrad = false;
     s.visar = true;
     pin = null;
     sparaVeckans();
-    visaPunkter([P.projicera(ll[0], ll[1]), P.projicera(pl.lat, pl.lon)]);
+    visaPunkter({ lat: ll[0], lon: ll[1] }, pl);
     rita();
     $('nasta').focus();
   }
@@ -463,6 +480,8 @@
     if (!aktiv() || s.ledtrad) return;
     s.ledtrad = true;
     sparaVeckans();
+    var c = P.ledtradsCirkel(s.platser[s.nr]);
+    flyttaTill(c.lon, c.lat, 1.6);
     rita();
   }
 
@@ -477,9 +496,15 @@
       startaKlockan();
     }
     sparaVeckans();
-    vy = { x: 0, y: 0, b: P.BREDD };
-    ritaVy();
+    aterstall();
     rita();
+    if (s.slut) visaAlla();
+  }
+
+  // Summeringen: globen vrids mot mitten av de fem platserna (man vrider själv för att se resten).
+  function visaAlla() {
+    var c = d3.geoCentroid({ type: 'MultiPoint', coordinates: s.platser.map(function (pl) { return [pl.lon, pl.lat]; }) });
+    if (!isNaN(c[0])) flyttaTill(c[0], c[1], 1);
   }
 
   // Övningen tar fem andra platser än förra gången.
@@ -491,8 +516,7 @@
     s.startad = true;
     pin = null;
     startaKlockan();
-    vy = { x: 0, y: 0, b: P.BREDD };
-    ritaVy();
+    aterstall();
     rita();
     window.scrollTo(0, 0);
   }
@@ -501,12 +525,13 @@
     ovning = false;
     s = veckansLage();
     pin = null;
-    vy = { x: 0, y: 0, b: P.BREDD };
+    glob.k = 1;
     if (s.visar) {
       var g = s.gissningar[s.nr], pl = s.platser[s.nr];
-      visaPunkter([P.projicera(g.lat, g.lon), P.projicera(pl.lat, pl.lon)]);
-    } else ritaVy();
+      visaPunkter(g, pl);
+    } else aterstall();
     rita();
+    if (s.slut) visaAlla();
     window.scrollTo(0, 0);
   }
 
@@ -522,7 +547,6 @@
     else if (e.key === '+' || e.key === '=') zoomaMitt(2);
     else if (e.key === '-') zoomaMitt(0.5);
   });
-  window.addEventListener('resize', ritaLager);
 
   setInterval(function () { if (s && s.start) $('tid').textContent = tidText(forflutet()); }, 250);
 
