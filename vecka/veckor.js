@@ -57,5 +57,5 @@ var VECKOR = [
   { datum: '2027-12-04', spel: 'tegelkrossen', namn: 'Brick Breaker', ikon: '🧱', om: 'Bounce the ball and break the bricks.' },
   { datum: '2027-12-11', spel: 'vagen', namn: 'The Scale', ikon: '⚖️', om: 'Find the odd ball with as few weighings as possible.' },
   { datum: '2027-12-18', spel: 'tidslinjen', namn: 'Which Came First?', ikon: '⏳', om: 'Put the cards in order on the timeline.' },
-  { datum: '2027-12-25', final: true, namn: 'The Grand Finale', ikon: '🏆', om: 'The whole year’s table.' }
+  { datum: '2027-12-25', final: true, namn: 'The Final Countdown', ikon: '🎉', om: 'The whole year’s table.' }
 ];
