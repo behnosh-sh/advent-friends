@@ -8,7 +8,7 @@ Planen (godkänd 2026-12-26): projektmappen `vanner/vecka/travle-plan.md`.
 - Rutten valdes i hemlighet (världskartan, vanliga extra gissningar, inte hard mode, 6 länder emellan, 11 gissningar).
   Behnosh tävlar själv. Id:t står förvrängt i index.html (`VECKANS`, `js/hemlig.js`) och används bara med `?vecka=1`.
   Utan den går Play till en övningsutmaning, Spanien till Tyskland (`OVNING = 'ilvzh2x3'`).
-- Före lördagen (telefonens datum) står "Opens Saturday 17 July" på Start-knappen. Sedan är länken öppen.
+- Före lördagen (telefonens datum) står "Opens Saturday 15 May" på Start-knappen. Sedan är länken öppen.
 - Man klistrar in delningstexten, t.ex. `#travle_challenge_friends +2 (1 hint)` + rutor + länken. Dagens Travle,
   övningsläget och andra utmaningar (annat id i länken) avvisas. URL-kodad text från iPhone fungerar.
 - Poäng: +N plus 1 per ledtråd, lägst vinner. Lika: färre ledtrådar, sedan Perfect före +0. "(N away)" (gissningarna

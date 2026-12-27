@@ -110,7 +110,7 @@
 
 <script>
 // Veckans lördag, ?lordag=ÅÅÅÅ-MM-DD för test. ?idag=ÅÅÅÅ-MM-DD låtsas att det är den dagen. Kvartalets tema följer lördagens månad, eller ?kvartal=1–4 (vanner/vecka/tema.md).
-var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-07-17'])[1];
+var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-05-15'])[1];
 (function () {
   var m = /[?&]kvartal=([1-4])/.exec(location.search);
   var q = m ? +m[1] : Math.floor((+LORDAG.slice(5, 7) - 1) / 3) + 1;
