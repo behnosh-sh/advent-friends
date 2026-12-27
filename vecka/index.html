@@ -39,6 +39,8 @@
   .final-del h3 { margin: 0 0 6px; font: 800 22px/1.2 'Bricolage Grotesque', var(--text-typsnitt); }
   .final-del .final-ikon { font-size: 40px; line-height: 1; margin-bottom: 8px; }
   .final-del .vinst { margin: 0; }
+  .final-del .gissa { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .final-del .gissa .knapp { width: auto; margin: 0; padding: 10px 16px; }
   .final-del .basta { margin: 6px auto 16px; max-width: 320px; color: var(--himmel-dampad); line-height: 1.45; }
   .veckan .frist { margin: 16px 0 0; font-size: 14px; color: var(--himmel-dampad); }
   .mitt { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 14px; }
@@ -130,7 +132,7 @@
 
 <script src="../js/gemensam.js?v=6"></script>
 <script src="../js/resultat.js?v=6"></script>
-<script src="veckor.js?v=4"></script>
+<script src="veckor.js?v=5"></script>
 <script src="../js/vecka-resultat.js?v=2"></script>
 <script>
 // The Weekly Kerfuffle: bara veckans lucka syns. Tidigare veckor under Past weeks, kommande syns inte alls.
@@ -281,40 +283,64 @@
     });
     return bast;
   }
+  var GISSNING = 'kerfuffle-final-gissning';   // vem man gissade vann året (bara i telefonen)
+  var senasteSvar = null;
+  function finalensVinnare(svar) {
+    return Advent.Vecka.stallning(svar).filter(function (x) { return x.plats === 1 && (x.vann || x.guld || x.silver || x.brons); });
+  }
+  function harGissat(svar) { return !!svar && (!!Advent.lasa(GISSNING, null) || !finalensVinnare(svar).length); }
   function ritaFinal(svar) {
-    kort.appendChild(el('p', 'nr', 'The Grand Finale · 2027'));
+    kort.appendChild(el('p', 'nr', 'Week 52 · December 25'));
     kort.appendChild(el('div', 'ikon', '🎉'));
-    kort.appendChild(el('h2', null, 'That was 2027'));
+    kort.appendChild(el('h2', null, 'The Final Countdown'));
     var tabell = svar ? Advent.Vecka.stallning(svar) : [];
     var medaljer = tabell.reduce(function (s, x) { return s + x.guld + x.silver + x.brons; }, 0);
     kort.appendChild(el('p', 'uppdrag', '52 weeks' + (medaljer ? ', ' + medaljer + ' medals' : '') + '. Thank you for sharing your time!'));
     kort.appendChild(el('p', 'om', 'Happy Holidays!'));
     if (!svar) return;
-    $('stallningRuta').open = true;
 
-    var etta = tabell.filter(function (x) { return x.plats === 1 && (x.vann || x.guld || x.silver || x.brons); });
-    if (etta.length) {
-      var del = el('div', 'final-del');
-      del.appendChild(el('div', 'final-ikon', '🏆'));
-      var namn = etta.map(function (x) { return x.namn === svar.namn ? 'you' : x.namn; });
-      var rubrik = etta.length === 1 ? (namn[0] === 'you' ? 'You won the year!' : namn[0] + ' won the year!')
-        : 'Shared win: ' + lista(namn.map(function (n) { return n === 'you' ? 'You' : n; })) + '!';
-      del.appendChild(el('h3', null, rubrik));
-      kort.appendChild(del);
+    // One more round? Ens bästa vecka som ett minne, och övningen.
+    var bv = basta(svar);
+    if (bv) {
+      var mitt = el('div', 'final-del');
+      mitt.appendChild(el('h3', null, 'One more round?'));
+      var MEDALJ_ORD = { guld: 'gold', silver: 'silver', brons: 'bronze' };
+      var vad = bv.plats === 1 ? 'you won ' + bv.v.namn
+        : bv.medalj ? 'you got ' + MEDALJ_ORD[bv.medalj] + ' in ' + bv.v.namn
+        : 'you came ' + ordinal(bv.plats) + ' in ' + bv.v.namn;
+      mitt.appendChild(el('p', 'basta', 'In the week of ' + fmt(bv.v.start, { month: 'long', day: 'numeric' }) + ', ' + vad + '.' + (bv.medalj ? ' ' + MED[bv.medalj] : '')));
+      var igen = el('a', 'knapp', 'Play it again'); igen.href = lank(bv.v, false);
+      mitt.appendChild(igen);
+      kort.appendChild(mitt);
     }
 
-    var bv = basta(svar);
-    if (!bv) return;
-    var mitt = el('div', 'final-del');
-    mitt.appendChild(el('h3', null, 'One more round?'));
-    var MEDALJ_ORD = { guld: 'gold', silver: 'silver', brons: 'bronze' };
-    var vad = bv.plats === 1 ? 'you won ' + bv.v.namn
-      : bv.medalj ? 'you got ' + MEDALJ_ORD[bv.medalj] + ' in ' + bv.v.namn
-      : 'you came ' + ordinal(bv.plats) + ' in ' + bv.v.namn;
-    mitt.appendChild(el('p', 'basta', 'In the week of ' + fmt(bv.v.start, { month: 'long', day: 'numeric' }) + ', ' + vad + '.' + (bv.medalj ? ' ' + MED[bv.medalj] : '')));
-    var igen = el('a', 'knapp', 'Play it again'); igen.href = lank(bv.v, false);
-    mitt.appendChild(igen);
-    kort.appendChild(mitt);
+    // Can you guess who won? En knapp per namn. Efter gissningen: vinnaren och tabellen.
+    var etta = finalensVinnare(svar);
+    if (!etta.length) return;
+    var del = el('div', 'final-del');
+    var gissning = Advent.lasa(GISSNING, null);
+    if (!gissning) {
+      del.appendChild(el('h3', null, 'Can you guess who won?'));
+      var rad = el('div', 'gissa');
+      svar.spelare.forEach(function (n) {
+        var k = el('button', 'knapp ljus', n === svar.namn ? 'Me!' : n);
+        k.type = 'button';
+        k.addEventListener('click', function () { Advent.spara(GISSNING, n); ritaAllt(senasteSvar); });
+        rad.appendChild(k);
+      });
+      del.appendChild(rad);
+      kort.appendChild(del);
+      return;
+    }
+    var namn = etta.map(function (x) { return x.namn; });
+    var ratt = namn.indexOf(gissning) !== -1;
+    del.appendChild(el('p', 'basta', ratt ? 'Yes!' : 'Not quite.'));
+    del.appendChild(el('div', 'final-ikon', '🏆'));
+    var visa = namn.map(function (n) { return n === svar.namn ? 'You' : n; });
+    del.appendChild(el('h3', null, etta.length === 1 ? (visa[0] === 'You' ? 'You won the year!' : visa[0] + ' won the year!')
+      : 'Shared win: ' + lista(visa) + '!'));
+    kort.appendChild(del);
+    $('stallningRuta').open = true;
   }
 
   // ---- Played this week: alla namn, de som har skickat är tända. ----
@@ -390,7 +416,8 @@
       VECKOR.forEach(function (v) { if (v.start <= nu && svar.veckor[v.datum]) veckor[v.datum] = svar.veckor[v.datum]; });
       svar = { namn: svar.namn, spelare: svar.spelare, veckor: veckor };
     }
-    if (!svar || !Object.keys(svar.veckor).length) { $('stallningRuta').hidden = true; return; }
+    // Tabellen visas inte under året, bara i finalen när man har gissat vem som vann (Behnosh, som i december).
+    if (!svar || !Object.keys(svar.veckor).length || !(idx === -2 || (veckan && veckan.final)) || !harGissat(svar)) { $('stallningRuta').hidden = true; return; }
     $('stallningRuta').hidden = false;
     var tab = $('stallning');
     tab.innerHTML = '<tr><th></th><th>Wins</th><th>🥇</th><th>🥈</th><th>🥉</th><th>Played</th></tr>';
@@ -401,7 +428,7 @@
     });
   }
 
-  function ritaAllt(svar) { ritaKort(svar); ritaVilka(svar); ritaForra(svar); ritaStallning(svar); }
+  function ritaAllt(svar) { senasteSvar = svar; ritaKort(svar); ritaVilka(svar); ritaForra(svar); ritaStallning(svar); }
 
   // Inloggning: samma kod som i decemberkalendern. Utan kod syns kodrutan under veckans kort.
   function ritaInloggning(fel) {
