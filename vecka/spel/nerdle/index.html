@@ -69,8 +69,8 @@
     <h2 id="resRubrik">Your result</h2>
     <p class="poang" id="resPoang"></p>
     <p id="resText"></p>
-    <p class="liten">Results aren’t saved anywhere yet. This is a test page.</p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <details class="regler kort" id="regler">
     <summary><h2>How to play</h2></summary>
@@ -111,6 +111,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script>
 // Nerdle, länkvecka lör 14 – fre 20 augusti 2027 (vanner/vecka/nerdle-plan.md).
 // Alla spelar Nerdles pussel från 14 augusti 2027 (nr 2033): på lördagen som dagens pussel, sedan via
@@ -160,6 +163,7 @@
     $('oppnar').hidden = oppen;
     $('skicka').hidden = !oppen || !!sparat;
     $('resultat').hidden = !sparat;
+    $('veckotavla').hidden = !sparat;
     if (!sparat) return;
     $('regler').open = false;
     if (sparat.status === 'gav upp') {
@@ -196,6 +200,7 @@
     // Lägst vinner. X/6 sparas som 7 så att det hamnar efter 6/6.
     Advent.spara(sparNyckel, { status: 'klar', gissningar: lastResultat.gissningar, text: lastResultat.text, medalj: medalj(lastResultat.gissningar) });
     rita();
+    koppling.klar();
   });
   $('gavupp').addEventListener('click', function () {
     Advent.fraga({ rubrik: 'Give up?', text: 'Then you can’t save a result this week.', ja: 'Give up', nej: 'Cancel' })
@@ -203,9 +208,18 @@
         if (!ok) return;
         Advent.spara(sparNyckel, { status: 'gav upp' });
         rita();
+        koppling.klar();
       });
   });
 
+  // Veckoresultatet (js/vecka-resultat.js): färst gissningar, lika = delad plats.
+  var koppling = Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: LORDAG, spel: 'Nerdle', sparNyckel: sparNyckel,
+    resultat: function () {
+      var x = Advent.lasa(sparNyckel, null);
+      if (!x) return null;
+      if (x.status === 'gav upp') return { status: 'gav upp', varde: 0, medalj: '', text: '' };
+      return { status: 'klar', varde: x.gissningar, medalj: x.medalj || '', text: x.text };
+    } });
   window.NerdleVecka = { lasDelning: lasDelning, nummer: nummer };
   rita();
 })();

@@ -126,6 +126,7 @@
     <div class="del" id="heltDel"><h3 id="heltRubrik"></h3><ul class="lista" id="heltLista"></ul></div>
     <div class="del" id="missadeDel"><h3 id="missadeRubrik"></h3><ul class="lista" id="missadeLista"></ul></div>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div class="hittade kort" id="hittadeRuta">
     <h2 id="hittadeRubrik">Your words</h2>
@@ -175,6 +176,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="ord.js?v=1"></script>
 <script src="hjul.js?v=1"></script>
@@ -191,7 +195,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('ordhjulet') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var veckansFro = 'ordhjulet-' + vecka;
   var sparNyckel = 'ordhjulet:' + vecka;
   var veckansNr = O.veckansNr(Advent.skapaSlump(veckansFro));
@@ -342,6 +346,7 @@
     s.slut = true;
     skrivet = [];
     spara();
+    if (!ovning && koppling) koppling.klar();
     if (ovning && prov) Advent.Prov.runda(O.varde(s.ord, O.summa(s.ord)), O.summa(s.ord) + ' points');
     svar('Time’s up!');
     visaLage();
@@ -391,6 +396,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     var alla = O.allaOrd(s.hjul), summa = O.summa(s.ord);
     var hittadeVanliga = s.ord.filter(O.arVanligt).length;
@@ -399,7 +405,7 @@
     $('slutText').textContent = s.ord.length + (s.ord.length === 1 ? ' word' : ' words') +
       (s.ord.some(function (w) { return w.length === 7; }) ? ', including a full wheel!' : '.');
     $('slutInfo').textContent = 'You found ' + hittadeVanliga + ' of the ' + alla.vanliga.length + ' common words in this wheel.' +
-      (ovning ? '' : ' Results aren’t saved anywhere yet. This is a test page.');
+      (ovning ? '' : ' ');
 
     // Ordet (eller orden) med alla sju bokstäverna visas alltid.
     var hela = alla.alla.filter(function (w) { return w.length === 7; });
@@ -453,6 +459,14 @@
   $('ovningKnapp').addEventListener('click', function () { visa(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('tillVeckansLank').addEventListener('click', function (e) { e.preventDefault(); visa(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
+  // Veckoresultatet (js/vecka-resultat.js): flest poäng, vid lika flest ord (O.varde, högre är bättre).
+  var koppling = !prov ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Word Wheel', sparNyckel: sparNyckel,
+    resultat: function () {
+      var x = Advent.lasa(sparNyckel, null);
+      if (!x || !x.slut || !x.ord) return null;
+      var p = O.summa(x.ord);
+      return { status: 'klar', varde: O.varde(x.ord, p), medalj: '', text: p + ' points · ' + x.ord.length + (x.ord.length === 1 ? ' word' : ' words') };
+    } }) : null;
   byggHjul();
   visa(prov);
   // Paus: lämnar man sidan stannar klockan och pausrutan täcker hjulet.

@@ -118,6 +118,7 @@
     <table class="kortet" id="kortet"></table>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="reglerNere"></div>
 
@@ -125,7 +126,7 @@
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s towers</button>
   </div>
-  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+  <p class="liten" id="testsida" hidden></p>
 </main>
 
 <script>
@@ -151,6 +152,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="planck.min.js?v=1.4.2"></script>
@@ -172,7 +176,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('katapulten') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'katapulten:' + vecka;
   var ovning = false;
 
@@ -220,6 +224,7 @@
     if (sista) s.slut = true; else s.nr++;
     spara();
     if (s.slut && prov && ovning) Advent.Prov.runda(total(), total() + ' shots');
+    if (s.slut && !ovning && !s.resultat) { s.resultat = { status: 'klar', varde: total(), medalj: medalj(total()), text: total() + ' shots' }; spara(); setTimeout(function () { if (koppling) koppling.klar(); }, 0); }
     if (tyst) { if (!s.slut) laddaTorn(); else fas = 'vila'; uppdatera(); return; }
     fas = 'mellan';
     var stor = s.klar[nr] ? (n === 1 ? 'One shot!' : 'Down in ' + n) : 'Out of shots';
@@ -465,6 +470,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     var n = total(), m = medalj(n);
     $('slutRubrik').textContent = ovning ? 'Practice done' : 'All three towers done';
@@ -478,7 +484,7 @@
     });
     rader += '<tr><th>Total</th><td>' + n + '</td></tr>';
     $('kortet').innerHTML = rader;
-    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : '';
   }
 
   function visaLager(stor, text, ms) {
@@ -586,6 +592,9 @@
   };
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = !prov && Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Catapult', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) borja(veckansLage(), false); else nyOvning();
   // Lämnar man sidan medan armen eller mätaren rör sig visas pausrutan, och efter Fortsätt börjar armen om.
   Advent.pausKlocka({

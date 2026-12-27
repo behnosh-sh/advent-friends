@@ -110,6 +110,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="titta" hidden>
     <div class="nedrakning" aria-hidden="true"><i id="stapel"></i></div>
@@ -168,6 +169,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="minnesbilden.js?v=1"></script>
 <script>
@@ -184,7 +188,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('minnesbilden') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'minnesbilden:' + vecka;
   var VECKANS = Hemlig.las(M.VECKANS);
   var temaKvartal = +document.documentElement.dataset.kvartal || 4;
@@ -278,6 +282,7 @@
     s.svar.push(j);
     var sista = s.svar.length === M.FRAGOR;
     if (sista) s.fas = 'klar';
+    if (sista && !ovning) { s.resultat = { status: 'klar', varde: (M.FRAGOR - antalRatt()) * 100000 + Math.min(99999, Math.floor(s.tid / 100)), medalj: medalj(antalRatt()), text: antalRatt() + '/' + M.FRAGOR + ' · ' + Advent.formateraTid(Math.floor(s.tid / 1000)) }; spara(); setTimeout(function () { if (koppling) koppling.klar(); }, 0); }
     spara();
     visar = true;
     var knappar = $('alternativ').querySelectorAll('.alt');
@@ -330,12 +335,13 @@
   function ritaSlut() {
     var klar = s.fas === 'klar' && !visar;
     $('slut').hidden = !klar;
+    $('veckotavla').hidden = !(koppling && !ovning && klar);
     if (!klar) return;
     var n = antalRatt(), m = medalj(n);
     $('slutRubrik').textContent = ovning ? 'Practice done' : 'This week’s shelf is done';
     $('slutPoang').textContent = n + ' of ' + M.FRAGOR + ' right · ' + Advent.formateraTid(s.tid / 1000);
     $('slutText').textContent = m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.';
-    $('slutInfo').textContent = (ovning ? 'Practice rounds don’t count. ' : 'Results aren’t saved anywhere yet. This is a test page. ') +
+    $('slutInfo').textContent = (ovning ? 'Practice rounds don’t count. ' : ' ') +
       'Here’s the shelf again. The numbers show what each question was about.';
   }
 
@@ -421,6 +427,9 @@
   };
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Snapshot', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (Hemlig.vecka) borja(veckansLage(), false); else borja(ovningsLage(), true);
 })();
 </script>

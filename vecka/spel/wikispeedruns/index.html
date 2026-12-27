@@ -121,6 +121,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="reglerNere"></div>
 
@@ -158,6 +159,9 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="wikispeedruns.js?v=1"></script>
 <script>
@@ -244,6 +248,7 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
   var MEDALJ = { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' };
   function ritaSlut() {
     $('slut').hidden = !klar();
+    $('veckotavla').hidden = !(koppling && !ovning && klar());
     if (!klar()) return;
     var t = s();
     if (t.gavupp) {
@@ -256,7 +261,7 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
     $('slutRubrik').textContent = 'Your result';
     $('slutPoang').textContent = t.klick + (t.klick === 1 ? ' click' : ' clicks') + ' · ' + W.tid(t.sek);
     $('slutText').textContent = MEDALJ[W.medalj(t.klick, P.min)] + ' The best on the leaderboard did it in ' + P.min + ' clicks.';
-    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = ovning ? 'Practice rounds don’t count.' : '';
   }
 
   function nollstallInklistring() {
@@ -299,12 +304,13 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
     s().sek = lastRes.sek;
     spara();
     rita();
+    if (koppling && !ovning) koppling.klar();
     window.scrollTo(0, 0);
   });
   $('geUpp').addEventListener('click', function () {
     if (ovning) { ovningS.gavupp = true; rita(); return; }
     Advent.fraga({ rubrik: 'Give up?', text: 'Then this week’s try won’t count.', ja: 'Give up', nej: 'Keep playing' })
-      .then(function (ok) { if (ok) { veckansS.gavupp = true; spara(); rita(); window.scrollTo(0, 0); } });
+      .then(function (ok) { if (ok) { veckansS.gavupp = true; spara(); rita(); if (koppling) koppling.klar(); window.scrollTo(0, 0); } });
   });
 
   // Övningen tar en annan prompt än förra gången. ?ovning=N öppnar övningsprompt N (1–20) första gången, för test.
@@ -336,6 +342,16 @@ var LORDAG = (/[?&]lordag=(\d{4}-\d\d-\d\d)/.exec(location.search) || [0, '2027-
 
   // Reglerna är öppna tills man har tryckt Start en gång.
   $('regler').open = false;   // Reglerna är hopfällda från början (Behnosh 2026-12-26)
+  // Veckoresultatet (js/vecka-resultat.js). Lägst vinner (W.varde: klick, sedan tid).
+  var koppling = Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: LORDAG, spel: 'Wikispeedruns', sparNyckel: sparNyckel,
+    resultat: function () {
+      var x = Advent.lasa(sparNyckel, null);
+      if (x && x.gavupp) return { status: 'gav upp', varde: 0, medalj: '', text: '' };
+      if (!x || x.klick == null) return null;
+      return { status: 'klar', varde: W.varde(x), medalj: W.medalj(x.klick, veckans().min),
+        text: x.klick + (x.klick === 1 ? ' click' : ' clicks') + ' · ' + W.tid(x.sek) };
+    } }) : null;
+
   if (Hemlig.vecka) tillVeckans(); else nyOvning();
 })();
 </script>

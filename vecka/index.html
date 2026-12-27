@@ -257,8 +257,10 @@
       mitt.appendChild(t); kort.appendChild(mitt);
       var igen = el('a', 'knapp ljus', 'See the board'); igen.href = lank(v, true); kort.appendChild(igen);
       if (nasta) kort.appendChild(el('p', 'frist', 'Next game ' + omHurLange(nasta.start) + '.'));
-    } else {
+    } else if (v.spel) {
       var spela = el('a', 'knapp', v.final ? 'Open the finale' : 'Play'); spela.href = lank(v, true); kort.appendChild(spela);
+    } else {
+      kort.appendChild(el('p', 'om', v.om));
     }
   }
 

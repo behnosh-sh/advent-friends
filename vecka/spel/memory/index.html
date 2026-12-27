@@ -225,6 +225,7 @@
     <p id="slutText"></p>
     <p class="info" id="slutInfo"></p>
   </div>
+  <section id="veckotavla" hidden></section>
 
   <div id="spelet" hidden>
     <p class="tips" id="tips" aria-live="polite"></p>
@@ -239,7 +240,7 @@
     <button class="knapp diskret" id="igen" type="button">Practice</button>
     <button class="knapp diskret" id="tillVeckans" type="button" hidden>Back to this week’s board</button>
   </div>
-  <p class="liten" id="testsida">Test page for the friends’ weekly calendar 2027.</p>
+  <p class="liten" id="testsida" hidden></p>
 </main>
 
 <script>
@@ -265,6 +266,9 @@
 })();
 </script>
 <script src="../../../js/gemensam.js?v=6"></script>
+<script src="../../../js/resultat.js?v=6"></script>
+<script src="../../veckor.js?v=2"></script>
+<script src="../../../js/vecka-resultat.js?v=2"></script>
 <script src="../../../js/prov.js?v=1"></script>
 <script src="../../../js/hemlig.js?v=1"></script>
 <script src="memory.js?v=1"></script>
@@ -291,7 +295,7 @@
     var d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 1) % 7);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  var vecka = veckansLordag(new Date());
+  var vecka = Advent.Vecka.veckan('memory') || veckansLordag(new Date());   // ?vecka=<lördag> från startsidan
   var sparNyckel = 'memory:' + vecka;
   var ovning = false;
 
@@ -463,6 +467,7 @@
 
   function ritaSlut() {
     $('slut').hidden = !s.slut;
+    $('veckotavla').hidden = !(koppling && !ovning && s.slut);
     if (!s.slut) return;
     if (s.slut === 'visad') {
       $('slutRubrik').textContent = 'Here’s the answer';
@@ -475,7 +480,7 @@
       $('slutRubrik').textContent = 'You gave up';
       $('slutPoang').textContent = s.drag + (s.drag === 1 ? ' move' : ' moves');
       $('slutText').textContent = 'All the cards are face up. A round you gave up on ends up last.';
-      $('slutInfo').textContent = prov ? '' : 'Results aren’t saved anywhere yet. This is a test page.';
+      $('slutInfo').textContent = prov ? '' : '';
       return;
     }
     var m = medalj(s.drag);
@@ -484,7 +489,7 @@
     $('slutText').textContent = tidText(forflutet()) + (s.straff ? ', including ' + s.straff + (s.straff === 1 ? ' penalty' : ' penalties') : '') + '. ' +
       (m ? { guld: '🥇 Gold!', silver: '🥈 Silver!', brons: '🥉 Bronze!' }[m] : 'No medal this time.') +
       (ovning && !s.avbrott ? ' (without interruptions)' : '');
-    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : 'Results aren’t saved anywhere yet. This is a test page.';
+    $('slutInfo').textContent = prov ? '' : ovning ? 'Practice rounds don’t count.' : '';
   }
 
   function rita() {
@@ -523,6 +528,7 @@
     busVisas = null;
     if (prov && hur === 'klar') Advent.Prov.runda(varde(), s.drag + ' moves');
     if (prov && hur === 'gavupp') Advent.Prov.runda(GE_UPP_PROV * 100000, 'gave up');
+    if (!ovning) { s.resultat = hur === 'klar' ? { status: 'klar', varde: varde(), medalj: medalj(s.drag), text: s.drag + ' moves · ' + Advent.formateraTid(Math.floor(forflutet() / 1000)) } : { status: 'gav upp', varde: 0, medalj: '', text: '' }; spara(); setTimeout(function () { if (koppling) koppling.klar(); }, 0); }
     spara();
     rita();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -819,6 +825,9 @@
   };
 
   // Provsidan öppnar övningen. Veckans omgång bara med ?vecka=1 (js/hemlig.js), så att en testlänk aldrig visar den.
+  // Veckoresultatet (js/vecka-resultat.js): skickas när veckans omgång är slut, tavlan visas under slutrutan.
+  var koppling = !prov && Hemlig.vecka ? Advent.Vecka.koppla({ elem: $('veckotavla'), vecka: vecka, spel: 'Memory', sparNyckel: sparNyckel,
+    resultat: function () { var x = Advent.lasa(sparNyckel, null); return x && x.resultat; } }) : null;
   if (prov) { $('testsida').hidden = true; nyOvning(); } else if (Hemlig.vecka) borja(veckansLage(), false); else nyOvning();
   Advent.pausKlocka({
     gar: function () { return !!(s && s.start); },
