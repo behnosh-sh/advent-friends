@@ -300,7 +300,7 @@
     if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
     if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
     $('reglerVecka').textContent = prov ? '' : ovning ? 'These are practice boards. Practice rounds don’t count.' :
-      'Everyone gets the same three boards this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same three boards this week. Only your first try counts.';
     var visas = s.startad && (!s.mellan || glimt);
     $('spel').hidden = !visas;
     $('banaNr').textContent = (nrNu() + 1) + ' of ' + BANOR;

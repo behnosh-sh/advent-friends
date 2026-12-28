@@ -112,7 +112,7 @@
         <li>When you’re sure, pick who, what, where and why and accuse. You get one try.</li>
         <li>Solving it is what counts, then the fastest time. Hint helps you on and adds 1 minute.</li>
       </ol>
-      <p class="liten" id="reglerVecka">Everyone gets the same case this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="reglerVecka">Everyone gets the same case this week. Only your first try counts.</p>
     </details>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
@@ -395,7 +395,7 @@
     $('under').textContent = prov ? 'One case' : ovning ? 'Practice case' : 'This week’s case · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning || prov;
     $('reglerVecka').textContent = ovning ? 'This is a practice case. Practice rounds don’t count.' :
-      'Everyone gets the same case this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same case this week. Only your first try counts.';
     $('geUpp').hidden = ovning || !aktiv();
     $('visaSvar').hidden = !ovning || prov || !aktiv();
     // Övning går före och efter veckans fall, men inte mitt i (då skulle veckans klocka gå under tiden).

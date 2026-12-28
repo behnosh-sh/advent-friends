@@ -126,7 +126,7 @@
         <li>On the last two boards, thin ice cracks once the sled has passed. Slide into water and the board starts over.</li>
         <li>There are five boards. Fastest total time wins.</li>
       </ol>
-      <p class="liten" id="reglerVecka">Everyone gets the same five boards this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="reglerVecka">Everyone gets the same five boards this week. Only your first try counts.</p>
     </details>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
@@ -329,7 +329,7 @@
     if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
     if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
     $('reglerVecka').textContent = ovning ? 'These are practice boards. Practice rounds don’t count.' :
-      'Everyone gets the same five boards this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same five boards this week. Only your first try counts.';
     var visas = s.startad && (!s.mellan || glimt) && !!lage;
     $('bana').hidden = !visas;
     $('styr').hidden = !aktiv();
