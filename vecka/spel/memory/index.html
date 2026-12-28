@@ -422,13 +422,11 @@
   function ritaRegler() {
     var t = tema();
     var rader = [
-      'Turn over two cards. If they match you keep them, otherwise they flip back. Two turned cards make one move. Find all 9 pairs.',
-      'Two of the cards are ' + t.busNamn + ' ' + t.bus + '. If you turn ' + t.busHen + ' over, four hidden cards swap places. Keep track of where they go! It counts as a move.',
-      s.avbrott ? 'Every third move you’re interrupted: ' + t.avbrott + ' Solve the quick task to keep playing. Each mistake adds an extra move.'
+      'Turn over two cards at a time and find all 9 pairs.',
+      'Two of the cards are ' + t.busNamn + ' ' + t.bus + '. Turn ' + t.busHen + ' over and four hidden cards swap places. It counts as a move.',
+      s.avbrott ? 'Every third move you’re interrupted: ' + t.avbrott + ' Each mistake adds a move.'
                 : 'Interruptions are off in this practice round.',
-      ovning ? 'Fewest moves wins; in a tie, the shortest time wins. Gold for ' + GULD + ' moves or fewer, silver for ' + SILVER + ', bronze for ' + BRONS + '.'
-             : 'Everyone gets the same cards in the same places, the same swaps and the same tasks. Fewest moves wins; in a tie, the shortest time wins. Gold for ' + GULD + ' moves or fewer, silver for ' + SILVER + ', bronze for ' + BRONS + '.',
-      'The clock starts when you tap Start and stops while you’re away from the page.'
+      'Fewest moves wins, fastest time if it’s a tie.'
     ];
     var ol = $('reglerLista');
     ol.textContent = '';

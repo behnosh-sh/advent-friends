@@ -300,18 +300,15 @@
 
   function ritaRegler() {
     var rader = [
-      'Swipe in any direction (or use the arrow keys). All the tiles slide that way, and a new 2 or 4 appears.',
-      'Two tiles with the same number merge into one, and you score the new number.',
-      'No time limit. The game ends when the board is full and no move works, or when you tap “I’m done”. There’s no undo.',
-      ovning ? 'Highest score wins; in a tie, the biggest tile wins. Gold for reaching 2048, silver for 1024, bronze for 512.'
-             : 'Everyone gets the same new tiles: the same moves give the same board. Highest score wins; in a tie, the biggest tile wins. Gold for reaching 2048, silver for 1024, bronze for 512.',
-      'Your game is saved on this phone after every move, so you can take a break and carry on any day.'
+      'Swipe to slide all the tiles that way. Two tiles with the same number merge into one, and you score the new number.',
+      'The game ends when no move works, or when you tap “I’m done”.',
+      'Highest score wins.'
     ];
     var ol = $('reglerLista');
     ol.textContent = '';
     rader.forEach(function (r) { ol.appendChild(el('li', null, r)); });
     $('reglerVecka').textContent = ovning ? 'This is a practice game. Practice games don’t count.' :
-      'Only one game counts this week, and it can’t be restarted. Practice as much as you like, any time; this week’s game waits where you left it.';
+      'Only one game counts this week, and it can’t be restarted. Practice as much as you like.';
   }
 
   function ritaSlut() {
