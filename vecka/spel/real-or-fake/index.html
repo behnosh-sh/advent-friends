@@ -86,7 +86,7 @@
         <li>You get one answer per word.</li>
         <li>Most right answers wins, fastest time if it’s a tie.</li>
       </ol>
-      <p class="liten" id="reglerVecka">Everyone gets the same words this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="reglerVecka">Everyone gets the same words this week. Only your first try counts.</p>
     </details>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
@@ -259,7 +259,7 @@
     $('under').textContent = prov ? 'Ten words' : ovning ? 'Practice round' : 'This week’s words · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning || prov;
     $('reglerVecka').textContent = ovning ? 'These are practice words. Practice rounds don’t count.' :
-      'Everyone gets the same words this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same words this week. Only your first try counts.';
     $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : (s.startad && !s.slut);
     $('igen').textContent = prov ? 'Play again' : ovning ? 'Practice again' : 'Practice';
     $('tillVeckans').hidden = !ovning || prov || !Hemlig.vecka;

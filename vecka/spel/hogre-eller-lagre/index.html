@@ -120,7 +120,7 @@
         <li>Right, and you keep going. Wrong, and the round is over.</li>
         <li>The longest streak wins.</li>
       </ol>
-      <p class="liten" id="regelForst">Only your first round of the day counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="regelForst">Only your first round of the day counts.</p>
       <p class="liten" id="kalla"></p>
     </details>
 
@@ -262,7 +262,7 @@ window.HogreLagre = (function () {
     $('tillbaka').hidden = !!vecka;
     if (vecka) {
       $('regelDag').textContent = 'Everyone gets the same cards this week. The longest streak wins.';
-      $('regelForst').textContent = 'Only your first round of the week counts. Practice as much as you like, before or after.';
+      $('regelForst').textContent = 'Only your first round of the week counts.';
       $('tillDagens').textContent = 'Back to this week’s round';
     }
     document.title = 'Higher or Lower: ' + kat.namn;

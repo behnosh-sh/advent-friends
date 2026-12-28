@@ -370,7 +370,7 @@
     if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
     if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
     $('reglerVecka').textContent = ovning ? 'This is a practice puzzle. Practice rounds don’t count.' :
-      'Everyone gets the same puzzle this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same puzzle this week. Only your first try counts.';
     $('spelet').hidden = !s.startad;
     $('knappsats').hidden = !aktiv();
     $('under').textContent = prov ? 'Classic 9 × 9' : ovning ? 'Practice puzzle' :

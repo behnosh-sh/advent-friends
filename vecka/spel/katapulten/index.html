@@ -96,7 +96,7 @@
         <li>Tap to stop the swinging arm at the angle you want, then tap again to pick the power.</li>
         <li>There are three towers. Fewest shots in total wins. After 8 shots a tower counts as 10.</li>
       </ol>
-      <p class="liten" id="reglerVecka">Everyone gets the same three towers this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="reglerVecka">Everyone gets the same three towers this week. Only your first try counts.</p>
     </details>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
@@ -447,7 +447,7 @@
     if (fore && ruta.parentNode !== $('start')) $('start').insertBefore(ruta, $('startKnapp'));
     if (!fore && ruta.parentNode !== $('reglerNere')) { $('reglerNere').appendChild(ruta); ruta.open = false; }
     $('reglerVecka').textContent = ovning ? 'These are practice towers. Practice rounds don’t count.' :
-      'Everyone gets the same three towers this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same three towers this week. Only your first try counts.';
     $('bana').hidden = !spelar;
     $('tips').hidden = !spelar;
     $('tornNr').textContent = (Math.min(s.nr, s.torn.length - 1) + 1) + ' of ' + s.torn.length;

@@ -95,7 +95,7 @@
         <li>Drag the flags into place, or tap two to swap them. Tap <b>Lock in</b> when you’re happy.</li>
         <li>The right place gives 2 points, one place off gives 1. Most points wins, fastest time if it’s a tie.</li>
       </ol>
-      <p class="liten" id="reglerVecka">Everyone gets the same three rounds this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="reglerVecka">Everyone gets the same three rounds this week. Only your first try counts.</p>
       <p class="liten">Population: UN estimates for 2024. Area includes lakes. Flags: flag-icons.</p>
     </details>
     <button class="knapp" id="startKnapp" type="button">Start</button>
@@ -282,7 +282,7 @@
     $('under').textContent = prov ? 'Three rounds' : ovning ? 'Practice round' : 'This week’s rounds · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning || prov;
     $('reglerVecka').textContent = ovning ? 'These are practice rounds with random flags. They don’t count.' :
-      'Everyone gets the same three rounds this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same three rounds this week. Only your first try counts.';
     $('lasKnapp').textContent = !s.last ? 'Lock in' : s.runda + 1 < F.ANTAL_RUNDOR ? 'Next round' : 'See your result';
     if (s.last && !s.slut) {
       var p = s.poang[s.runda];

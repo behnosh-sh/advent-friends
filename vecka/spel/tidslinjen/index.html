@@ -109,7 +109,7 @@
         <li>Drag the card down to the timeline and drop it.</li>
         <li>A right spot gives a point. Three mistakes and the round is over. Most points wins.</li>
       </ol>
-      <p class="liten" id="reglerVecka">Everyone gets the same cards this week. Only your first try counts. Practice as much as you like, before or after.</p>
+      <p class="liten" id="reglerVecka">Everyone gets the same cards this week. Only your first try counts.</p>
     </details>
     <button class="knapp" id="startKnapp" type="button">Start</button>
   </div>
@@ -315,7 +315,7 @@
     $('under').textContent = prov ? 'One round' : ovning ? 'Practice round' : 'This week’s cards · week of ' + new Date(vecka + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     $('ovningsmarke').hidden = !ovning || prov;
     $('reglerVecka').textContent = ovning ? 'These are practice cards. Practice rounds don’t count.' :
-      'Everyone gets the same cards this week. Only your first try counts. Practice as much as you like, before or after.';
+      'Everyone gets the same cards this week. Only your first try counts.';
     $('geUpp').hidden = ovning || prov || !aktiv();
     // Övning går före och efter veckans omgång, men inte mitt i.
     $('igen').hidden = prov ? !s.slut : ovning ? !s.slut : aktiv();
