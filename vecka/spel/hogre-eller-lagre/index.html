@@ -118,7 +118,7 @@
       <ol>
         <li>Guess if the bottom card is higher or lower than the top one.</li>
         <li>Right, and you keep going. Wrong, and the round is over.</li>
-        <li>The longest streak wins.</li>
+        <li id="regelDag">The longest streak wins.</li>
       </ol>
       <p class="liten" id="regelForst">Only your first round of the day counts.</p>
       <p class="liten" id="kalla"></p>
@@ -261,7 +261,7 @@ window.HogreLagre = (function () {
     $('spelsida').hidden = false;
     $('tillbaka').hidden = !!vecka;
     if (vecka) {
-      $('regelDag').textContent = 'Everyone gets the same cards this week. The longest streak wins.';
+      $('regelDag').textContent = 'The longest streak wins.';
       $('regelForst').textContent = 'Only your first round of the week counts.';
       $('tillDagens').textContent = 'Back to this week’s round';
     }
